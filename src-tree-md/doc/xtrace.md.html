@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/xtrace.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    xtrace.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/xtrace.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#background">Background</a>
+<a class="ind1" href="#whats-wrong-with-set-x">What's Wrong With <code>set -x</code>?</a>
+<a class="ind0" href="#oils-enhancements">Oils Enhancements</a>
+<a class="ind1" href="#option-names">Option Names</a>
+<a class="ind1" href="#variables-for-the-trace-line">Variables for the Trace Line</a>
+<a class="ind0" href="#other-useful-variables">Other Useful Variables</a>
+<a class="ind0" href="#parsing-xtrace_rich-output">Parsing <code>xtrace_rich</code> Output</a>
+<div class="file-counts"> 142 lines, 108 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Tracing Execution in Oils (<code>xtrace</code>)</h1>
+<p>Oils extends shell's <code>set -x</code> / <code>xtrace</code> mechanism to give you more visibility
+into your program's execution.  It shows high-level program structure
+(&quot;functions&quot;, <code>eval</code>) as well as runtime events (starting and stopping external
+processes).</p>
+<div id="toc">
+</div>
+<h2 id="background">Background</h2>
+<p>In shell, the <code>$PS4</code> variable controls the prefix of each trace line.  The
+default value is <code>'+ '</code>, which results in traces like this:</p>
+<pre><code>$ sh -x -c 'echo 1; echo 2'
++ echo 1
+1
++ echo 2
+2
+</code></pre>
+<h3 id="whats-wrong-with-set-x">What's Wrong With <code>set -x</code>?</h3>
+<ul>
+<li>It shows only an <code>argv</code> array for commands.  It doesn't tell you if the
+command is a builtin, shell function, or external binary, which is important
+for program comprehension (and performance).</li>
+<li>It doesn't show you which commands are run in <strong>which processes</strong>.  Because
+processes have their own state, this is also crucial for understanding a
+shell program.  (Example: does <code>echo x | read</code> mutate a variable?)</li>
+<li>It's <strong>missing</strong> other information, like when processes are started and
+stopped, the exit status, and when commands come from <code>eval</code> or <code>source</code>.</li>
+<li>Shell <strong>concurrency</strong> makes the trace incomprehensible.  For example, partial
+lines can be interleaved.</li>
+<li>Most implementations don't show non-printable and whitespace characters in a
+coherent way.</li>
+</ul>
+
+<h2 id="oils-enhancements">Oils Enhancements</h2>
+<p>Oils solves these problems.  Here's an example of tracing a builtin, a pipeline,
+then another builtin:</p>
+<pre><code>$ osh -O ysh:upgrade -x -c 'set +e; ls | grep OOPS | wc -l; echo end'
+. builtin set '+e'
+&gt; pipeline
+  | part 103
+    . 103 exec ls
+  | part 104
+    . 104 exec grep OOPS
+  | command 105: wc -l
+  ; process 103: status 0
+  ; process 104: status 1
+  ; process 105: status 0
+&lt; pipeline
+. builtin echo end
+</code></pre>
+<ul>
+<li>Builtins are shown with the <code>builtin</code> prefix.</li>
+<li>External commands are shown with the <code>command</code> prefix.</li>
+<li>Bare <code>exec()</code> calls are shown with the <code>exec</code> prefix.</li>
+<li>It shows <strong>synchronous</strong> shell constructs with indentation and the <code>&gt;</code>
+and <code>&lt;</code> characters.  This includes the entire pipeline, as well as <code>proc</code>
+calls (not shown).</li>
+<li>It shows process starts and ends with the <code>|</code> and <code>;</code> characters.  These are
+<strong>asynchronous</strong> in general.</li>
+<li>It shows the exit status of <strong>every process</strong>, which is important for
+reasoning about failure.</li>
+<li>It annotates trace lines with the shell PID (when it's not the root PID).</li>
+<li>Strings in <code>argv</code> arrays may be quoted with <a href="//oils.pub/release/latest/doc/qsn.html">QSN</a>.  This
+shows special characters unambiguously, and ensures that each trace entry is
+exactly one physical line.</li>
+</ul>
+<h3 id="option-names">Option Names</h3>
+<p>This functionality is enabled by the
+<a href="ref/chap-option.html#ysh:upgrade">xtrace_rich</a> option, but you should
+generally use the <code>ysh:upgrade</code> option group.  This group turns on
+<a href="ref/chap-option.html#ysh:upgrade">xtrace_rich</a> and <a href="ref/chap-option.html#ysh:upgrade">no_xtrace_osh</a>, which  is equivalent to:</p>
+<pre><code>$ shopt --set xtrace_rich no_xtrace_osh
+</code></pre>
+<h3 id="variables-for-the-trace-line">Variables for the Trace Line</h3>
+<p>In YSH, the default trace line prefix is:</p>
+<pre><code>$ PS4='${SHX_indent}${SHX_punct}${SHX_pid_str} '
+</code></pre>
+<ul>
+<li><code>SHX_indent</code> is affected by synchronous constructs like <code>proc</code> and <code>eval</code>, as
+well as new processes.</li>
+<li><code>SHX_pid_str</code> is only set for child shell processes (to avoid redundancy).
+It has a space at the beginning like <code>' 123'</code>.</li>
+</ul>
+<p><code>SHX_punct</code> is one of the following:</p>
+<ul>
+<li><code>+</code> for legacy shell tracing (<a href="ref/chap-option.html#ysh:upgrade">no_xtrace_osh</a>)</li>
+<li><code>.</code> for <code>builtin</code> and <code>exec</code></li>
+<li><code>&gt;</code> and <code>&lt;</code> for internal, stack-based, <strong>synchronous</strong> constructs
+<ul>
+<li><code>proc</code>, <code>eval</code>, and <code>source</code>, an entire pipeline, and the <code>wait</code> builtin</li>
+<li>running trap handlers (which happens in the main loop)</li>
+</ul>
+</li>
+<li><code>|</code> and <code>;</code> for process start and wait
+<ul>
+<li><strong>synchronous</strong> processes: subshell aka <a href="ref/chap-builtin-cmd.html#forkwait">forkwait</a>, command sub
+like <code>$(date)</code>, simple commands (<code>;</code>)</li>
+<li><strong>async</strong> processes: <a href="ref/chap-builtin-cmd.html#fork">fork</a> (<code>&amp;</code>), pipeline parts, process subs
+like <code>&lt;(sort left.txt)</code>, the process that writes a here doc</li>
+</ul>
+</li>
+</ul>
+<p>TODO: Cross-shell tracing</p>
+<ul>
+<li><code>SHX_descriptor</code> is alias for <code>BASH_XTRACEFD</code> ?</li>
+<li>Inherited <code>$SHX_indent</code> and <code>$SHX_pid_str</code></li>
+</ul>
+<h2 id="other-useful-variables">Other Useful Variables</h2>
+<p>These variables can enhance the traces.</p>
+<ul>
+<li><code>@BASH_SOURCE</code>, <code>@BASH_LINENO</code>, <code>@FUNCNAME</code>, <code>$LINENO</code>
+<ul>
+<li>TODO: Add <code>@SOURCE_NAMES</code> as alias?  <code>LINE_NUMS</code>?</li>
+</ul>
+</li>
+<li>TODO: <code>$SECONDS</code> for timing</li>
+</ul>
+
+<h2 id="parsing-xtrace_rich-output">Parsing <code>xtrace_rich</code> Output</h2>
+<p>TODO</p>
+<ul>
+<li>It's concurrent, but lines are atomically written</li>
+<li>Specify a regular language?</li>
+<li>Coalesce by PID?</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Tracing Execution in Oils (`xtrace`)
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>===================================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>Oils extends shell's `set -x` / `xtrace` mechanism to give you more visibility
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>into your program's execution.  It shows high-level program structure
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>("functions", `eval`) as well as runtime events (starting and stopping external
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>processes).
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>## Background
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>In shell, the `$PS4` variable controls the prefix of each trace line.  The
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>default value is `'+ '`, which results in traces like this:
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>    $ sh -x -c 'echo 1; echo 2'
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>    + echo 1
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>    1
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>    + echo 2
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>    2
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>### What's Wrong With `set -x`?
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>- It shows only an `argv` array for commands.  It doesn't tell you if the
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>  command is a builtin, shell function, or external binary, which is important
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>  for program comprehension (and performance).
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>- It doesn't show you which commands are run in **which processes**.  Because
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>  processes have their own state, this is also crucial for understanding a
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>  shell program.  (Example: does `echo x | read` mutate a variable?)
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>- It's **missing** other information, like when processes are started and
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>  stopped, the exit status, and when commands come from `eval` or `source`.
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>- Shell **concurrency** makes the trace incomprehensible.  For example, partial
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>  lines can be interleaved.
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>- Most implementations don't show non-printable and whitespace characters in a
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>  coherent way.
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>&lt;!-- TODO: you generally lose tracing across processes. --&gt;
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>## Oils Enhancements
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>Oils solves these problems.  Here's an example of tracing a builtin, a pipeline,
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>then another builtin:
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>    $ osh -O ysh:upgrade -x -c 'set +e; ls | grep OOPS | wc -l; echo end'
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>    . builtin set '+e'
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>    &gt; pipeline
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>      | part 103
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>        . 103 exec ls
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>      | part 104
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>        . 104 exec grep OOPS
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>      | command 105: wc -l
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>      ; process 103: status 0
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>      ; process 104: status 1
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>      ; process 105: status 0
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>    &lt; pipeline
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    . builtin echo end
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>- Builtins are shown with the `builtin` prefix.
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>- External commands are shown with the `command` prefix.
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- Bare `exec()` calls are shown with the `exec` prefix.
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>- It shows **synchronous** shell constructs with indentation and the `&gt;`
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>  and `&lt;` characters.  This includes the entire pipeline, as well as `proc`
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>  calls (not shown).
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>- It shows process starts and ends with the `|` and `;` characters.  These are
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>  **asynchronous** in general.
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>- It shows the exit status of **every process**, which is important for
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>  reasoning about failure.
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>- It annotates trace lines with the shell PID (when it's not the root PID).
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>- Strings in `argv` arrays may be quoted with [QSN]($oils-doc:qsn.html).  This
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>  shows special characters unambiguously, and ensures that each trace entry is
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>  exactly one physical line.
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>### Option Names
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>This functionality is enabled by the
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>[xtrace_rich][] option, but you should
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>generally use the `ysh:upgrade` option group.  This group turns on
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>[xtrace_rich][] and [no_xtrace_osh][], which  is equivalent to:
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>    $ shopt --set xtrace_rich no_xtrace_osh
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>[xtrace_rich]: ref/chap-option.html#ysh:upgrade
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>[no_xtrace_osh]: ref/chap-option.html#ysh:upgrade
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>### Variables for the Trace Line
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>In YSH, the default trace line prefix is:
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>    $ PS4='${SHX_indent}${SHX_punct}${SHX_pid_str} '
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>- `SHX_indent` is affected by synchronous constructs like `proc` and `eval`, as
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>  well as new processes.
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>- `SHX_pid_str` is only set for child shell processes (to avoid redundancy).
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>  It has a space at the beginning like `' 123'`.
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>`SHX_punct` is one of the following:
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>- `+` for legacy shell tracing ([no_xtrace_osh][])
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>- `.` for `builtin` and `exec`
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>- `&gt;` and `&lt;` for internal, stack-based, **synchronous** constructs
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>  - `proc`, `eval`, and `source`, an entire pipeline, and the `wait` builtin
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>  - running trap handlers (which happens in the main loop)
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>- `|` and `;` for process start and wait
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>  - **synchronous** processes: subshell aka [forkwait][], command sub
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>    like `$(date)`, simple commands (`;`)
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>  - **async** processes: [fork][] (`&amp;`), pipeline parts, process subs
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>    like `&lt;(sort left.txt)`, the process that writes a here doc
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>[forkwait]: ref/chap-builtin-cmd.html#forkwait
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>[fork]:     ref/chap-builtin-cmd.html#fork
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>TODO: Cross-shell tracing
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>- `SHX_descriptor` is alias for `BASH_XTRACEFD` ?
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>- Inherited `$SHX_indent` and `$SHX_pid_str`
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>## Other Useful Variables
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>These variables can enhance the traces.
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>- `@BASH_SOURCE`, `@BASH_LINENO`, `@FUNCNAME`, `$LINENO`
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>  - TODO: Add `@SOURCE_NAMES` as alias?  `LINE_NUMS`?
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>- TODO: `$SECONDS` for timing
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>&lt;!--
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>And OIL_PID?  or maybe OIL_CURRENT_PID.  or maybe getpid() is better -
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>distinguish between functions and values
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>--&gt;
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>## Parsing `xtrace_rich` Output
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>TODO
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>- It's concurrent, but lines are atomically written
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>- Specify a regular language?
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>- Coalesce by PID?
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#background">Background</a>
+<a class="ind1" href="#whats-wrong-with-set-x">What's Wrong With <code>set -x</code>?</a>
+<a class="ind0" href="#oils-enhancements">Oils Enhancements</a>
+<a class="ind1" href="#option-names">Option Names</a>
+<a class="ind1" href="#variables-for-the-trace-line">Variables for the Trace Line</a>
+<a class="ind0" href="#other-useful-variables">Other Useful Variables</a>
+<a class="ind0" href="#parsing-xtrace_rich-output">Parsing <code>xtrace_rich</code> Output</a>
+<div class="file-counts"> 142 lines, 108 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

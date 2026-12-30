@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ref/chap-front-end.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">ref</a>
+  /
+    chap-front-end.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ref/chap-front-end.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#usage">Command Line Usage</a>
+<a class="ind1" href="#oils-usage">
+  oils-usage
+</a>
+<a class="ind1" href="#osh-usage">
+  osh-usage
+</a>
+<a class="ind1" href="#ysh-usage">
+  ysh-usage
+</a>
+<a class="ind1" href="#shell-flags">
+  shell-flags
+</a>
+<a class="ind1" href="#config">config</a>
+<a class="ind1" href="#startup">startup</a>
+<a class="ind1" href="#line-editing">line-editing</a>
+<a class="ind1" href="#exit-codes">exit-codes</a>
+<a class="ind2" href="#the-success-failure-paradigm">The Success / Failure Paradigm</a>
+<a class="ind2" href="#the-boolean-paradigm">The Boolean Paradigm</a>
+<a class="ind1" href="#ysh-exit-codes">ysh-exit-codes</a>
+<a class="ind0" href="#lexing">Lexing</a>
+<a class="ind1" href="#comment">comment</a>
+<a class="ind1" href="#line-continuation">line-continuation</a>
+<a class="ind1" href="#ascii-whitespace">ascii-whitespace</a>
+<a class="ind1" href="#ascii-control-chars">ascii-control-chars</a>
+<a class="ind1" href="#doc-comment">doc-comment</a>
+<a class="ind1" href="#multiline-command">multiline-command</a>
+<a class="ind0" href="#tools">Tools</a>
+<a class="ind1" href="#cat-em">cat-em</a>
+<a class="ind1" href="#syntax-tree">syntax-tree</a>
+<a class="ind0" href="#help-chapters">Help Chapters</a>
+<a class="ind1" href="#osh-chapters">
+  osh-chapters
+</a>
+<a class="ind1" href="#ysh-chapters">
+  ysh-chapters
+</a>
+<a class="ind2" href="#"></a>
+<div class="file-counts"> 435 lines, 299 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>title</th>
+      <th>all_docs_url</th>
+      <th>body_css_class</th>
+      <th>default_highlighter</th>
+      <th>preserve_anchor_case</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>Front End (Oils Reference)</td>
+    <td>..</td>
+    <td>width40</td>
+    <td>oils-sh</td>
+    <td>yes</td>
+  </tr>
+</table>
+<div class="doc-ref-header">
+<p><a href="index.html">Oils Reference</a> —
+Chapter <strong>Front End</strong></p>
+</div>
+<p>This chapter describes command line usage and lexing.</p>
+<p><span class="in-progress">(in progress)</span></p>
+<div id="dense-toc">
+</div>
+<h2 id="usage">Command Line Usage</h2>
+<h3 id="oils-usage" class="osh-ysh-topic" oils-embed="1">
+  oils-usage
+</h3>
+
+<pre><code>bin/oils-for-unix is an executable that contains OSH, YSH, and more.
+
+Usage:
+    oils-for-unix MAIN_NAME ARG*
+    MAIN_NAME ARG*
+
+It behaves like busybox.  The command name can be passed as the first argument:
+
+    oils-for-unix ysh -c 'echo hi'
+
+More commonly, it's invoked through a symlink like 'ysh', which causes it to
+behave like that command:
+
+    ysh -c 'echo hi'
+
+</code></pre>
+<h3 id="osh-usage" class="osh-topic" oils-embed="1">
+  osh-usage
+</h3>
+
+<pre><code>bin/osh is compatible with POSIX shell, bash, and other shells.
+
+Usage:
+   osh FLAG* SCRIPT ARG*
+   osh FLAG* -c COMMAND ARG*
+   osh FLAG*
+
+Examples:
+    osh -c 'echo hi'
+    osh myscript.sh
+    echo 'echo hi' | osh
+
+</code></pre>
+<h3 id="ysh-usage" class="ysh-topic" oils-embed="1">
+  ysh-usage
+</h3>
+
+<pre><code>bin/ysh is the shell with data tYpes, influenced by pYthon, JavaScript, ...
+
+Usage:
+    ysh FLAG* SCRIPT ARG*
+    ysh FLAG* -c COMMAND ARG*
+    ysh FLAG*
+
+Examples:
+    ysh -c 'echo hi'
+    ysh myscript.ysh
+    echo 'echo hi' | ysh
+
+Note that bin/ysh is the same as bin/osh with the ysh:all option group set:
+    osh -o ysh:all -c 'echo hi'  # Same as YSH
+</code></pre>
+<h3 id="shell-flags" oils-embed="1">
+  shell-flags
+</h3>
+<pre><code>osh and ysh accept standard POSIX shell flags, like:
+
+    bin/osh -o errexit -c 'false'
+    bin/ysh -n myfile.ysh
+    bin/ysh +o errexit -c 'false; echo ok'
+
+They also accept these flags:
+
+    --eval FILE
+        Evaluate the given file, similar to the 'source' builtin.  Specify it
+        multiple times to run multiple files.
+
+        If the errexit option is on (e.g. in YSH), then the shell stops when $?
+        is non-zero after evaluating a file.  The $0 value is set to FILE.
+
+    --eval-pure FILE
+        Like --eval, but disallow I/O (known as &quot;pure mode&quot;).
+
+    --location-str
+        Use this string to display error messages.
+        See 'help sourceCode' for an example.
+
+    --location-start-line
+        Use this line number offset to display error messages.
+
+    --tool            Run a tool instead of the shell (cat-em|syntax-tree)
+    -n                Parse the program but don't execute it.  Print the AST.
+    --ast-format FMT  The format for the AST (text|text-abbrev)
+
+Examples:
+
+    ysh --eval one.ysh --eval two.ysh -c 'echo hi'  # Run 2 files first
+    osh -n -c 'hello'                               # pretty-print the AST
+    ysh --ast-format text -n -c 'hello'             # in unabridged format
+</code></pre>
+<h3 id="config" class="osh-ysh-topic">config</h3>
+<p>If the --rcfile flag is specified, that file will be executed on startup.
+Otherwise:</p>
+<ul>
+<li><code>bin/osh</code> runs <code>~/.config/oils/oshrc</code></li>
+<li><code>bin/ysh</code> runs <code>~/.config/oils/yshrc</code></li>
+</ul>
+<p>Pass --rcfile /dev/null or --norc to disable the startup file.</p>
+<p>If the --rcdir flag is specified, files in that folder will be executed on
+startup.
+Otherwise:</p>
+<ul>
+<li><code>bin/osh</code> runs everything in <code>~/.config/oils/oshrc.d/</code></li>
+<li><code>bin/ysh</code> runs everything in <code>~/.config/oils/yshrc.d/</code></li>
+</ul>
+<p>Pass --norc to disable the startup directory.</p>
+<h3 id="startup" class="osh-ysh-topic">startup</h3>
+<p>TODO:</p>
+<ol>
+<li>History is read</li>
+<li>...</li>
+</ol>
+<h3 id="line-editing" class="osh-ysh-topic">line-editing</h3>
+<p>Oils is often built with GNU readline, which recognizes many terminal commands
+for editing input.</p>
+<p>A useful option is <code>set -o vi</code>, which tells GNU readline to accept vi keys.</p>
+<h3 id="exit-codes">exit-codes</h3>
+<p>The meaning of exit codes is a convention, and generally follows one of two
+paradigms.</p>
+<h4 id="the-success-failure-paradigm">The Success / Failure Paradigm</h4>
+<ul>
+<li><code>0</code> for <strong>success</strong>.</li>
+<li><code>1</code> for <strong>runtime error</strong>
+<ul>
+<li>Example: <code>echo foo &gt; out.txt</code> and <code>out.txt</code> can't be opened.</li>
+<li>Example: <code>fg</code> and there's not job to put in the foreground.</li>
+</ul>
+</li>
+<li><code>2</code> for <strong>parse error</strong>.  This means that we didn't <em>attempt</em> to do
+anything, rather than doing something, then it fails.
+<ul>
+<li>Example: A language parse error, like <code>echo $(</code>.</li>
+<li>Example: Builtin usage error, like <code>read -z</code>.</li>
+</ul>
+</li>
+<li>YSH uses exit codes 3 and greater for certain failures.  See
+<a href="#ysh-exit-codes">ysh-exit-codes</a>.</li>
+</ul>
+<p>POSIX exit codes:</p>
+<ul>
+<li><code>126</code> for permission denied when running a command (<code>errno EACCES</code>)</li>
+<li><code>127</code> for command not found</li>
+</ul>
+<p>Hint: Error checking often looks like this:</p>
+<pre><code>try {
+  ls /bad
+}
+if (_error.code !== 0) {
+  echo 'failed'
+}
+</code></pre>
+<h4 id="the-boolean-paradigm">The Boolean Paradigm</h4>
+<ul>
+<li><code>0</code> for <strong>true</strong></li>
+<li><code>1</code> for <strong>false</strong>.
+<ul>
+<li>Example: <code>test -f foo</code> and <code>foo</code> isn't a file.</li>
+</ul>
+</li>
+<li><code>2</code> for <strong>error</strong> (usage error, parse error, etc.)
+<ul>
+<li>Example: <code>test -q</code>: the flag isn't accepted.</li>
+</ul>
+</li>
+</ul>
+<p>Hint: The <code>boolstatus</code> builtin ensures that false and error aren't confused:</p>
+<pre><code>if boolstatus test -f foo {
+  echo 'foo exists'
+}
+</code></pre>
+<p>See <a href="../error-handling.html">YSH Fixes Shell's Error Handling</a> for more detail.</p>
+<h3 id="ysh-exit-codes">ysh-exit-codes</h3>
+<ul>
+<li><code>3</code> for expression errors
+<ul>
+<li>e.g. for <a href="chap-type-method.html#List">List</a> index out of bounds, or divide by zero</li>
+</ul>
+</li>
+<li><code>4</code> for encoding and decoding errors
+<ul>
+<li>e.g. used by the <a href="chap-builtin-cmd.html#json">json</a> builtin.</li>
+</ul>
+</li>
+<li><code>10</code> is the default error code for the <a href="chap-builtin-cmd.html#error">error</a> builtin</li>
+</ul>
+<p>Related: the <a href="chap-special-var.html#_error"><code>_error</code></a> dict.</p>
+<h2 id="lexing">Lexing</h2>
+<h3 id="comment" class="osh-ysh-topic">comment</h3>
+<p>A comment starts with <code>#</code> and goes until the end of the line.</p>
+<pre><code>echo hi  # print a greeting
+</code></pre>
+<h3 id="line-continuation" class="osh-ysh-topic">line-continuation</h3>
+<p>A backslash <code>\</code> at the end of a line continues the line without executing it:</p>
+<pre><code>ls /usr/bin \
+   /usr/lib \
+   ~/src        # A single command split over three lines
+</code></pre>
+<h3 id="ascii-whitespace" class="osh-ysh-topic">ascii-whitespace</h3>
+<p>In most places, Oils uses the same definition of ASCII whitespace as JSON.
+That is, any of these 4 bytes are considered whitespace:</p>
+<pre><code>[ \t\r\n]  # space, tab, carriage return, newline
+</code></pre>
+<p>Sometimes newlines are significant, e.g. after shell commands.  Then the set of
+whitespace characters is:</p>
+<pre><code>[ \t\r]
+</code></pre>
+<p>(We don't handle the Windows <code>\r\n</code> sequence in a special way.  Instead, <code>\r</code>
+is often treated like space and tab.)</p>
+<p>Examples:</p>
+<ul>
+<li>Inside shell arithmetic <code>$(( 1 + 2 ))</code>, ASCII whitespace is ignored.</li>
+<li>Inside YSH expressions <code>42 + a[i] * f(x)</code>, ASCII whitespace is ignored.</li>
+</ul>
+<p>Exceptions:</p>
+<ul>
+<li>Carriage return <code>\r</code> may not always be whitespace.
+<ul>
+<li>It can appear in an unquoted shell words, a rule that all POSIX shells
+follow.</li>
+<li>The default <code>$IFS</code> doesn't include <code>\r</code>.</li>
+</ul>
+</li>
+<li>YSH <code>trim()</code> functions also respect Unicode space.</li>
+</ul>
+<h3 id="ascii-control-chars" class="osh-ysh-topic">ascii-control-chars</h3>
+<p>The ASCII control chars have byte values <code>0x00</code> to <code>0x1F</code>.  This set includes 3
+whitespace chars:</p>
+<ul>
+<li>tab - <code>\t</code> aka <code>0x09</code></li>
+<li>newline - <code>\n</code> aka <code>0x0a</code></li>
+<li>carriage return - <code>\r</code> aka <code>0x0d</code></li>
+</ul>
+<p>(It doesn't include the space - <code>0x20</code>.)</p>
+<p>General rules:</p>
+<ul>
+<li>In J8 <strong>data</strong> languages, control chars other than whitespace are illegal.
+This is consistent with the JSON spec.</li>
+<li>In <strong>source code</strong>, control chars are allowed (but discouraged).
+<ul>
+<li>For example, in OSH, we don't check for control chars unquoted words
+words or string literals.  They are treated like printable chars.</li>
+<li>TODO: YSH should only allow printable characters, which implies valid
+UTF-8.</li>
+</ul>
+</li>
+</ul>
+<p>Note about <code>NUL</code> aka <code>0x00</code>:</p>
+<ul>
+<li>The NUL byte is often used to terminate buffers, i.e. as a sentinel for
+<a href="https://re2c.org">re2c</a> lexing.  This means that data after the NUL will be
+ignored.
+<ul>
+<li>J8 <strong>data</strong> input is read all at once, i.e. <strong>not</strong> split into lines.  So
+everything after the first NUL may be ignored.</li>
+<li>Shell <strong>source code</strong> is split into lines.</li>
+</ul>
+</li>
+</ul>
+<h3 id="doc-comment" class="ysh-topic">doc-comment</h3>
+<p>Doc comments can be attached to procs or shell functions:</p>
+<pre><code>proc deploy {   
+  ### Deploy the app
+  echo hi
+}
+
+my_sh_function() {
+  ### This also works
+  echo hi
+}
+</code></pre>
+<h3 id="multiline-command" class="ysh-topic">multiline-command</h3>
+<p>The ... prefix starts a single command over multiple lines.  It allows writing
+long commands without \ continuation lines, and the resulting limitations on
+where you can put comments.</p>
+<p>Single command example:</p>
+<pre><code>... chromium-browser
+    # comment on its own line
+    --no-proxy-server
+    --incognito  # comment to the right
+    ;
+</code></pre>
+<p>Long pipelines and and-or chains:</p>
+<pre><code>... find .
+    # exclude tests
+  | grep -v '_test.py'
+  | xargs wc -l
+  | sort -n
+  ;
+
+... ls /
+ &amp;&amp; ls /bin
+ &amp;&amp; ls /lib
+ || error &quot;oops&quot;
+ ;
+</code></pre>
+<h2 id="tools">Tools</h2>
+<h3 id="cat-em">cat-em</h3>
+<p>Print files embedded in the <code>oils-for-unix</code> binary to stdout.  Example:</p>
+<pre><code>osh --tool cat-em stdlib/math.ysh stdlib/other.ysh
+</code></pre>
+<h3 id="syntax-tree">syntax-tree</h3>
+<p>Print the syntax tree in a debug format.</p>
+<pre><code>osh --tool syntax-tree stdlib/ysh/math.ysh
+</code></pre>
+<p>The <code>-n</code> flag is a shortcut:</p>
+<pre><code>osh -n stdlib/ysh/math.ysh
+</code></pre>
+<h2 id="help-chapters">Help Chapters</h2>
+<h3 id="osh-chapters" class="osh-topic" oils-embed="1">
+  osh-chapters
+</h3>
+
+<pre><code>The reference is divided in to &quot;chapters&quot;, each of which has its own table of
+contents.  Type:
+
+    help osh-$CHAPTER
+
+Where $CHAPTER is one of:
+
+    type-method
+    builtin-cmd
+    stdlib
+    front-end
+    cmd-lang
+    osh-assign
+    word-lang
+    mini-lang
+    option
+    special-var
+    plugin
+
+Example:
+
+    help osh-word-lang
+</code></pre>
+<h3 id="ysh-chapters" class="ysh-topic" oils-embed="1">
+  ysh-chapters
+</h3>
+
+<pre><code>The reference is divided in to &quot;chapters&quot;, each of which has its own table of
+contents.  Type:
+
+    help ysh-$CHAPTER
+
+Where $CHAPTER is one of:
+
+    type-method
+    builtin-func
+    builtin-cmd
+    stdlib
+    front-end
+    cmd-lang
+    ysh-cmd
+    expr-lang
+    word-lang
+    option
+    special-var
+    plugin
+
+Example:
+
+    help ysh-expr-lang
+    help ysh-ysh-cmd    # may change
+</code></pre>
+
+<h4 id=""></h4>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>title: Front End (Oils Reference)
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: ..
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>body_css_class: width40
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>preserve_anchor_case: yes
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>---
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>&lt;div class="doc-ref-header"&gt;
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>[Oils Reference](index.html) &amp;mdash;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>Chapter **Front End**
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>This chapter describes command line usage and lexing.
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>&lt;span class="in-progress"&gt;(in progress)&lt;/span&gt;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>&lt;div id="dense-toc"&gt;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>&lt;h2 id="usage"&gt;Command Line Usage&lt;/h2&gt;
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>&lt;h3 id="oils-usage" class="osh-ysh-topic" oils-embed="1"&gt;
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>  oils-usage
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>&lt;/h3&gt;
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>&lt;!-- pre-formatted for help builtin --&gt;
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>```
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>bin/oils-for-unix is an executable that contains OSH, YSH, and more.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>Usage:
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>    oils-for-unix MAIN_NAME ARG*
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>    MAIN_NAME ARG*
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>It behaves like busybox.  The command name can be passed as the first argument:
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>    oils-for-unix ysh -c 'echo hi'
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>More commonly, it's invoked through a symlink like 'ysh', which causes it to
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>behave like that command:
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>    ysh -c 'echo hi'
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>```
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>&lt;h3 id="osh-usage" class="osh-topic" oils-embed="1"&gt;
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>  osh-usage
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>&lt;/h3&gt;
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>&lt;!-- pre-formatted for help builtin --&gt;
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>```
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>bin/osh is compatible with POSIX shell, bash, and other shells.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>Usage:
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>   osh FLAG* SCRIPT ARG*
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>   osh FLAG* -c COMMAND ARG*
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>   osh FLAG*
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>Examples:
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    osh -c 'echo hi'
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>    osh myscript.sh
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>    echo 'echo hi' | osh
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>```
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>&lt;h3 id="ysh-usage" class="ysh-topic" oils-embed="1"&gt;
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>  ysh-usage
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>&lt;/h3&gt;
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>&lt;!-- pre-formatted for help builtin --&gt;
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>```
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>bin/ysh is the shell with data tYpes, influenced by pYthon, JavaScript, ...
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>Usage:
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    ysh FLAG* SCRIPT ARG*
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    ysh FLAG* -c COMMAND ARG*
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>    ysh FLAG*
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>Examples:
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>    ysh -c 'echo hi'
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>    ysh myscript.ysh
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>    echo 'echo hi' | ysh
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>Note that bin/ysh is the same as bin/osh with the ysh:all option group set:
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>    osh -o ysh:all -c 'echo hi'  # Same as YSH
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>```
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>&lt;h3 id="shell-flags" oils-embed="1"&gt;
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>  shell-flags
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>&lt;/h3&gt;
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>```
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>osh and ysh accept standard POSIX shell flags, like:
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>    bin/osh -o errexit -c 'false'
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>    bin/ysh -n myfile.ysh
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>    bin/ysh +o errexit -c 'false; echo ok'
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>They also accept these flags:
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>    --eval FILE
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>        Evaluate the given file, similar to the 'source' builtin.  Specify it
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>        multiple times to run multiple files.
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>        If the errexit option is on (e.g. in YSH), then the shell stops when $?
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>        is non-zero after evaluating a file.  The $0 value is set to FILE.
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>    --eval-pure FILE
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>        Like --eval, but disallow I/O (known as "pure mode").
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>    --location-str
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>        Use this string to display error messages.
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>        See 'help sourceCode' for an example.
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>    --location-start-line
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>        Use this line number offset to display error messages.
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>    --tool            Run a tool instead of the shell (cat-em|syntax-tree)
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>    -n                Parse the program but don't execute it.  Print the AST.
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>    --ast-format FMT  The format for the AST (text|text-abbrev)
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>Examples:
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>    ysh --eval one.ysh --eval two.ysh -c 'echo hi'  # Run 2 files first
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>    osh -n -c 'hello'                               # pretty-print the AST
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>    ysh --ast-format text -n -c 'hello'             # in unabridged format
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>```
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>&lt;h3 id="config" class="osh-ysh-topic"&gt;config&lt;/h3&gt;
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>If the --rcfile flag is specified, that file will be executed on startup.
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>Otherwise:
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>- `bin/osh` runs `~/.config/oils/oshrc`
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>- `bin/ysh` runs `~/.config/oils/yshrc`
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>Pass --rcfile /dev/null or --norc to disable the startup file.
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>If the --rcdir flag is specified, files in that folder will be executed on
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>startup.
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>Otherwise:
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>- `bin/osh` runs everything in `~/.config/oils/oshrc.d/`
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>- `bin/ysh` runs everything in `~/.config/oils/yshrc.d/`
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>Pass --norc to disable the startup directory.
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>&lt;h3 id="startup" class="osh-ysh-topic"&gt;startup&lt;/h3&gt;
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>TODO:
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>1. History is read
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>1. ...
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>&lt;h3 id="line-editing" class="osh-ysh-topic"&gt;line-editing&lt;/h3&gt;
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>Oils is often built with GNU readline, which recognizes many terminal commands
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>for editing input.
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>A useful option is `set -o vi`, which tells GNU readline to accept vi keys.
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>### exit-codes
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>The meaning of exit codes is a convention, and generally follows one of two
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>paradigms.
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>#### The Success / Failure Paradigm 
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>- `0` for **success**.
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>- `1` for **runtime error**
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>  - Example: `echo foo &gt; out.txt` and `out.txt` can't be opened.
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>  - Example: `fg` and there's not job to put in the foreground.
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>- `2` for **parse error**.  This means that we didn't *attempt* to do
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>  anything, rather than doing something, then it fails.
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>  - Example: A language parse error, like `echo $(`.
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>  - Example: Builtin usage error, like `read -z`.
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>- YSH uses exit codes 3 and greater for certain failures.  See
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>  [ysh-exit-codes](#ysh-exit-codes).
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>POSIX exit codes:
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>- `126` for permission denied when running a command (`errno EACCES`)
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>- `127` for command not found
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>Hint: Error checking often looks like this:
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>    try {
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>      ls /bad
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>    }
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>    if (_error.code !== 0) {
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>      echo 'failed'
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>    }
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>#### The Boolean Paradigm
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>- `0` for **true**
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>- `1` for **false**.
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>  - Example: `test -f foo` and `foo` isn't a file.
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>- `2` for **error** (usage error, parse error, etc.)
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>  - Example: `test -q`: the flag isn't accepted.
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>Hint: The `boolstatus` builtin ensures that false and error aren't confused:
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>    if boolstatus test -f foo {
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>      echo 'foo exists'
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>    }
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>See [YSH Fixes Shell's Error Handling](../error-handling.html) for more detail.
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>### ysh-exit-codes
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>- `3` for expression errors
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>  - e.g. for [List][] index out of bounds, or divide by zero
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>- `4` for encoding and decoding errors
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>  - e.g. used by the [json][] builtin.
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>- `10` is the default error code for the [error][] builtin
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>Related: the [`_error`][error-dict] dict.
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>[List]: chap-type-method.html#List
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>[json]: chap-builtin-cmd.html#json
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>[error]: chap-builtin-cmd.html#error
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>[error-dict]: chap-special-var.html#_error
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>## Lexing
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>&lt;h3 id="comment" class="osh-ysh-topic"&gt;comment&lt;/h3&gt;
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>A comment starts with `#` and goes until the end of the line.
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>    echo hi  # print a greeting
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>&lt;h3 id="line-continuation" class="osh-ysh-topic"&gt;line-continuation&lt;/h3&gt;
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>A backslash `\` at the end of a line continues the line without executing it:
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>    ls /usr/bin \
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>       /usr/lib \
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>       ~/src        # A single command split over three lines
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>&lt;h3 id="ascii-whitespace" class="osh-ysh-topic"&gt;ascii-whitespace&lt;/h3&gt;
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>In most places, Oils uses the same definition of ASCII whitespace as JSON.
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>That is, any of these 4 bytes are considered whitespace:
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>    [ \t\r\n]  # space, tab, carriage return, newline
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>Sometimes newlines are significant, e.g. after shell commands.  Then the set of
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>whitespace characters is:
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>    [ \t\r]
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>(We don't handle the Windows `\r\n` sequence in a special way.  Instead, `\r`
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>is often treated like space and tab.)
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>Examples:
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>- Inside shell arithmetic `$(( 1 + 2 ))`, ASCII whitespace is ignored.
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>- Inside YSH expressions `42 + a[i] * f(x)`, ASCII whitespace is ignored.
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>Exceptions:
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>- Carriage return `\r` may not always be whitespace.
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>  - It can appear in an unquoted shell words, a rule that all POSIX shells
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>    follow.
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>  - The default `$IFS` doesn't include `\r`.
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>- YSH `trim()` functions also respect Unicode space.
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>&lt;h3 id="ascii-control-chars" class="osh-ysh-topic"&gt;ascii-control-chars&lt;/h3&gt;
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>The ASCII control chars have byte values `0x00` to `0x1F`.  This set includes 3
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>whitespace chars:
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>- tab - `\t` aka `0x09`
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>- newline - `\n` aka `0x0a`
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>- carriage return - `\r` aka `0x0d`
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>(It doesn't include the space - `0x20`.)
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>General rules:
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>- In J8 **data** languages, control chars other than whitespace are illegal.
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>  This is consistent with the JSON spec.
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>- In **source code**, control chars are allowed (but discouraged).
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>  - For example, in OSH, we don't check for control chars unquoted words
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>    words or string literals.  They are treated like printable chars.
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>  - TODO: YSH should only allow printable characters, which implies valid
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>    UTF-8.
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>Note about `NUL` aka `0x00`:
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>- The NUL byte is often used to terminate buffers, i.e. as a sentinel for
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>  [re2c](https://re2c.org) lexing.  This means that data after the NUL will be
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>  ignored.
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>   - J8 **data** input is read all at once, i.e. **not** split into lines.  So
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>     everything after the first NUL may be ignored.
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>   - Shell **source code** is split into lines.
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>&lt;h3 id="doc-comment" class="ysh-topic"&gt;doc-comment&lt;/h3&gt;
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>Doc comments can be attached to procs or shell functions:
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>    proc deploy {   
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>      ### Deploy the app
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>      echo hi
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>    }
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>    my_sh_function() {
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>      ### This also works
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>      echo hi
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>    }
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>&lt;h3 id="multiline-command" class="ysh-topic"&gt;multiline-command&lt;/h3&gt;
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>The ... prefix starts a single command over multiple lines.  It allows writing
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>long commands without \ continuation lines, and the resulting limitations on
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>where you can put comments.
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>Single command example:
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>    ... chromium-browser
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>        # comment on its own line
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>        --no-proxy-server
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>        --incognito  # comment to the right
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>        ;
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>Long pipelines and and-or chains:
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>    ... find .
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>        # exclude tests
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>      | grep -v '_test.py'
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>      | xargs wc -l
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>      | sort -n
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>      ;
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>    ... ls /
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>     &amp;&amp; ls /bin
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>     &amp;&amp; ls /lib
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>     || error "oops"
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>     ;
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>## Tools
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>### cat-em
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>Print files embedded in the `oils-for-unix` binary to stdout.  Example:
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>    osh --tool cat-em stdlib/math.ysh stdlib/other.ysh
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>### syntax-tree
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>Print the syntax tree in a debug format.
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>    osh --tool syntax-tree stdlib/ysh/math.ysh
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>The `-n` flag is a shortcut:
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>    osh -n stdlib/ysh/math.ysh
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>## Help Chapters
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>&lt;h3 id="osh-chapters" class="osh-topic" oils-embed="1"&gt;
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>  osh-chapters
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>&lt;/h3&gt;
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>&lt;!-- shown at the bottom of 'help' --&gt;
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>```
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>The reference is divided in to "chapters", each of which has its own table of
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>contents.  Type:
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>    help osh-$CHAPTER
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>Where $CHAPTER is one of:
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>    type-method
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>    builtin-cmd
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>    stdlib
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>    front-end
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>    cmd-lang
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>    osh-assign
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>    word-lang
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>    mini-lang
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>    option
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>    special-var
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>    plugin
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>Example:
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>    help osh-word-lang
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>```
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>&lt;h3 id="ysh-chapters" class="ysh-topic" oils-embed="1"&gt;
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>  ysh-chapters
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>&lt;/h3&gt;
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>&lt;!-- shown at the bottom of 'help' --&gt;
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>```
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>The reference is divided in to "chapters", each of which has its own table of
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>contents.  Type:
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>    help ysh-$CHAPTER
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>Where $CHAPTER is one of:
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>    type-method
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>    builtin-func
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>    builtin-cmd
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>    stdlib
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>    front-end
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>    cmd-lang
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>    ysh-cmd
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>    expr-lang
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>    word-lang
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>    option
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>    special-var
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>    plugin
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>Example:
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>    help ysh-expr-lang
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>    help ysh-ysh-cmd    # may change
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>```
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>&lt;!-- h4 needed to end last card: ysh-chapters --&gt;
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>&lt;h4&gt;&lt;/h4&gt;
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#usage">Command Line Usage</a>
+<a class="ind1" href="#oils-usage">
+  oils-usage
+</a>
+<a class="ind1" href="#osh-usage">
+  osh-usage
+</a>
+<a class="ind1" href="#ysh-usage">
+  ysh-usage
+</a>
+<a class="ind1" href="#shell-flags">
+  shell-flags
+</a>
+<a class="ind1" href="#config">config</a>
+<a class="ind1" href="#startup">startup</a>
+<a class="ind1" href="#line-editing">line-editing</a>
+<a class="ind1" href="#exit-codes">exit-codes</a>
+<a class="ind2" href="#the-success-failure-paradigm">The Success / Failure Paradigm</a>
+<a class="ind2" href="#the-boolean-paradigm">The Boolean Paradigm</a>
+<a class="ind1" href="#ysh-exit-codes">ysh-exit-codes</a>
+<a class="ind0" href="#lexing">Lexing</a>
+<a class="ind1" href="#comment">comment</a>
+<a class="ind1" href="#line-continuation">line-continuation</a>
+<a class="ind1" href="#ascii-whitespace">ascii-whitespace</a>
+<a class="ind1" href="#ascii-control-chars">ascii-control-chars</a>
+<a class="ind1" href="#doc-comment">doc-comment</a>
+<a class="ind1" href="#multiline-command">multiline-command</a>
+<a class="ind0" href="#tools">Tools</a>
+<a class="ind1" href="#cat-em">cat-em</a>
+<a class="ind1" href="#syntax-tree">syntax-tree</a>
+<a class="ind0" href="#help-chapters">Help Chapters</a>
+<a class="ind1" href="#osh-chapters">
+  osh-chapters
+</a>
+<a class="ind1" href="#ysh-chapters">
+  ysh-chapters
+</a>
+<a class="ind2" href="#"></a>
+<div class="file-counts"> 435 lines, 299 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

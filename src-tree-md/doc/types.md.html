@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/types.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    types.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/types.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#nine-atoms">Nine Atoms</a>
+<a class="ind1" href="#serialiable">Serialiable</a>
+<a class="ind1" href="#more">More</a>
+<a class="ind0" href="#six-containers">Six Containers</a>
+<a class="ind1" href="#obj-is-for-user-defined-types"><code>Obj</code> is for User-defined Types</a>
+<a class="ind2" href="#examples-of-objects">Examples of Objects</a>
+<a class="ind0" href="#five-units-of-code">Five Units of Code</a>
+<a class="ind0" href="#four-types-for-reflection">Four Types for Reflection</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#the-json-data-model">The JSON Data Model</a>
+<a class="ind1" href="#why-isnt-everything-an-object">Why Isn't Everything an Object?</a>
+<a class="ind1" href="#implementation-details">Implementation Details</a>
+<a class="ind1" href="#related">Related</a>
+<div class="file-counts"> 114 lines, 72 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Types in the Oils Runtime - OSH and YSH</h1>
+<p>Here are all types of values in the Oils runtime, organized for understanding.</p>
+<div id="toc">
+</div> 
+<h2 id="nine-atoms">Nine Atoms</h2>
+<p>Values of these types are immutable:</p>
+<h3 id="serialiable">Serialiable</h3>
+<ul>
+<li><code>Null Bool</code></li>
+<li><code>Int Float</code></li>
+<li><code>Str</code>
+<ul>
+<li>The only type shared between OSH and YSH.</li>
+</ul>
+</li>
+</ul>
+<h3 id="more">More</h3>
+<ul>
+<li><code>Eggex Match</code> - to match patterns</li>
+<li><code>Range</code> - to iterate over <code>3 .. 5</code></li>
+<li><code>Stdin</code> - to iterate over lines (has a singleton value)</li>
+</ul>
+
+
+<h2 id="six-containers">Six Containers</h2>
+<ul>
+<li><code>List Dict</code> - YSH containers are arbitrarily recursive</li>
+<li><code>Place</code> is for &quot;out parmas&quot;
+<ul>
+<li>created with <code>&amp;myvar</code>, mutated with <code>call place-&gt;setValue(42)</code></li>
+</ul>
+</li>
+<li><code>BashArray BashAssoc</code> are for bash compatibility in OSH:</li>
+</ul>
+<h3 id="obj-is-for-user-defined-types"><code>Obj</code> is for User-defined Types</h3>
+<ul>
+<li><code>Obj</code> - has a prototype chain</li>
+</ul>
+<p>Objects allow <strong>polymorphism</strong>.  See <a href="objects.html">YSH Objects</a>.</p>
+<h4 id="examples-of-objects">Examples of Objects</h4>
+<p>Modules and types are represented by <code>Obj</code> instances of a certain shape, not by
+primitive types.</p>
+<ol>
+<li>Modules are <code>Obj</code> instances with attributes, and an <code>__invoke__</code> method.</li>
+<li>Types are <code>Obj</code> instances with an <code>__index__</code> method, and are often compared
+for identity.</li>
+</ol>
+<p>In general, Objects are mutable.  Do not mutate modules or types!</p>
+<h2 id="five-units-of-code">Five Units of Code</h2>
+<p>Values of these types are immutable:</p>
+<ul>
+<li><code>BoundFunc</code> (for methods)</li>
+<li><code>BuiltinFunc Func</code></li>
+<li><code>BuiltinProc Proc</code></li>
+</ul>
+<h2 id="four-types-for-reflection">Four Types for Reflection</h2>
+<ul>
+<li><code>Command Expr</code> - custom evaluation of commands and expressions </li>
+<li><code>Frame</code> - a frame on the call stack (<code>proc</code> and <code>func</code>)</li>
+<li><code>DebugFrame</code> - to trace <code>eval()</code> calls, and more</li>
+</ul>
+<h2 id="appendix">Appendix</h2>
+<h3 id="the-json-data-model">The JSON Data Model</h3>
+<p>These types can be serialized to and from JSON:</p>
+<ul>
+<li><code>Null Str Int Float List Dict</code></li>
+</ul>
+<h3 id="why-isnt-everything-an-object">Why Isn't Everything an Object?</h3>
+<p>In YSH, the <code>Obj</code> type is used for <strong>polymorphism</strong> and reflection.</p>
+<p>Polymorphism is when you hide <strong>different</strong> kinds of data behind the <strong>same</strong>
+interface.</p>
+<p>But most shell scripts deal with <strong>concrete</strong> textual data, which may be
+JSON-like or TSV-like.  The data is <strong>not</strong> hidden or encapsulated, and
+shouldn't be.</p>
+<h3 id="implementation-details">Implementation Details</h3>
+<p>These types used internally:</p>
+<ul>
+<li><code>value.Undef</code> - used when looking up a variable</li>
+<li><code>value.Interrupted</code> - for SIGINT</li>
+<li><code>value.Slice</code> - for a[1:2]</li>
+</ul>
+<h3 id="related">Related</h3>
+<ul>
+<li><a href="ref/chap-type-method.html">Types and Methods</a> in the <a href="ref/index.html">Oils
+Reference</a></li>
+<li><a href="https://github.com/oils-for-unix/oils/blob/master/core/value.asdl">core/value.asdl</a></li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Types in the Oils Runtime - OSH and YSH
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>===========
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>Here are all types of values in the Oils runtime, organized for understanding.
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>&lt;/div&gt; 
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>## Nine Atoms
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>Values of these types are immutable:
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>### Serialiable
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>- `Null Bool`
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>- `Int Float` 
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>- `Str`
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>  - The only type shared between OSH and YSH.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>### More
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- `Eggex Match` - to match patterns
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>- `Range` - to iterate over `3 .. 5`
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>- `Stdin` - to iterate over lines (has a singleton value)
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>&lt;!--
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>It seems like stdin could be a file descriptor, but that doesn't fit with the
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>shell I/O model.  You always REDIRECT first, then read from stdin.  And you
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>don't read incrementally from multiple files at once.
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>--&gt;
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>&lt;!--
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>These are variants of VALIDATED strings, with lazily materialized views?
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>- value.{Htm8,Tsv8,Json8} ?
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>--&gt;
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>## Six Containers
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>- `List Dict` - YSH containers are arbitrarily recursive
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>- `Place` is for "out parmas"
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>   - created with `&amp;myvar`, mutated with `call place-&gt;setValue(42)`
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>- `BashArray BashAssoc` are for bash compatibility in OSH:
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>### `Obj` is for User-defined Types
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>- `Obj` - has a prototype chain
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>Objects allow **polymorphism**.  See [YSH Objects](objects.html).
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>#### Examples of Objects
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>Modules and types are represented by `Obj` instances of a certain shape, not by
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>primitive types.
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>1. Modules are `Obj` instances with attributes, and an `__invoke__` method.
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>1. Types are `Obj` instances with an `__index__` method, and are often compared
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>   for identity.
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>In general, Objects are mutable.  Do not mutate modules or types!
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>## Five Units of Code
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>Values of these types are immutable:
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>- `BoundFunc` (for methods)
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>- `BuiltinFunc Func`
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>- `BuiltinProc Proc`
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>## Four Types for Reflection
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>- `Command Expr` - custom evaluation of commands and expressions &lt;!-- no CommandFrag, ExprFrag) --&gt;
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>- `Frame` - a frame on the call stack (`proc` and `func`)
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>- `DebugFrame` - to trace `eval()` calls, and more
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>## Appendix
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>### The JSON Data Model
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>These types can be serialized to and from JSON:
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>- `Null Str Int Float List Dict`
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>### Why Isn't Everything an Object?
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>In YSH, the `Obj` type is used for **polymorphism** and reflection.
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>Polymorphism is when you hide **different** kinds of data behind the **same**
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>interface.
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>But most shell scripts deal with **concrete** textual data, which may be
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>JSON-like or TSV-like.  The data is **not** hidden or encapsulated, and
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>shouldn't be.
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>### Implementation Details
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>These types used internally:
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>- `value.Undef` - used when looking up a variable
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>- `value.Interrupted` - for SIGINT
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>- `value.Slice` - for a[1:2]
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>### Related
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>- [Types and Methods](ref/chap-type-method.html) in the [Oils
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>  Reference](ref/index.html)
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>- [core/value.asdl]($oils-src)
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#nine-atoms">Nine Atoms</a>
+<a class="ind1" href="#serialiable">Serialiable</a>
+<a class="ind1" href="#more">More</a>
+<a class="ind0" href="#six-containers">Six Containers</a>
+<a class="ind1" href="#obj-is-for-user-defined-types"><code>Obj</code> is for User-defined Types</a>
+<a class="ind2" href="#examples-of-objects">Examples of Objects</a>
+<a class="ind0" href="#five-units-of-code">Five Units of Code</a>
+<a class="ind0" href="#four-types-for-reflection">Four Types for Reflection</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#the-json-data-model">The JSON Data Model</a>
+<a class="ind1" href="#why-isnt-everything-an-object">Why Isn't Everything an Object?</a>
+<a class="ind1" href="#implementation-details">Implementation Details</a>
+<a class="ind1" href="#related">Related</a>
+<div class="file-counts"> 114 lines, 72 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

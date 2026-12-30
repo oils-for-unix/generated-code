@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/warts.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    warts.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/warts.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#for-bash-compatibility">For Bash Compatibility</a>
+<a class="ind1" href="#two-left-parens-should-be-separated-by-space">Two Left Parens Should be Separated By Space</a>
+<a class="ind1" href="#two-different-syntaxes-for-block-and-expr-literals">Two Different Syntaxes For <code>Block</code> and <code>Expr</code> Literals</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 70 lines, 45 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>YSH Language Warts</h1>
+<p>This documents describes parts of the YSH language that may be surprising.</p>
+<p>All languages have warts, but most of them don't document them for you!  Even a
+nice language like Python has surprising cases like <code>42,</code> and <code>f(x),</code> being a
+1-tuple (because of the trailing comma).</p>
+<p>The goal of YSH is to remove the many warts of shell, documented at <a href="https://github.com/oils-for-unix/oils/wiki/Shell-WTFs">Shell
+WTFs</a>.  Nonetheless it has some of its own.</p>
+<div id="toc">
+</div>
+<h2 id="for-bash-compatibility">For Bash Compatibility</h2>
+<h3 id="two-left-parens-should-be-separated-by-space">Two Left Parens Should be Separated By Space</h3>
+<p>No:</p>
+<pre><code>if ((x + 1) &lt; n) {  # note ((
+  echo 'less'
+}
+</code></pre>
+<p>Yes:</p>
+<pre><code>if ( (x + 1) &lt; n) {  # add a space
+  echo 'less'
+}
+</code></pre>
+<p>This is because the <code>((</code> token is for bash arithmetic, which is disallowed in
+YSH.</p>
+<h3 id="two-different-syntaxes-for-block-and-expr-literals">Two Different Syntaxes For <code>Block</code> and <code>Expr</code> Literals</h3>
+<p>Blocks look different in command vs expression mode:</p>
+<pre><code>cd /tmp {                   # command mode { }
+  echo $PWD
+}
+var myblock = ^(echo $PWD)  # expression mode, lazy ^( )
+</code></pre>
+<p>So do expressions:</p>
+<pre><code>myproc | where (age &gt; 10)   # command mode, lazy ( )
+var myval = age &gt; 10        # expression mode
+var myexpr = ^[age &gt; 10]    # expression mode, lazy ^[ ]
+</code></pre>
+<p>It would have been nicer if they were consistent, but shell is already
+inconsistent with <code>$(echo hi)</code> and <code>{ echo hi; }</code>.</p>
+<p>There is consistency in other directions:</p>
+<ul>
+<li><code>^(echo $PWD)</code> is consistent with shell's eagerly evaluated <code>$(echo $PWD)</code>.</li>
+<li><code>^[42 + f(x)]</code> is consistent with expression sub <code>$[42 + f(x)]</code>.</li>
+</ul>
+<p>Most users won't see these literal forms very much.  They're more useful for
+testing and frameworks rather than simple scripts/applications.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li>The doc on <a href="quirks.html">compatibility quirks</a> relates to the OSH language.</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>YSH Language Warts
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>==================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>This documents describes parts of the YSH language that may be surprising.
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>All languages have warts, but most of them don't document them for you!  Even a
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>nice language like Python has surprising cases like `42,` and `f(x),` being a
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>1-tuple (because of the trailing comma).
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>The goal of YSH is to remove the many warts of shell, documented at [Shell
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>WTFs][wtfs].  Nonetheless it has some of its own.
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>[wtfs]: https://github.com/oils-for-unix/oils/wiki/Shell-WTFs
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>## For Bash Compatibility
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>### Two Left Parens Should be Separated By Space
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>No:
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>    if ((x + 1) &lt; n) {  # note ((
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>      echo 'less'
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    }
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>Yes:
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>    if ( (x + 1) &lt; n) {  # add a space
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>      echo 'less'
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>    }
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>This is because the `((` token is for bash arithmetic, which is disallowed in
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>YSH.
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>### Two Different Syntaxes For `Block` and `Expr` Literals
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>Blocks look different in command vs expression mode:
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>    cd /tmp {                   # command mode { }
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>      echo $PWD
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>    }
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>    var myblock = ^(echo $PWD)  # expression mode, lazy ^( )
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>So do expressions:
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    myproc | where (age &gt; 10)   # command mode, lazy ( )
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    var myval = age &gt; 10        # expression mode
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    var myexpr = ^[age &gt; 10]    # expression mode, lazy ^[ ]
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>It would have been nicer if they were consistent, but shell is already
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>inconsistent with `$(echo hi)` and `{ echo hi; }`.
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>There is consistency in other directions:
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>- `^(echo $PWD)` is consistent with shell's eagerly evaluated `$(echo $PWD)`.
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>- `^[42 + f(x)]` is consistent with expression sub `$[42 + f(x)]`.
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>Most users won't see these literal forms very much.  They're more useful for
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>testing and frameworks rather than simple scripts/applications.
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>## Related 
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>- The doc on [compatibility quirks](quirks.html) relates to the OSH language.
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#for-bash-compatibility">For Bash Compatibility</a>
+<a class="ind1" href="#two-left-parens-should-be-separated-by-space">Two Left Parens Should be Separated By Space</a>
+<a class="ind1" href="#two-different-syntaxes-for-block-and-expr-literals">Two Different Syntaxes For <code>Block</code> and <code>Expr</code> Literals</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 70 lines, 45 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

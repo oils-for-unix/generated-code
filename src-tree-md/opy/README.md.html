@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>opy/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">opy</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/opy/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#2022-update-opy-will-be-replaced-by-mycpp-pea">2022 Update: OPy Will be &quot;Replaced&quot; By mycpp / Pea</a>
+<a class="ind0" href="#getting-started">Getting started</a>
+<a class="ind0" href="#opy-compiler-regtest">OPy Compiler Regtest</a>
+<a class="ind0" href="#notes-on-three-opy-builds">Notes on Three OPy Builds</a>
+<a class="ind0" href="#opy-compiler-divergences-from-cpython">OPy Compiler Divergences from CPython</a>
+<a class="ind1" href="#lexer">Lexer</a>
+<a class="ind1" href="#parser">Parser</a>
+<a class="ind1" href="#bytecode-compiler">Bytecode Compiler</a>
+<div class="file-counts"> 105 lines, 66 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>OPy Compiler and Byterun</h1>
+<p>The OPy compiler is a Python bytecode compiler written in Python.  See
+<a href="http://www.oilshell.org/blog/2018/03/04.html">Building Oil with the OPy Bytecode Compiler</a>.  It's currently
+used to translate Python source code in Oil to <code>.pyc</code> files.</p>
+<p>The <code>byterun/</code> directory is a fork of <a href="http://aosabook.org/en/500L/a-python-interpreter-written-in-python.html">byterun</a>.  It's an experiment for
+learning what it will take to write a minimal interpreter for Oil.  It can
+currently run all Oil unit tests, but isn't otherwise used.</p>
+<h2 id="2022-update-opy-will-be-replaced-by-mycpp-pea">2022 Update: OPy Will be &quot;Replaced&quot; By mycpp / Pea</h2>
+<p>A bytecode interpreter isn't fast enough to run Oil.  We still have the
+double-interpretation problem.</p>
+<h2 id="getting-started">Getting started</h2>
+<p>Do the &quot;Quick Start&quot; in &quot;in https://github.com/oilshell/oil/wiki/Contributing .</p>
+<p>Then build the <code>py27.grammar</code> file:</p>
+<pre><code>$ make _build/opy/py27.grammar.pickle
+</code></pre>
+<p>After Oil is setup, we can try out OPy.  Run these commands (and let me know if
+any of them doesn't work):</p>
+<pre><code>oil$ cd opy
+opy$ ../bin/opyc run gold/hello_py2.py  # basic test of compiler and runtime
+</code></pre>
+<p>Compile Oil with the OPy compiler:</p>
+<pre><code>$ ./build.sh oil-repo  # makes _tmp/repo-with-opy and _tmp/repo-with-cpython
+</code></pre>
+<p>Run Oil unit tests, compiled with OPy, under <strong>CPython</strong>:</p>
+<pre><code>$ ./test.sh oil-unit
+</code></pre>
+<p>Run Oil unit tests, compiled with OPy, under <strong>byterun</strong>:</p>
+<pre><code>$ ./test.sh oil-unit-byterun   # Run Oil unit tests, compiled with OPy, under CPython
+</code></pre>
+<p>Gold tests in <code>gold/</code> compare the output of CPython vs. byterun:</p>
+<pre><code>$ ./test.sh gold
+</code></pre>
+<p>Oil spec tests under byterun (slow):</p>
+<pre><code>opy$ ./test.sh spec smoke  # like $REPO_ROOT/test/spec.sh smoke
+opy$ ./test.sh spec all    # like $REPO_ROOT/test/spec.sh all
+</code></pre>
+<p>FYI, they can be run manually like this:</p>
+<pre><code>$ gold/regex_compile.py  # run with CPython
+$ ../bin/opyc run gold/regex_compile.py
+</code></pre>
+<p>Demo of the speed difference between OSH under CPython and OSH under byterun:</p>
+<pre><code>./demo.sh osh-byterun-speed
+</code></pre>
+<h2 id="opy-compiler-regtest">OPy Compiler Regtest</h2>
+<p>This uses an old snapshot of the repo in <code>_regtest/</code>.</p>
+<pre><code>./regtest.sh compile
+./regtest.sh verify-golden
+</code></pre>
+<h2 id="notes-on-three-opy-builds">Notes on Three OPy Builds</h2>
+<ul>
+<li><code>$REPO_ROOT/_build/oil/bytecode-opy</code>: Bytecode for the release binary.  Built
+by <code>Makefile</code>.</li>
+<li><code>$REPO_ROOT/opy/_tmp/repo-with-opy</code>: The entire repo with OPy.  For running
+Oil unit/spec tests under byterun, etc.  Built by <code>./build.sh oil-repo</code>.</li>
+<li><code>$REPO_ROOT/opy/_tmp/regtest</code>: The snapshot of Python files in <code>opy/_regtest</code>
+are compiled, so we are insensitive to repo changes.  Built by <code>./regtest.sh compile</code>.</li>
+</ul>
+<h2 id="opy-compiler-divergences-from-cpython">OPy Compiler Divergences from CPython</h2>
+<h3 id="lexer">Lexer</h3>
+<ul>
+<li>I don't remember where exactly, but I ran into a bug lexing the CPython test
+suite.  IIRC, CPython's lexer was more lenient about adjacent tokens without
+spaces than <code>tokenize.py</code>.</li>
+<li><code>heapq.py</code> had <code>-*- coding: latin-1 -*-</code>, which causes problems.  OPy
+should require <code>utf-8</code> source anyway.</li>
+</ul>
+<h3 id="parser">Parser</h3>
+<ul>
+<li>I ran into a bug where a file like <code>d = {}</code>, without a trailing newline,
+gives a parse error.  Adding the newline fixes it.</li>
+<li>print statements aren't allowed; we force Python 3-style <code>print(x, y, file=sys.stderr)</code>.  I think this is because the parser doesn't know about
+<code>__future__</code> statements, so it can't change the parsing mode on the fly.</li>
+</ul>
+<h3 id="bytecode-compiler">Bytecode Compiler</h3>
+<ul>
+<li>I think there are no <code>LOAD_FAST</code> bytecodes generated?  TODO: Make a bytecode
+histogram using <code>opy/misc/inspect_pyc</code>.</li>
+<li>The OPy bytecode is bigger than the CPython bytecode!  Why is that?</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>OPy Compiler and Byterun
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>========================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>The OPy compiler is a Python bytecode compiler written in Python.  See
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>[Building Oil with the OPy Bytecode Compiler][oil-with-opy].  It's currently
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>used to translate Python source code in Oil to `.pyc` files.
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>The `byterun/` directory is a fork of [byterun][].  It's an experiment for
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>learning what it will take to write a minimal interpreter for Oil.  It can
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>currently run all Oil unit tests, but isn't otherwise used.
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>[oil-with-opy]: http://www.oilshell.org/blog/2018/03/04.html
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>[byterun]: http://aosabook.org/en/500L/a-python-interpreter-written-in-python.html
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>## 2022 Update: OPy Will be "Replaced" By mycpp / Pea
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>A bytecode interpreter isn't fast enough to run Oil.  We still have the
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>double-interpretation problem.
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>## Getting started
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>Do the "Quick Start" in "in https://github.com/oilshell/oil/wiki/Contributing .
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>Then build the `py27.grammar` file:
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>    $ make _build/opy/py27.grammar.pickle
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>After Oil is setup, we can try out OPy.  Run these commands (and let me know if
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>any of them doesn't work):
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>    oil$ cd opy
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>    opy$ ../bin/opyc run gold/hello_py2.py  # basic test of compiler and runtime
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>Compile Oil with the OPy compiler:
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>    $ ./build.sh oil-repo  # makes _tmp/repo-with-opy and _tmp/repo-with-cpython
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>Run Oil unit tests, compiled with OPy, under **CPython**:
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    $ ./test.sh oil-unit
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>Run Oil unit tests, compiled with OPy, under **byterun**:
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>    $ ./test.sh oil-unit-byterun   # Run Oil unit tests, compiled with OPy, under CPython
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>Gold tests in `gold/` compare the output of CPython vs. byterun:
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>    $ ./test.sh gold
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>Oil spec tests under byterun (slow):
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    opy$ ./test.sh spec smoke  # like $REPO_ROOT/test/spec.sh smoke
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    opy$ ./test.sh spec all    # like $REPO_ROOT/test/spec.sh all
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>FYI, they can be run manually like this:
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>    $ gold/regex_compile.py  # run with CPython
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>    $ ../bin/opyc run gold/regex_compile.py
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>Demo of the speed difference between OSH under CPython and OSH under byterun:
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    ./demo.sh osh-byterun-speed
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>## OPy Compiler Regtest
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>This uses an old snapshot of the repo in `_regtest/`.
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    ./regtest.sh compile
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>    ./regtest.sh verify-golden
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>## Notes on Three OPy Builds
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>- `$REPO_ROOT/_build/oil/bytecode-opy`: Bytecode for the release binary.  Built
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>  by `Makefile`.
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>- `$REPO_ROOT/opy/_tmp/repo-with-opy`: The entire repo with OPy.  For running
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>  Oil unit/spec tests under byterun, etc.  Built by `./build.sh oil-repo`.
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>- `$REPO_ROOT/opy/_tmp/regtest`: The snapshot of Python files in `opy/_regtest`
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>  are compiled, so we are insensitive to repo changes.  Built by `./regtest.sh
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>  compile`.
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>## OPy Compiler Divergences from CPython
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>### Lexer
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>- I don't remember where exactly, but I ran into a bug lexing the CPython test
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>  suite.  IIRC, CPython's lexer was more lenient about adjacent tokens without
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>  spaces than `tokenize.py`.
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>- `heapq.py` had `-*- coding: latin-1 -*-`, which causes problems.  OPy
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>  should require `utf-8` source anyway.
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>### Parser
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>- I ran into a bug where a file like `d = {}`, without a trailing newline,
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>  gives a parse error.  Adding the newline fixes it.
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>- print statements aren't allowed; we force Python 3-style `print(x, y,
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>  file=sys.stderr)`.  I think this is because the parser doesn't know about
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>  `__future__` statements, so it can't change the parsing mode on the fly.
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>### Bytecode Compiler
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>- I think there are no `LOAD_FAST` bytecodes generated?  TODO: Make a bytecode
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>  histogram using `opy/misc/inspect_pyc`.
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>- The OPy bytecode is bigger than the CPython bytecode!  Why is that?
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#2022-update-opy-will-be-replaced-by-mycpp-pea">2022 Update: OPy Will be &quot;Replaced&quot; By mycpp / Pea</a>
+<a class="ind0" href="#getting-started">Getting started</a>
+<a class="ind0" href="#opy-compiler-regtest">OPy Compiler Regtest</a>
+<a class="ind0" href="#notes-on-three-opy-builds">Notes on Three OPy Builds</a>
+<a class="ind0" href="#opy-compiler-divergences-from-cpython">OPy Compiler Divergences from CPython</a>
+<a class="ind1" href="#lexer">Lexer</a>
+<a class="ind1" href="#parser">Parser</a>
+<a class="ind1" href="#bytecode-compiler">Bytecode Compiler</a>
+<div class="file-counts"> 105 lines, 66 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

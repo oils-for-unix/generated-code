@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>mycpp/datalog/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">mycpp</a>
+  /
+    <a href="index.html">datalog</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/mycpp/datalog/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#installing-souffle">Installing Souffle</a>
+<a class="ind0" href="#compiling-a-souffle-binary">Compiling a Souffle Binary</a>
+<a class="ind0" href="#our-analyses">Our Analyses</a>
+<div class="file-counts"> 32 lines, 23 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Datalog</h1>
+<p>The files in this directory are <a href="https://souffle-lang.github.io/">Souffle</a>
+programs. We use them for to peform dataflow analyses on the Python -&gt; C++
+translation.</p>
+<p>See the <a href="https://souffle-lang.github.io/program">Souffle Language Reference</a> for
+details on how to write datalog.</p>
+<h2 id="installing-souffle">Installing Souffle</h2>
+<pre><code>deps/from_tar.sh download-souffle
+deps/from_tar.sh extract-souffle
+deps/from_tar.sh build-souffle
+</code></pre>
+<h2 id="compiling-a-souffle-binary">Compiling a Souffle Binary</h2>
+<p>You can compile a souffle program to fast native code with the <code>souffle_binary</code>,
+and <code>souffle_cpp</code> ninja rules. For example,
+<code>souffle_cpp('mycpp/datalog/call-graph.dl')</code> will produce C++ source at
+<code>prebuilt/datalog/call-graph.cc</code> and
+<code>souffle_binary('prebuilt/datalog/call-graph.cc')</code> will produce an executable
+called <code>_bin/datalog/call-graph</code>.</p>
+<p>See this <a href="https://souffle-lang.github.io/execute">page from the Souffle docs</a>
+for details about how to run your program.</p>
+<h2 id="our-analyses">Our Analyses</h2>
+<p>TBD</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line># Datalog
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>The files in this directory are [Souffle](https://souffle-lang.github.io/)
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>programs. We use them for to peform dataflow analyses on the Python -&gt; C++
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>translation.
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>See the [Souffle Language Reference](https://souffle-lang.github.io/program) for
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>details on how to write datalog.
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>## Installing Souffle
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>```
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>deps/from_tar.sh download-souffle
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>deps/from_tar.sh extract-souffle
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>deps/from_tar.sh build-souffle
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>```
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>## Compiling a Souffle Binary
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>You can compile a souffle program to fast native code with the `souffle_binary`,
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>and `souffle_cpp` ninja rules. For example,
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>`souffle_cpp('mycpp/datalog/call-graph.dl')` will produce C++ source at
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>`prebuilt/datalog/call-graph.cc` and
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>`souffle_binary('prebuilt/datalog/call-graph.cc')` will produce an executable
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>called `_bin/datalog/call-graph`.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>See this [page from the Souffle docs](https://souffle-lang.github.io/execute)
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>for details about how to run your program.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>## Our Analyses
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>TBD
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#installing-souffle">Installing Souffle</a>
+<a class="ind0" href="#compiling-a-souffle-binary">Compiling a Souffle Binary</a>
+<a class="ind0" href="#our-analyses">Our Analyses</a>
+<div class="file-counts"> 32 lines, 23 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

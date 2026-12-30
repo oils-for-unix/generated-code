@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>data_lang/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">data_lang</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/data_lang/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#j8-notation">J8 Notation</a>
+<a class="ind0" href="#utf-8">UTF-8</a>
+<div class="file-counts"> 35 lines, 20 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Data Languages</h1>
+<p>This directory has implementations of data languages that can and should be
+reimplemented outside Oils.</p>
+<h2 id="j8-notation">J8 Notation</h2>
+<p>See <code>doc/j8-notation.md</code> for details.</p>
+<p>Pure C code, which can be used by CPython and Oils C++:</p>
+<pre><code>j8.h
+</code></pre>
+<p>Shared test code:</p>
+<pre><code>j8_test_lib.{h,c}
+</code></pre>
+<p>C library used by CPython, using <code>malloc() realloc()</code>:</p>
+<pre><code>j8_libc.{h,c}  j8_libc_test.c
+</code></pre>
+<p>Parser and printer in Python, translated by mycpp:</p>
+<pre><code>j8.py
+pyj8.py     # function that can be optimized in C++
+j8_lite.py  # string-only functions, used by ASDL runtime
+            # so it must have few dependencies
+</code></pre>
+<h2 id="utf-8">UTF-8</h2>
+<p>Tests for different implementations:</p>
+<pre><code>utf8_test.cc
+</code></pre>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Data Languages
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>==============
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>This directory has implementations of data languages that can and should be
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>reimplemented outside Oils.
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>## J8 Notation
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>See `doc/j8-notation.md` for details.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>Pure C code, which can be used by CPython and Oils C++:
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>    j8.h
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>Shared test code:
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>    j8_test_lib.{h,c}
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>C library used by CPython, using `malloc() realloc()`:
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>    j8_libc.{h,c}  j8_libc_test.c
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>Parser and printer in Python, translated by mycpp:
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>    j8.py
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>    pyj8.py     # function that can be optimized in C++
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>    j8_lite.py  # string-only functions, used by ASDL runtime
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>                # so it must have few dependencies
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>## UTF-8
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>Tests for different implementations:
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>    utf8_test.cc
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#j8-notation">J8 Notation</a>
+<a class="ind0" href="#utf-8">UTF-8</a>
+<div class="file-counts"> 35 lines, 20 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

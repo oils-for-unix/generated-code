@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/byo.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    byo.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/byo.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#the-general-idea">The General Idea</a>
+<a class="ind0" href="#protocol">Protocol</a>
+<a class="ind1" href="#detecting-byo-servers">Detecting BYO Servers</a>
+<a class="ind1" href="#testing-discover-and-run">Testing - discover and run</a>
+<a class="ind1" href="#shell-completion-use-these-primitives">Shell completion - use these primitives</a>
+<a class="ind0" href="#client-tool">Client Tool</a>
+<a class="ind0" href="#appendix-future-work">Appendix: Future Work</a>
+<a class="ind1" href="#other-applications">Other Applications</a>
+<a class="ind1" href="#coprocesses">Coprocesses</a>
+<div class="file-counts"> 109 lines, 64 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>BYO - Protocols for Test Discovery, Shell Completion</h1>
+<p>BYO is a simple mechanism to turn CLI processes into &quot;servers&quot; which respond to
+requests encoded in environment variables.</p>
+<p>Points of reference:</p>
+<ul>
+<li><a href="https://testanything.org/">Test Anything Protocol</a>
+<ul>
+<li>e.g. Perl scripts parse stdout of test processes in any language</li>
+</ul>
+</li>
+<li><a href="https://github.com/oilshell/oil/wiki/Shellac-Protocol-Proposal-V2">Shellac Protocol Proposal V2</a> (wiki, 2019)</li>
+</ul>
+<p>(About the name: It originally stood for Bash YSH OSH.  But &quot;bring your own&quot; is
+a good acronym!)</p>
+<div id="toc">
+</div> 
+<h2 id="the-general-idea">The General Idea</h2>
+<p>Executables should respond to the <code>BYO_COMMAND</code> environment variable:</p>
+<pre><code>BYO_COMMAND=foo
+</code></pre>
+<p>And <code>BYO_ARG=bar</code> varies based on the command.</p>
+<p>A library that implements this is:</p>
+<pre><code>source $LIB_OSH/byo-server.sh
+</code></pre>
+<p>But it's designed to be implemented in Python, C++, etc.</p>
+<p>A client is:</p>
+<pre><code>test/byo-client.sh detect myscript.sh
+</code></pre>
+<h2 id="protocol">Protocol</h2>
+<h3 id="detecting-byo-servers">Detecting BYO Servers</h3>
+<p>Here's how you detect if an executable supports BYO:</p>
+<pre><code>$ BYO_COMMAND=detect ./any-executable &lt;/dev/null
+list-tests
+run-tests
+
+# must exit with code 66, which is ASCII 'B'
+</code></pre>
+<h3 id="testing-discover-and-run">Testing - discover and run</h3>
+<p>List tests first:</p>
+<pre><code>BYO_COMMAND=list-tests   
+</code></pre>
+<p>Then run them one at a time:</p>
+<pre><code>BYO_COMMAND=run-test
+BYO_ARG=foo
+</code></pre>
+<h3 id="shell-completion-use-these-primitives">Shell completion - use these primitives</h3>
+<p>TODO:</p>
+<pre><code>BYO_COMMAND=list-tasks  # related to task-five
+BYO_COMMAND=list-flags  # only some binaries have flags
+</code></pre>
+
+<h2 id="client-tool">Client Tool</h2>
+<p>The tool should work like this:</p>
+<pre><code>$ byo detect myscript.sh
+$ byo test myscript.sh
+</code></pre>
+<p>(Right now it's <a href="https://github.com/oils-for-unix/oils/blob/master/test/byo-client.sh">test/byo-client.sh</a>)</p>
+<h2 id="appendix-future-work">Appendix: Future Work</h2>
+<h3 id="other-applications">Other Applications</h3>
+<ul>
+<li>Benchmarking with TSV output</li>
+<li>Building tests first, with Ninja</li>
+<li>Deployment</li>
+</ul>
+<p>Runtime:</p>
+<ul>
+<li>Gateway Interface / Coprocess
+<ul>
+<li>like FastCGI / CGI</li>
+</ul>
+</li>
+<li>Logs</li>
+</ul>
+<p>Points of reference:</p>
+<ul>
+<li>12 factor app for Hosting (Heroku)</li>
+<li>CGI / FastCGI</li>
+</ul>
+<h3 id="coprocesses">Coprocesses</h3>
+<p>Instead of a fresh process env variables, we might want to detect coprocesses.</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>BYO - Protocols for Test Discovery, Shell Completion
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>===========
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>BYO is a simple mechanism to turn CLI processes into "servers" which respond to
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>requests encoded in environment variables.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>Points of reference:
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>- [Test Anything Protocol][TAP]
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>  - e.g. Perl scripts parse stdout of test processes in any language
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>- [Shellac Protocol Proposal V2]($wiki) (wiki, 2019)
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>(About the name: It originally stood for Bash YSH OSH.  But "bring your own" is
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>a good acronym!)
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>[TAP]: https://testanything.org/
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>&lt;/div&gt; 
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>## The General Idea
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>Executables should respond to the `BYO_COMMAND` environment variable:
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>    BYO_COMMAND=foo
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>And `BYO_ARG=bar` varies based on the command.
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>A library that implements this is:
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>    source $LIB_OSH/byo-server.sh
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>But it's designed to be implemented in Python, C++, etc.
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>A client is:
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    test/byo-client.sh detect myscript.sh
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>## Protocol
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>### Detecting BYO Servers
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>Here's how you detect if an executable supports BYO:
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>    $ BYO_COMMAND=detect ./any-executable &lt;/dev/null
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>    list-tests
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    run-tests
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    # must exit with code 66, which is ASCII 'B'
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>### Testing - discover and run
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>List tests first:
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>    BYO_COMMAND=list-tests   
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>Then run them one at a time:
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    BYO_COMMAND=run-test
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>    BYO_ARG=foo
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>### Shell completion - use these primitives
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>TODO:
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>    BYO_COMMAND=list-tasks  # related to task-five
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>    BYO_COMMAND=list-flags  # only some binaries have flags
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>&lt;!--
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>Note: Look at Clang and npm completion?
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>--&gt;
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>## Client Tool
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>The tool should work like this:
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>    $ byo detect myscript.sh
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>    $ byo test myscript.sh
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>(Right now it's [test/byo-client.sh]($oils-src))
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>## Appendix: Future Work
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>### Other Applications
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>- Benchmarking with TSV output
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>- Building tests first, with Ninja
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>- Deployment
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>Runtime:
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>- Gateway Interface / Coprocess
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>  - like FastCGI / CGI
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>- Logs
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>Points of reference:
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>- 12 factor app for Hosting (Heroku)
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>- CGI / FastCGI
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>### Coprocesses
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>Instead of a fresh process env variables, we might want to detect coprocesses.
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#the-general-idea">The General Idea</a>
+<a class="ind0" href="#protocol">Protocol</a>
+<a class="ind1" href="#detecting-byo-servers">Detecting BYO Servers</a>
+<a class="ind1" href="#testing-discover-and-run">Testing - discover and run</a>
+<a class="ind1" href="#shell-completion-use-these-primitives">Shell completion - use these primitives</a>
+<a class="ind0" href="#client-tool">Client Tool</a>
+<a class="ind0" href="#appendix-future-work">Appendix: Future Work</a>
+<a class="ind1" href="#other-applications">Other Applications</a>
+<a class="ind1" href="#coprocesses">Coprocesses</a>
+<div class="file-counts"> 109 lines, 64 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

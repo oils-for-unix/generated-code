@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/getting-started.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    getting-started.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/getting-started.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#setup">Setup</a>
+<a class="ind1" href="#downloading-oils">Downloading Oils</a>
+<a class="ind1" href="#your-configuration-dir">Your Configuration Dir</a>
+<a class="ind1" href="#initialization-with-rc-files">Initialization with <code>rc</code> Files</a>
+<a class="ind1" href="#setting-the-prompt">Setting the Prompt</a>
+<a class="ind1" href="#editor-support">Editor Support</a>
+<a class="ind0" href="#getting-help">Getting Help</a>
+<a class="ind0" href="#tips">Tips</a>
+<a class="ind1" href="#troubleshooting">Troubleshooting</a>
+<a class="ind1" href="#sh-and-bash-docs-are-useful-for-osh"><code>sh</code> and Bash Docs Are Useful for OSH</a>
+<a class="ind0" href="#what-is-expected-to-run-under-osh">What Is Expected to Run Under OSH</a>
+<a class="ind0" href="#features-unique-to-osh">Features Unique to OSH</a>
+<a class="ind1" href="#dumping-the-ast">Dumping the AST</a>
+<a class="ind1" href="#oils_hijack_shebang"><code>OILS_HIJACK_SHEBANG</code></a>
+<a class="ind1" href="#debug-file"><code>--debug-file</code></a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#links">Links</a>
+<div class="file-counts"> 255 lines, 172 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Getting Started</h1>
+<p>There are many ways to use Oils!</p>
+<ul>
+<li>You can use it <em>interactively</em>, or you can write &quot;shell scripts&quot; with it.
+Shell is the best language for <em>ad hoc</em> automation.</li>
+<li>You can use it in <em>compatible</em> mode with <code>bin/osh</code>, or in <em>legacy-free</em> mode
+with <code>bin/ysh</code>.</li>
+</ul>
+<p>As of 2024, <a href="https://oils.pub/cross-ref.html?tag=OSH#OSH">OSH</a> is mature, and <a href="https://oils.pub/cross-ref.html?tag=YSH#YSH">YSH</a> is under development.  See <a href="https://www.oilshell.org/blog/tags.html?tag=FAQ#FAQ">blog
+posts tagged #FAQ</a> for more detail.</p>
+<p>This doc walks you through setting up Oils, explains some concepts, and links
+to more documentation.</p>
+<div id="toc">
+</div>
+<h2 id="setup">Setup</h2>
+<h3 id="downloading-oils">Downloading Oils</h3>
+<p>The <a href="https://oils.pub/releases.html">releases page</a> links to source
+tarballs for every release.  It also links to the documentation tree, which
+includes this page.</p>
+<h3 id="your-configuration-dir">Your Configuration Dir</h3>
+<p>After running the instructions in <a href="INSTALL.html">INSTALL</a>, run:</p>
+<pre><code>mkdir -p ~/.config/oils       # for oshrc and yshrc
+mkdir -p ~/.local/share/oils  # for osh_history
+</code></pre>
+<h3 id="initialization-with-rc-files">Initialization with <code>rc</code> Files</h3>
+<p>Note that</p>
+<ul>
+<li><code>bin/osh</code> runs <code>~/.config/oils/oshrc</code></li>
+<li><code>bin/ysh</code> runs <code>~/.config/oils/yshrc</code></li>
+</ul>
+<p>These are the <strong>only</strong> files that are &quot;sourced&quot;.  Other shells <a href="https://shreevatsa.wordpress.com/2008/03/30/zshbash-startup-files-loading-order-bashrc-zshrc-etc/">have a
+confusing initialization sequence involving many files</a> (<a href="http://www.solipsys.co.uk/new/BashInitialisationFiles.html">original</a>).
+It's very hard to tell when and if <code>/etc/profile</code>, <code>~/.bashrc</code>,
+<code>~/.bash_profile</code>, etc. are executed.</p>
+<p>OSH and YSH intentionally avoid this.  If you want those files, simply <code>source</code>
+them in your <code>oshrc</code>.</p>
+<ul>
+<li>Related: the <a href="ref/chap-front-end.html#config">config</a> reference topic.</li>
+</ul>
+<p>I describe my own <code>oshrc</code> file on the Wiki: <a href="https://github.com/oils-for-unix/oils/wiki/How-To-Test-OSH">How To Test
+OSH</a>.</p>
+<h3 id="setting-the-prompt">Setting the Prompt</h3>
+<p>OSH supports the <code>$PS1</code> variable, with bash-style escape codes.  See <a href="ref/chap-plugin.html#PS1">PS1</a> for details.</p>
+<p>Example:</p>
+<pre><code># oshrc
+PS1='\s '
+</code></pre>
+<p>YSH has the <a href="ref/chap-plugin.html#renderPrompt">renderPrompt()</a> hook, which is a YSH function.  It
+often uses <a href="ref/chap-type-method.html#promptVal">io.promptVal()</a>.</p>
+<p>Example:</p>
+<pre><code># yshrc
+func renderPrompt(io) {
+  return (io.promptVal('s') ++ ' ')
+}
+</code></pre>
+<h3 id="editor-support">Editor Support</h3>
+<p>See <a href="https://github.com/oilshell/oil/wiki/YSH-Editor-Support">YSH Editor Support</a> on the wiki.</p>
+<h2 id="getting-help">Getting Help</h2>
+<p>Type <code>help</code> in <code>osh</code> or <code>ysh</code>, which links to URLs in the <a href="ref/index.html">Oils
+Reference</a>.</p>
+<h2 id="tips">Tips</h2>
+<ul>
+<li>If you get tired of typing <code>~/.config/oils/oshrc</code>, symlink it to <code>~/.oshrc</code>.</li>
+</ul>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<ul>
+<li>If you're running OSH from <code>bash</code> or <code>zsh</code>, then the prompt string <code>$PS1</code> may
+be unintentionally inherited.  Running <code>PS1=''</code> before <code>bin/osh</code> avoids this.
+This is also true for <code>$PS2</code>, <code>$PS4</code>, etc.</li>
+<li>On Arch Linux and other distros,<code>$LANG</code> may not get set without
+<code>/etc/profile</code>.  Adding <code>source /etc/profile</code> to your <code>oshrc</code> may solve this
+problem.</li>
+<li>See <a href="https://github.com/oils-for-unix/oils/wiki/OSH-Compatibility-Tips">OSH Compatibility Tips</a> to configure programs that rely on <code>eval</code> to initialize (e.g. starship, zoxide).</li>
+</ul>
+<h3 id="sh-and-bash-docs-are-useful-for-osh"><code>sh</code> and Bash Docs Are Useful for OSH</h3>
+<p>Existing educational materials for the Unix shell apply to OSH, because they
+generally don't teach the quirks that OSH disallows.  For example, much of the
+information and advice in <a href="https://mywiki.wooledge.org/BashGuide">BashGuide</a> can be used without worrying about
+which shell you're using.  See the end of this manual for more resources.</p>
+<p>For this reason, we're focusing efforts on documenting <a href="https://oils.pub/cross-ref.html?tag=YSH#YSH">YSH</a>.</p>
+<h2 id="what-is-expected-to-run-under-osh">What Is Expected to Run Under OSH</h2>
+<p>&quot;Batch&quot; programs are most likely to run unmodified under OSH.  On the other
+hand, Interactive programs like <code>.bashrc</code> and bash completion scripts may
+require small changes.</p>
+<ul>
+<li>Wiki: <a href="https://github.com/oilshell/oil/wiki/What-Is-Expected-to-Run-Under-OSH">What Is Expected to Run Under OSH</a></li>
+</ul>
+<h2 id="features-unique-to-osh">Features Unique to OSH</h2>
+<h3 id="dumping-the-ast">Dumping the AST</h3>
+<p>The <code>-n</code> flag tells OSH to parse the program rather than executing it.  By
+default, it prints an abbreviated abstract syntax tree:</p>
+<pre><code>$ bin/osh -n -c 'ls | wc -l'
+(command.Pipeline children:[(C {(ls)}) (C {(wc)} {(-l)})] negated:F)
+</code></pre>
+<p>You can also ask for the full <code>text</code> format:</p>
+<pre><code>$ bin/osh -n --ast-format text -c 'ls | wc -l'
+(command.Pipeline
+  children: [
+    (command.Simple
+      words: [
+        (word.Compound
+          parts: [(word_part.Literal
+                   token:(token id:Lit_Chars val:ls span_id:0))]
+        )
+      ]
+    )
+    (command.Simple
+      words: [
+        (word.Compound
+          parts: [(word_part.Literal
+                   token:(token id:Lit_Chars val:wc span_id:4))]
+        )
+        (word.Compound
+          parts: [(word_part.Literal
+                   token:(token id:Lit_Chars val:-l span_id:6))]
+        )
+      ]
+    )
+  ]
+  negated: F
+  spids: [2]
+)
+</code></pre>
+<p>This format is <strong>subject to change</strong>.  It's there for debugging the parser, but
+sophisticated users may use it to interpret tricky shell programs without
+running them.</p>
+<h3 id="oils_hijack_shebang"><code>OILS_HIJACK_SHEBANG</code></h3>
+<p>This environment variable can be set to the path of a <strong>shell</strong>.  Before OSH
+executes a program, it will inspect the shebang line to see if it looks like a
+shell script.  If it does, it will use this shell instead of the one specified
+in the shebang line.</p>
+<p>For example, suppose you have <code>myscript.sh</code>:</p>
+<pre><code>#!/bin/sh
+# myscript.sh
+
+./otherscript.sh --flag ...
+</code></pre>
+<p>and <code>otherscript.sh</code>:</p>
+<pre><code>#!/bin/sh
+# otherscript.sh
+
+echo 'hello world'
+</code></pre>
+<p>Then you can run <code>myscript.sh</code> like this:</p>
+<pre><code>OILS_HIJACK_SHEBANG=osh osh myscript.sh
+</code></pre>
+<p>and <code>otherscript.sh</code> will be executed with OSH rather than the <code>/bin/sh</code>.</p>
+<p>Note that <code>osh</code> appears <strong>twice</strong> in that command line: once for the initial
+run, and once for all recursive runs.</p>
+<p>(This is an environment variable rather than a flag because it needs to be
+<strong>inherited</strong>.)</p>
+<h3 id="debug-file"><code>--debug-file</code></h3>
+<p>Print internal debug logs to this file.  It's useful to make it a FIFO:</p>
+<pre><code>mkfifo _tmp/debug
+osh --debug-file _tmp/debug
+</code></pre>
+<p>Then run this in another window to see logs as you type:</p>
+<pre><code>cat _tmp/debug
+</code></pre>
+<p>Related:</p>
+<ul>
+<li>The <code>OSH_DEBUG_DIR</code> environment variable is the inherited version of
+<code>--debug-file</code>.  A file named <code>$PID-osh.log</code> will be written in that
+directory for every shell process.</li>
+<li>The <code>--xtrace-to-debug-file</code> flag sends <code>set -o xtrace</code> output to that file
+instead of to <code>stderr</code>.</li>
+</ul>
+
+<h2 id="appendix">Appendix</h2>
+<h3 id="links">Links</h3>
+<ul>
+<li><a href="https://www.oilshell.org/blog/tags.html?tag=FAQ#FAQ">Blog Posts Tagged #FAQ</a>
+tell you why OSH exists and how it's designed.</li>
+<li><a href="known-differences.html">Known Differences</a> lists incompatibilities between
+OSH and other shells.  They are unlikely to appear in real programs, or
+there is a trivial workaround.</li>
+</ul>
+<p>External:</p>
+<ul>
+<li><a href="https://www.gnu.org/software/bash/manual/">GNU Bash Manual</a>.  I frequently
+referred to this document when implementing OSH.</li>
+<li><a href="https://mywiki.wooledge.org/BashGuide">BashGuide</a>.  A wiki with detailed information about bash.
+<ul>
+<li><a href="https://mywiki.wooledge.org/BashPitfalls">BashPitfalls</a>.</li>
+</ul>
+</li>
+<li><a href="https://devhints.io/bash">Bash Cheat Sheet</a>.  A short overview.</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Getting Started
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>===============
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>There are many ways to use Oils!
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>- You can use it *interactively*, or you can write "shell scripts" with it.
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>  Shell is the best language for *ad hoc* automation.
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>- You can use it in *compatible* mode with `bin/osh`, or in *legacy-free* mode
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>  with `bin/ysh`.
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>As of 2024, [OSH][] is mature, and [YSH][YSH] is under development.  See [blog
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>posts tagged #FAQ][blog-faqs] for more detail.
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>[OSH]: https://oils.pub/cross-ref.html?tag=OSH#OSH
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>[YSH]: https://oils.pub/cross-ref.html?tag=YSH#YSH
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>This doc walks you through setting up Oils, explains some concepts, and links
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>to more documentation.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>## Setup
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>### Downloading Oils
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>The [releases page](https://oils.pub/releases.html) links to source
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>tarballs for every release.  It also links to the documentation tree, which
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>includes this page.
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>### Your Configuration Dir
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>After running the instructions in [INSTALL](INSTALL.html), run:
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>    mkdir -p ~/.config/oils       # for oshrc and yshrc
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>    mkdir -p ~/.local/share/oils  # for osh_history
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>### Initialization with `rc` Files
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>Note that
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>- `bin/osh` runs `~/.config/oils/oshrc`
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>- `bin/ysh` runs `~/.config/oils/yshrc`
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>These are the **only** files that are "sourced".  Other shells [have a
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>confusing initialization sequence involving many files][mess] ([original][]).
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>It's very hard to tell when and if `/etc/profile`, `~/.bashrc`,
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>`~/.bash_profile`, etc. are executed.
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>OSH and YSH intentionally avoid this.  If you want those files, simply `source`
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>them in your `oshrc`.
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>- Related: the [config][] reference topic.
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>[config]: ref/chap-front-end.html#config
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>[mess]: https://shreevatsa.wordpress.com/2008/03/30/zshbash-startup-files-loading-order-bashrc-zshrc-etc/
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>[original]: http://www.solipsys.co.uk/new/BashInitialisationFiles.html
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>I describe my own `oshrc` file on the Wiki: [How To Test
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>OSH](https://github.com/oils-for-unix/oils/wiki/How-To-Test-OSH).
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>### Setting the Prompt
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>OSH supports the `$PS1` variable, with bash-style escape codes.  See [PS1][] for details.
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>Example:
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    # oshrc
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>    PS1='\s '
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>YSH has the [renderPrompt()][renderPrompt] hook, which is a YSH function.  It
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>often uses [io.promptVal()][promptVal].
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>Example:
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>    # yshrc
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>    func renderPrompt(io) {
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>      return (io.promptVal('s') ++ ' ')
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>    }
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>[PS1]: ref/chap-plugin.html#PS1
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>[renderPrompt]: ref/chap-plugin.html#renderPrompt
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>[promptVal]: ref/chap-type-method.html#promptVal
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>### Editor Support
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>See [YSH Editor Support]($wiki) on the wiki.
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>## Getting Help
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>Type `help` in `osh` or `ysh`, which links to URLs in the [Oils
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>Reference](ref/index.html).
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>## Tips
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>- If you get tired of typing `~/.config/oils/oshrc`, symlink it to `~/.oshrc`.
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>### Troubleshooting
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>- If you're running OSH from `bash` or `zsh`, then the prompt string `$PS1` may
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>  be unintentionally inherited.  Running `PS1=''` before `bin/osh` avoids this.
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>  This is also true for `$PS2`, `$PS4`, etc.
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>- On Arch Linux and other distros,`$LANG` may not get set without
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>  `/etc/profile`.  Adding `source /etc/profile` to your `oshrc` may solve this
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>  problem.
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>- See [OSH Compatibility Tips](https://github.com/oils-for-unix/oils/wiki/OSH-Compatibility-Tips) to configure programs that rely on `eval` to initialize (e.g. starship, zoxide).
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>### `sh` and Bash Docs Are Useful for OSH
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>Existing educational materials for the Unix shell apply to OSH, because they
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>generally don't teach the quirks that OSH disallows.  For example, much of the
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>information and advice in [BashGuide][] can be used without worrying about
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>which shell you're using.  See the end of this manual for more resources.
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>For this reason, we're focusing efforts on documenting [YSH][].
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>## What Is Expected to Run Under OSH
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>"Batch" programs are most likely to run unmodified under OSH.  On the other
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>hand, Interactive programs like `.bashrc` and bash completion scripts may
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>require small changes.
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>- Wiki: [What Is Expected to Run Under OSH]($wiki)
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>## Features Unique to OSH
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>### Dumping the AST
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>The `-n` flag tells OSH to parse the program rather than executing it.  By
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>default, it prints an abbreviated abstract syntax tree:
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>    $ bin/osh -n -c 'ls | wc -l'
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>    (command.Pipeline children:[(C {(ls)}) (C {(wc)} {(-l)})] negated:F)
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>You can also ask for the full `text` format:
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>    $ bin/osh -n --ast-format text -c 'ls | wc -l'
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>    (command.Pipeline
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>      children: [
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>        (command.Simple
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>          words: [
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>            (word.Compound
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>              parts: [(word_part.Literal
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>                       token:(token id:Lit_Chars val:ls span_id:0))]
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>            )
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>          ]
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>        )
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>        (command.Simple
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>          words: [
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>            (word.Compound
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>              parts: [(word_part.Literal
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>                       token:(token id:Lit_Chars val:wc span_id:4))]
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>            )
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>            (word.Compound
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>              parts: [(word_part.Literal
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>                       token:(token id:Lit_Chars val:-l span_id:6))]
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>            )
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>          ]
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>        )
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>      ]
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>      negated: F
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>      spids: [2]
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>    )
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>This format is **subject to change**.  It's there for debugging the parser, but
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>sophisticated users may use it to interpret tricky shell programs without
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>running them.
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>### `OILS_HIJACK_SHEBANG`
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>This environment variable can be set to the path of a **shell**.  Before OSH
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>executes a program, it will inspect the shebang line to see if it looks like a
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>shell script.  If it does, it will use this shell instead of the one specified
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>in the shebang line.
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>For example, suppose you have `myscript.sh`:
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>    #!/bin/sh
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>    # myscript.sh
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>    ./otherscript.sh --flag ...
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>and `otherscript.sh`:
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>    #!/bin/sh
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>    # otherscript.sh
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>    echo 'hello world'
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>Then you can run `myscript.sh` like this:
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>    OILS_HIJACK_SHEBANG=osh osh myscript.sh
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>and `otherscript.sh` will be executed with OSH rather than the `/bin/sh`.
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>Note that `osh` appears **twice** in that command line: once for the initial
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>run, and once for all recursive runs.
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>(This is an environment variable rather than a flag because it needs to be
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>**inherited**.)
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>### `--debug-file`
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>Print internal debug logs to this file.  It's useful to make it a FIFO:
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>    mkfifo _tmp/debug
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>    osh --debug-file _tmp/debug
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>Then run this in another window to see logs as you type:
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>    cat _tmp/debug
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>Related:
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>- The `OSH_DEBUG_DIR` environment variable is the inherited version of
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>  `--debug-file`.  A file named `$PID-osh.log` will be written in that
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>  directory for every shell process.
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>- The `--xtrace-to-debug-file` flag sends `set -o xtrace` output to that file
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>  instead of to `stderr`.
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>&lt;!--
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>### Crash Dumps
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>- TODO: `OILS_CRASH_DUMP_DIR`
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>--&gt;
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>## Appendix
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>### Links
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>- [Blog Posts Tagged #FAQ][blog-faqs]
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>  tell you why OSH exists and how it's designed.
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>- [Known Differences](known-differences.html) lists incompatibilities between
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>  OSH and other shells.  They are unlikely to appear in real programs, or
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>  there is a trivial workaround.
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>[blog-faqs]: https://www.oilshell.org/blog/tags.html?tag=FAQ#FAQ
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>External:
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>- [GNU Bash Manual](https://www.gnu.org/software/bash/manual/).  I frequently
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>  referred to this document when implementing OSH.
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>- [BashGuide][].  A wiki with detailed information about bash.
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>  - [BashPitfalls](https://mywiki.wooledge.org/BashPitfalls).
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>- [Bash Cheat Sheet](https://devhints.io/bash).  A short overview.
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>[BashGuide]: https://mywiki.wooledge.org/BashGuide
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#setup">Setup</a>
+<a class="ind1" href="#downloading-oils">Downloading Oils</a>
+<a class="ind1" href="#your-configuration-dir">Your Configuration Dir</a>
+<a class="ind1" href="#initialization-with-rc-files">Initialization with <code>rc</code> Files</a>
+<a class="ind1" href="#setting-the-prompt">Setting the Prompt</a>
+<a class="ind1" href="#editor-support">Editor Support</a>
+<a class="ind0" href="#getting-help">Getting Help</a>
+<a class="ind0" href="#tips">Tips</a>
+<a class="ind1" href="#troubleshooting">Troubleshooting</a>
+<a class="ind1" href="#sh-and-bash-docs-are-useful-for-osh"><code>sh</code> and Bash Docs Are Useful for OSH</a>
+<a class="ind0" href="#what-is-expected-to-run-under-osh">What Is Expected to Run Under OSH</a>
+<a class="ind0" href="#features-unique-to-osh">Features Unique to OSH</a>
+<a class="ind1" href="#dumping-the-ast">Dumping the AST</a>
+<a class="ind1" href="#oils_hijack_shebang"><code>OILS_HIJACK_SHEBANG</code></a>
+<a class="ind1" href="#debug-file"><code>--debug-file</code></a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#links">Links</a>
+<div class="file-counts"> 255 lines, 172 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

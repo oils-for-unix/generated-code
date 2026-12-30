@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/simple-word-eval.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    simple-word-eval.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/simple-word-eval.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#an-analogy-word-expressions-should-be-like-arithmetic-expressions">An Analogy: Word Expressions Should Be Like Arithmetic Expressions</a>
+<a class="ind0" href="#design-goals">Design Goals</a>
+<a class="ind0" href="#examples">Examples</a>
+<a class="ind1" href="#no-implicit-splitting-dynamic-globbing-or-empty-elision">No Implicit Splitting, Dynamic Globbing, or Empty Elision</a>
+<a class="ind1" href="#splicing-static-globbing-and-brace-expansion">Splicing, Static Globbing, and Brace Expansion</a>
+<a class="ind0" href="#where-these-rules-apply">Where These Rules Apply</a>
+<a class="ind0" href="#opt-in-to-the-old-behavior-with-explicit-expressions">Opt In to the Old Behavior With Explicit Expressions</a>
+<a class="ind0" href="#more-word-evaluation-issues">More Word Evaluation Issues</a>
+<a class="ind1" href="#more-shopt-options">More <code>shopt</code> Options</a>
+<a class="ind1" href="#arithmetic-is-statically-parsed">Arithmetic Is Statically Parsed</a>
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#notes">Notes</a>
+<a class="ind1" href="#related-documents">Related Documents</a>
+<a class="ind1" href="#tip-view-the-syntax-tree-with-n">Tip: View the Syntax Tree With <code>-n</code></a>
+<div class="file-counts"> 355 lines, 249 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Simple Word Evaluation in Unix Shell</h1>
+<p>This document describes the YSH word evaluation semantics (<code>shopt -s simple_word_eval</code>) for experienced shell users.  It may also be useful to
+those who want to implement this behavior in another shell.</p>
+<p>The main idea is that YSH behaves like a traditional programming language:</p>
+<ol>
+<li>It's <strong>parsed</strong> from start to end <a href="https://www.oilshell.org/blog/2019/02/07.html">in a single pass</a>.</li>
+<li>It's <strong>evaluated</strong> in a single step too.</li>
+</ol>
+<p>That is, parsing and evaluation aren't interleaved, and code and data aren't
+confused.</p>
+<div id="toc">
+</div>
+<h2 id="an-analogy-word-expressions-should-be-like-arithmetic-expressions">An Analogy: Word Expressions Should Be Like Arithmetic Expressions</h2>
+<p>In YSH, &quot;word expressions&quot; like</p>
+<pre><code>$x
+&quot;hello $name&quot;
+$(hostname)
+'abc'$x${y:-${z//pat/replace}}&quot;$(echo hi)$((a[i] * 3))&quot;
+</code></pre>
+<p>are parsed and evaluated in a straightforward way, like this expression when <code>x == 2</code>:</p>
+<pre><code class="language-sh-prompt">1 + x / 2 + x * 3        → 8  <span class="sh-comment"># Python, JS, Ruby, etc. work this way</span>
+</code></pre>
+<p>In contrast, in shell, words are &quot;expanded&quot; in multiple stages, like this:</p>
+<pre><code class="language-sh-prompt">1 + &quot;x / 2 + \&quot;x * 3\&quot;&quot;  → 8  <span class="sh-comment"># Hypothetical, confusing language</span>
+</code></pre>
+<p>That is, it would be odd if Python looked <em>inside a program's strings</em> for
+expressions to evaluate, but that's exactly what shell does!  There are
+multiple places where there's a silent <code>eval</code>, and you need <strong>quoting</strong> to
+inhibit it.  Neglecting this can cause security problems due to confusing code
+and data (links below).</p>
+<p>In other words, the <strong>defaults are wrong</strong>.  Programmers are surprised by shell's
+behavior, and it leads to incorrect programs.</p>
+<p>So in YSH, you can opt out of the multiple &quot;word expansion&quot; stages described in
+the <a href="https://pubs.opengroup.org/onlinepubs/009695399/utilities/xcu_chap02.html#tag_02_06">POSIX shell spec</a>.  Instead, there's only <strong>one stage</strong>:
+evaluation.</p>
+<h2 id="design-goals">Design Goals</h2>
+<p>The new semantics should be easily adoptable by existing shell scripts.</p>
+<ul>
+<li>Importantly, <code>bin/osh</code> is POSIX-compatible and runs real <a href="/cross-ref.html?tag=bash#bash">bash</a>
+scripts.  You can gradually opt into <strong>stricter and saner</strong> behavior with
+<code>shopt</code> options (or by running <code>bin/ysh</code>).  The most important one is
+<a href="osh-help.html?topic=simple_word_eval#simple_word_eval">simple_word_eval</a>, and the others are listed below.</li>
+<li>Even after opting in, the new syntax shouldn't break many scripts.  If it
+does break, the change to fix it should be small.  For example, <code>echo @foo</code>
+is not too common, and it can be made bash-compatible by quoting it: <code>echo '@foo'</code>.</li>
+</ul>
+
+<h2 id="examples">Examples</h2>
+<p>In the following examples, the <a href="https://github.com/oils-for-unix/oils/blob/master/spec/bin/argv.py">argv</a> command prints the <code>argv</code> array it
+receives in a readable format:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">$</span> <span class="sh-command">argv one &quot;two three&quot;</span>
+['one', 'two three']
+</code></pre>
+<p>I also use the YSH <a href="osh-help.html?topic=var#var">var</a> keyword for assignments.  <em>(TODO: This could be
+rewritten with shell assignment for the benefit of shell implementers)</em></p>
+<h3 id="no-implicit-splitting-dynamic-globbing-or-empty-elision">No Implicit Splitting, Dynamic Globbing, or Empty Elision</h3>
+<p>In YSH, the following constructs always evaluate to <strong>one argument</strong>:</p>
+<ul>
+<li>Variable / &quot;parameter&quot; substitution: <code>$x</code>, <code>${y}</code></li>
+<li>Command sub: <code>$(echo hi)</code> or backticks</li>
+<li>Arithmetic sub: <code>$(( 1 + 2 ))</code></li>
+</ul>
+
+<p>That is, quotes aren't necessary to avoid:</p>
+<ul>
+<li><strong>Word Splitting</strong>, which uses <code>$IFS</code>.</li>
+<li><strong>Empty Elision</strong>.  For example, <code>x=''; ls $x</code> passes <code>ls</code> no arguments.</li>
+<li><strong>Dynamic Globbing</strong>.  Globs are <em>dynamic</em> when the pattern comes from
+program data rather than the source code.</li>
+</ul>
+
+<p>Here's an example showing that each construct evaluates to one arg in YSH:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">ysh$</span> <span class="sh-command">var pic = 'my pic.jpg'</span>  <span class="sh-comment"># filename with spaces</span>
+<span class="sh-prompt">ysh$</span> <span class="sh-command">var empty = ''</span>
+<span class="sh-prompt">ysh$</span> <span class="sh-command">var pat = '*.py'      </span>  <span class="sh-comment"># pattern stored in a string</span>
+
+<span class="sh-prompt">ysh$</span> <span class="sh-command">argv ${pic} $empty $pat $(cat foo.txt) $((1 + 2))</span>
+['my pic.jpg', '', '*.py', 'contents of foo.txt', '3']
+</code></pre>
+<p>In contrast, shell applies splitting, globbing, and empty elision after the
+substitutions.  Each of these operations returns an indeterminate number of
+strings:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">sh$</span> <span class="sh-command">pic='my pic.jpg'</span>  <span class="sh-comment"># filename with spaces</span>
+<span class="sh-prompt">sh$</span> <span class="sh-command">empty=</span>
+<span class="sh-prompt">sh$</span> <span class="sh-command">pat='*.py'      </span>  <span class="sh-comment"># pattern stored in a string</span>
+
+<span class="sh-prompt">sh$</span> <span class="sh-command">argv ${pic} $empty $pat $(cat foo.txt) $((1 + 2))</span>
+['my', 'pic.jpg', 'a.py', 'b.py', 'contents', 'of', 'foo.txt', '3']
+</code></pre>
+<p>To get the desired behavior, you have to use double quotes:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">sh$</span> <span class="sh-command">argv &quot;${pic}&quot; &quot;$empty&quot; &quot;$pat&quot;, &quot;$(cat foo.txt)&quot; &quot;$((1 + 2))&quot;</span>
+['my pic.jpg', '', '*.py', 'contents of foo.txt', '3']
+</code></pre>
+<h3 id="splicing-static-globbing-and-brace-expansion">Splicing, Static Globbing, and Brace Expansion</h3>
+<p>The constructs in the last section evaluate to a <strong>single argument</strong>.  In
+contrast, these three constructs evaluate to <strong>0 to N arguments</strong>:</p>
+<ol>
+<li><strong>Splicing</strong> an array: <code>&quot;$@&quot;</code> and <code>&quot;${myarray[@]}&quot;</code></li>
+<li><strong>Static Globbing</strong>: <code>echo *.py</code>.  Globs are <em>static</em> when they occur in the
+program text.</li>
+<li><strong>Brace expansion</strong>: <code>{alice,bob}@example.com</code></li>
+</ol>
+<p>In YSH, <code>shopt -s parse_at</code> enables these shortcuts for splicing:</p>
+<ul>
+<li><code>@myarray</code> for <code>&quot;${myarray[@]}&quot;</code></li>
+<li><code>@ARGV</code> for <code>&quot;$@&quot;</code></li>
+</ul>
+<p>Example:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">ysh$</span> <span class="sh-command">var myarray = :| 'a b' c |</span>  <span class="sh-comment"># array with 2 elements</span>
+<span class="sh-prompt">ysh$</span> <span class="sh-command">set -- 'd e' f            </span>  <span class="sh-comment"># 2 arguments</span>
+
+<span class="sh-prompt">ysh$</span> <span class="sh-command">argv @myarray @ARGV *.py {ian,jack}@sh.com</span>
+['a b', 'c', 'd e', 'f', 'g.py', 'h.py', 'ian@sh.com', 'jack@sh.com']
+</code></pre>
+<p>is just like:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">bash$</span> <span class="sh-command">myarray=('a b' c)</span>
+<span class="sh-prompt">bash$</span> <span class="sh-command">set -- 'd e' f</span>
+
+<span class="sh-prompt">bash$</span> <span class="sh-command">argv &quot;${myarray[@]}&quot; &quot;$@&quot; *.py {ian,jack}@sh.com</span>
+['a b', 'c', 'd e', 'f', 'g.py', 'h.py', 'ian@sh.com', 'jack@sh.com']
+</code></pre>
+<p>Unchanged: quotes disable globbing and brace expansion:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">$</span> <span class="sh-command">echo *.py</span>
+foo.py bar.py
+
+<span class="sh-prompt">$</span> <span class="sh-command">echo &quot;*.py&quot;          </span>  <span class="sh-comment"># globbing disabled with quotes</span>
+*.py
+
+<span class="sh-prompt">$</span> <span class="sh-command">echo {spam,eggs}.sh</span>
+spam.sh eggs.sh
+
+<span class="sh-prompt">$</span> <span class="sh-command">echo &quot;{spam,eggs}.sh&quot;</span>  <span class="sh-comment"># brace expansion disabled with quotes</span>
+{spam,eggs}.sh
+</code></pre>
+
+<h2 id="where-these-rules-apply">Where These Rules Apply</h2>
+<p>These rules apply when a <strong>sequence</strong> of words is being evaluated, exactly as
+in shell:</p>
+<ol>
+<li><a href="osh-help.html?topic=simple-command#simple-command">Command</a>: <code>echo $x foo</code></li>
+<li><a href="osh-help.html?topic=for#for">For loop</a>: <code>for i in $x foo; do ...</code></li>
+<li><a href="osh-help.html?topic=array#array">Array Literals</a>: <code>a=($x foo)</code> and <code>var a = :| $x foo |</code> (<a href="osh-help.html?topic=ysh-array#ysh-array">ysh-array</a>)</li>
+</ol>
+<p>Shell has other word evaluation contexts like:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">sh$</span> <span class="sh-command">x=&quot;${not_array[@]}&quot;</span>
+<span class="sh-prompt">sh$</span> <span class="sh-command">echo hi &gt; &quot;${not_array[@]}&quot;</span>
+</code></pre>
+<p>which aren't affected by <a href="osh-help.html?topic=simple_word_eval#simple_word_eval">simple_word_eval</a>.</p>
+
+<h2 id="opt-in-to-the-old-behavior-with-explicit-expressions">Opt In to the Old Behavior With Explicit Expressions</h2>
+<p>YSH can express everything that shell can.</p>
+<ul>
+<li>Split with <code>@[split(mystr, IFS?)]</code></li>
+<li>Glob with <code>@[glob(mypat)]</code></li>
+<li>Elision with <code>@[maybe(s)]</code></li>
+</ul>
+<h2 id="more-word-evaluation-issues">More Word Evaluation Issues</h2>
+<h3 id="more-shopt-options">More <code>shopt</code> Options</h3>
+<ul>
+<li><a href="osh-help.html?topic=nullglob#nullglob">nullglob</a> - Globs matching nothing don't evaluate to code.</li>
+<li><a href="osh-help.html?topic=dashglob#dashglob">dashglob</a> is true by default, but <strong>disabled</strong> when YSH is enabled, so that
+files that begin with <code>-</code> aren't returned.  This avoids <a href="https://www.oilshell.org/blog/2020/02/dashglob.html">confusing flags and
+files</a>.</li>
+</ul>
+<p>Strict options cause fatal errors:</p>
+<ul>
+<li><a href="osh-help.html?topic=strict_tilde#strict_tilde">strict_tilde</a> - Failed tilde expansions don't evaluate to code.</li>
+<li><a href="osh-help.html?topic=strict_word_eval#strict_word_eval">strict_word_eval</a> - Invalid slices and invalid UTF-8 aren't ignored.</li>
+</ul>
+<h3 id="arithmetic-is-statically-parsed">Arithmetic Is Statically Parsed</h3>
+<p>This is an intentional incompatibility described in the <a href="known-differences.html#static-parsing">Known
+Differences</a> doc.</p>
+
+<h2 id="summary">Summary</h2>
+<p>YSH word evaluation is enabled with <code>shopt -s simple_word_eval</code>, and proceeds
+in a single step.</p>
+<p>Variable, command, and arithmetic substitutions predictably evaluate to a
+<strong>single argument</strong>, regardless of whether they're empty or have spaces.
+There's no implicit splitting, globbing, or elision of empty words.</p>
+<p>You can opt into those behaviors with explicit expressions like
+<code>@[split(mystr)]</code>, which evaluates to an array.</p>
+<p>YSH also supports shell features that evaluate to <strong>0 to N arguments</strong>:
+splicing, globbing, and brace expansion.</p>
+<p>There are other options that &quot;clean up&quot; word evaluation.  All options are
+designed to be gradually adopted by other shells, shell scripts, and eventually
+POSIX.</p>
+<h2 id="notes">Notes</h2>
+<h3 id="related-documents">Related Documents</h3>
+<ul>
+<li><a href="http://www.oilshell.org/blog/2020/01/simplest-explanation.html">The Simplest Explanation of
+Oil</a>.  Some
+color on the rest of the language.</li>
+<li><a href="known-differences.html">Known Differences Between OSH and Other Shells</a>.
+Mentioned above: Arithmetic is statically parsed.  Arrays and strings are
+kept separate.</li>
+<li><a href="https://github.com/oils-for-unix/oils/wiki/OSH-Word-Evaluation-Algorithm">OSH Word Evaluation Algorithm</a> on the Wiki.  Informally
+describes the data structures, and describes legacy constructs.</li>
+<li><a href="https://unix.stackexchange.com/questions/171346/security-implications-of-forgetting-to-quote-a-variable-in-bash-posix-shells">Security implications of forgetting to quote a variable in bash/POSIX
+shells</a>
+by Stéphane Chazelas.  Describes the &quot;implicit split+glob&quot; operator, which
+YSH word evaluation removes.
+<ul>
+<li>This is essentially the same <a href="http://www.oilshell.org/blog/2019/01/18.html#a-story-about-a-30-year-old-security-problem">security
+issue</a>
+I rediscovered in January 2019.  It appears in all <a href="/cross-ref.html?tag=ksh#ksh">ksh</a>-derived shells, and some shells
+recently patched it.  I wasn't able to exploit in a &quot;real&quot; context;
+otherwise I'd have made more noise about it.</li>
+<li>Also described by the Fedora Security team: <a href="https://docs.fedoraproject.org/en-US/Fedora_Security_Team/1/html/Defensive_Coding/sect-Defensive_Coding-Shell-Double_Expansion.html">Defensive Coding: Shell Double Expansion</a></li>
+</ul>
+</li>
+</ul>
+<h3 id="tip-view-the-syntax-tree-with-n">Tip: View the Syntax Tree With <code>-n</code></h3>
+<p>This gives insight into <a href="https://www.oilshell.org/blog/2019/02/07.html">how Oils parses shell</a>:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">$</span> <span class="sh-command">osh -n -c 'echo ${x:-default}$(( 1 + 2 ))'</span>
+(C {&lt;echo&gt;} 
+  {
+    (braced_var_sub
+      token: &lt;Id.VSub_Name x&gt;
+      suffix_op: (suffix_op.Unary op_id:Id.VTest_ColonHyphen arg_word:{&lt;default&gt;})
+    ) 
+    (word_part.ArithSub
+      anode: 
+        (arith_expr.Binary
+          op_id: Id.Arith_Plus
+          left: (arith_expr.ArithWord w:{&lt;Id.Lit_Digits 1&gt;})
+          right: (arith_expr.ArithWord w:{&lt;Id.Lit_Digits 2&gt;})
+        )
+    )
+  }
+)
+</code></pre>
+<p>You can pass <code>--ast-format text</code> for more details.</p>
+<p>Evaluation of the syntax tree is a single step.</p>
+
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Simple Word Evaluation in Unix Shell
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>====================================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>This document describes the YSH word evaluation semantics (`shopt -s
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>simple_word_eval`) for experienced shell users.  It may also be useful to
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>those who want to implement this behavior in another shell.
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>The main idea is that YSH behaves like a traditional programming language:
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>1. It's **parsed** from start to end [in a single pass][parsing-shell].
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>2. It's **evaluated** in a single step too.
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>That is, parsing and evaluation aren't interleaved, and code and data aren't
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>confused.
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>[parsing-shell]: https://www.oilshell.org/blog/2019/02/07.html
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>[posix-spec]: https://pubs.opengroup.org/onlinepubs/009695399/utilities/xcu_chap02.html#tag_02_06
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>## An Analogy: Word Expressions Should Be Like Arithmetic Expressions
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>In YSH, "word expressions" like
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>    $x
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>    "hello $name"
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    $(hostname)
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>    'abc'$x${y:-${z//pat/replace}}"$(echo hi)$((a[i] * 3))"
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>    
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>are parsed and evaluated in a straightforward way, like this expression when `x
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>== 2`:
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>```sh-prompt
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>1 + x / 2 + x * 3        → 8  # Python, JS, Ruby, etc. work this way
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>```
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>In contrast, in shell, words are "expanded" in multiple stages, like this:
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>```sh-prompt
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>1 + "x / 2 + \"x * 3\""  → 8  # Hypothetical, confusing language
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>```
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>That is, it would be odd if Python looked *inside a program's strings* for
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>expressions to evaluate, but that's exactly what shell does!  There are
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>multiple places where there's a silent `eval`, and you need **quoting** to
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>inhibit it.  Neglecting this can cause security problems due to confusing code
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>and data (links below).
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>In other words, the **defaults are wrong**.  Programmers are surprised by shell's
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>behavior, and it leads to incorrect programs.
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>So in YSH, you can opt out of the multiple "word expansion" stages described in
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>the [POSIX shell spec][posix-spec].  Instead, there's only **one stage**:
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>evaluation.
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>## Design Goals
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>The new semantics should be easily adoptable by existing shell scripts.
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>- Importantly, `bin/osh` is POSIX-compatible and runs real [bash]($xref)
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>  scripts.  You can gradually opt into **stricter and saner** behavior with
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>  `shopt` options (or by running `bin/ysh`).  The most important one is
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>  [simple_word_eval]($help), and the others are listed below.
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>- Even after opting in, the new syntax shouldn't break many scripts.  If it
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>  does break, the change to fix it should be small.  For example, `echo @foo`
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>  is not too common, and it can be made bash-compatible by quoting it: `echo
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>  '@foo'`.
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>&lt;!--
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>It's technically incompatible but I think it will break very few scripts.
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>--&gt;
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>## Examples
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>In the following examples, the [argv][] command prints the `argv` array it
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>receives in a readable format:
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>```sh-prompt
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>$ argv one "two three"
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>['one', 'two three']
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>```
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>I also use the YSH [var]($help) keyword for assignments.  *(TODO: This could be
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>rewritten with shell assignment for the benefit of shell implementers)*
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>[argv]: $oils-src:spec/bin/argv.py
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>### No Implicit Splitting, Dynamic Globbing, or Empty Elision
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>In YSH, the following constructs always evaluate to **one argument**:
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>- Variable / "parameter" substitution: `$x`, `${y}`
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>- Command sub: `$(echo hi)` or backticks
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>- Arithmetic sub: `$(( 1 + 2 ))`
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>&lt;!--
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>Related help topics: [command-sub]($help), [var-sub]($help), [arith-sub]($help).
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>Not shown: [tilde-sub]($help).
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>--&gt;
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>That is, quotes aren't necessary to avoid:
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>- **Word Splitting**, which uses `$IFS`.
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>- **Empty Elision**.  For example, `x=''; ls $x` passes `ls` no arguments.
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>- **Dynamic Globbing**.  Globs are *dynamic* when the pattern comes from
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>  program data rather than the source code.
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>&lt;!-- - Tilde Sub: `~bob/src` --&gt;
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>Here's an example showing that each construct evaluates to one arg in YSH:
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>```sh-prompt
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>ysh$ var pic = 'my pic.jpg'  # filename with spaces
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>ysh$ var empty = ''
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>ysh$ var pat = '*.py'        # pattern stored in a string
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>ysh$ argv ${pic} $empty $pat $(cat foo.txt) $((1 + 2))
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>['my pic.jpg', '', '*.py', 'contents of foo.txt', '3']
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>```
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>In contrast, shell applies splitting, globbing, and empty elision after the
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>substitutions.  Each of these operations returns an indeterminate number of
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>strings:
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>```sh-prompt
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>sh$ pic='my pic.jpg'  # filename with spaces
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>sh$ empty=
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>sh$ pat='*.py'        # pattern stored in a string
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>sh$ argv ${pic} $empty $pat $(cat foo.txt) $((1 + 2))
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>['my', 'pic.jpg', 'a.py', 'b.py', 'contents', 'of', 'foo.txt', '3']
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>```
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>To get the desired behavior, you have to use double quotes:
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>```sh-prompt
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>sh$ argv "${pic}" "$empty" "$pat", "$(cat foo.txt)" "$((1 + 2))"
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>['my pic.jpg', '', '*.py', 'contents of foo.txt', '3']
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>```
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>### Splicing, Static Globbing, and Brace Expansion
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>The constructs in the last section evaluate to a **single argument**.  In
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>contrast, these three constructs evaluate to **0 to N arguments**:
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>1. **Splicing** an array: `"$@"` and `"${myarray[@]}"`
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>2. **Static Globbing**: `echo *.py`.  Globs are *static* when they occur in the
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>   program text.
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>3. **Brace expansion**: `{alice,bob}@example.com`
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>In YSH, `shopt -s parse_at` enables these shortcuts for splicing:
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>- `@myarray` for `"${myarray[@]}"`
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>- `@ARGV` for `"$@"`
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>Example:
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>```sh-prompt
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>ysh$ var myarray = :| 'a b' c |  # array with 2 elements
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>ysh$ set -- 'd e' f              # 2 arguments
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>ysh$ argv @myarray @ARGV *.py {ian,jack}@sh.com
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>['a b', 'c', 'd e', 'f', 'g.py', 'h.py', 'ian@sh.com', 'jack@sh.com']
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>```
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>is just like:
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>```sh-prompt
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>bash$ myarray=('a b' c)
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>bash$ set -- 'd e' f
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>bash$ argv "${myarray[@]}" "$@" *.py {ian,jack}@sh.com
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>['a b', 'c', 'd e', 'f', 'g.py', 'h.py', 'ian@sh.com', 'jack@sh.com']
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>```
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>Unchanged: quotes disable globbing and brace expansion:
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>```sh-prompt
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>$ echo *.py
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>foo.py bar.py
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>$ echo "*.py"            # globbing disabled with quotes
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>*.py
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>$ echo {spam,eggs}.sh
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>spam.sh eggs.sh
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>$ echo "{spam,eggs}.sh"  # brace expansion disabled with quotes
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>{spam,eggs}.sh
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>```
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>&lt;!--
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>help topics:
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>- braces
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>- glob
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>- splice
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>More:
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>- inline-call
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>--&gt;
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>## Where These Rules Apply
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>These rules apply when a **sequence** of words is being evaluated, exactly as
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>in shell:
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>1. [Command]($help:simple-command): `echo $x foo`
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>2. [For loop]($help:for): `for i in $x foo; do ...`
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>3. [Array Literals]($help:array): `a=($x foo)` and `var a = :| $x foo |` ([ysh-array]($help))
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>Shell has other word evaluation contexts like:
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>```sh-prompt
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>sh$ x="${not_array[@]}"
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>sh$ echo hi &gt; "${not_array[@]}"
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>```
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>which aren't affected by [simple_word_eval]($help).
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>&lt;!--
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>EvalWordSequence
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>--&gt;
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>## Opt In to the Old Behavior With Explicit Expressions
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>YSH can express everything that shell can.
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>- Split with `@[split(mystr, IFS?)]`
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>- Glob with `@[glob(mypat)]`
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>- Elision with `@[maybe(s)]`
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>## More Word Evaluation Issues
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>### More `shopt` Options
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>- [nullglob]($help) - Globs matching nothing don't evaluate to code.
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>- [dashglob]($help) is true by default, but **disabled** when YSH is enabled, so that
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>  files that begin with `-` aren't returned.  This avoids [confusing flags and
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>  files](https://www.oilshell.org/blog/2020/02/dashglob.html).
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>Strict options cause fatal errors:
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>- [strict_tilde]($help) - Failed tilde expansions don't evaluate to code.
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>- [strict_word_eval]($help) - Invalid slices and invalid UTF-8 aren't ignored.
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>### Arithmetic Is Statically Parsed
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>This is an intentional incompatibility described in the [Known
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>Differences](known-differences.html#static-parsing) doc.
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>&lt;!--
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>TODO: also allow
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>var parts = @[split(x)]
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>var python = @[glob('*.py')]
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>--&gt;
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>## Summary
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>YSH word evaluation is enabled with `shopt -s simple_word_eval`, and proceeds
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>in a single step.
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>Variable, command, and arithmetic substitutions predictably evaluate to a
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>**single argument**, regardless of whether they're empty or have spaces.
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>There's no implicit splitting, globbing, or elision of empty words.
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>You can opt into those behaviors with explicit expressions like
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>`@[split(mystr)]`, which evaluates to an array.
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>YSH also supports shell features that evaluate to **0 to N arguments**:
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>splicing, globbing, and brace expansion.
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>There are other options that "clean up" word evaluation.  All options are
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>designed to be gradually adopted by other shells, shell scripts, and eventually
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>POSIX.
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>## Notes
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>### Related Documents
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>- [The Simplest Explanation of
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>  Oil](http://www.oilshell.org/blog/2020/01/simplest-explanation.html).  Some
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>  color on the rest of the language.
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>- [Known Differences Between OSH and Other Shells](known-differences.html).
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>  Mentioned above: Arithmetic is statically parsed.  Arrays and strings are
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>  kept separate.
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>- [OSH Word Evaluation Algorithm][wiki-word-eval] on the Wiki.  Informally
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>  describes the data structures, and describes legacy constructs.
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>- [Security implications of forgetting to quote a variable in bash/POSIX
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>  shells](https://unix.stackexchange.com/questions/171346/security-implications-of-forgetting-to-quote-a-variable-in-bash-posix-shells)
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>  by Stéphane Chazelas.  Describes the "implicit split+glob" operator, which
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>  YSH word evaluation removes.
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>  - This is essentially the same [security
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>    issue](http://www.oilshell.org/blog/2019/01/18.html#a-story-about-a-30-year-old-security-problem)
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>    I rediscovered in January 2019.  It appears in all [ksh]($xref)-derived shells, and some shells
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>    recently patched it.  I wasn't able to exploit in a "real" context;
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>    otherwise I'd have made more noise about it.
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>  - Also described by the Fedora Security team: [Defensive Coding: Shell Double Expansion](https://docs.fedoraproject.org/en-US/Fedora_Security_Team/1/html/Defensive_Coding/sect-Defensive_Coding-Shell-Double_Expansion.html)
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>[wiki-word-eval]: https://github.com/oils-for-unix/oils/wiki/OSH-Word-Evaluation-Algorithm
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>### Tip: View the Syntax Tree With `-n`
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>This gives insight into [how Oils parses shell][parsing-shell]:
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>```sh-prompt
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>$ osh -n -c 'echo ${x:-default}$(( 1 + 2 ))'
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>(C {&lt;echo&gt;} 
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>  {
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>    (braced_var_sub
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>      token: &lt;Id.VSub_Name x&gt;
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>      suffix_op: (suffix_op.Unary op_id:Id.VTest_ColonHyphen arg_word:{&lt;default&gt;})
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>    ) 
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>    (word_part.ArithSub
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>      anode: 
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>        (arith_expr.Binary
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>          op_id: Id.Arith_Plus
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>          left: (arith_expr.ArithWord w:{&lt;Id.Lit_Digits 1&gt;})
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>          right: (arith_expr.ArithWord w:{&lt;Id.Lit_Digits 2&gt;})
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>        )
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>    )
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>  }
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>)
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>```
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>You can pass `--ast-format text` for more details.
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>Evaluation of the syntax tree is a single step.
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>&lt;!--
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>### Elision Without @[maybe()]
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>The `@[maybe(s)]` function is a shortcut for something like:
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>```
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>var x = ''          # empty in this case
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>var tmp = :| |
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>if (x) {            # test if string is non-empty
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>  append $x (tmp)   # appends 'x' to the array variable 'tmp'
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>}
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>```
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>This is how it's used:
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>--&gt;
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#an-analogy-word-expressions-should-be-like-arithmetic-expressions">An Analogy: Word Expressions Should Be Like Arithmetic Expressions</a>
+<a class="ind0" href="#design-goals">Design Goals</a>
+<a class="ind0" href="#examples">Examples</a>
+<a class="ind1" href="#no-implicit-splitting-dynamic-globbing-or-empty-elision">No Implicit Splitting, Dynamic Globbing, or Empty Elision</a>
+<a class="ind1" href="#splicing-static-globbing-and-brace-expansion">Splicing, Static Globbing, and Brace Expansion</a>
+<a class="ind0" href="#where-these-rules-apply">Where These Rules Apply</a>
+<a class="ind0" href="#opt-in-to-the-old-behavior-with-explicit-expressions">Opt In to the Old Behavior With Explicit Expressions</a>
+<a class="ind0" href="#more-word-evaluation-issues">More Word Evaluation Issues</a>
+<a class="ind1" href="#more-shopt-options">More <code>shopt</code> Options</a>
+<a class="ind1" href="#arithmetic-is-statically-parsed">Arithmetic Is Statically Parsed</a>
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#notes">Notes</a>
+<a class="ind1" href="#related-documents">Related Documents</a>
+<a class="ind1" href="#tip-view-the-syntax-tree-with-n">Tip: View the Syntax Tree With <code>-n</code></a>
+<div class="file-counts"> 355 lines, 249 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

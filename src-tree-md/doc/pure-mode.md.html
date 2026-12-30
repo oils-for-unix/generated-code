@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/pure-mode.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    pure-mode.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/pure-mode.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#why-does-oils-have-pure-mode">Why does Oils have Pure Mode?</a>
+<a class="ind1" href="#webassembly-analogy">WebAssembly Analogy</a>
+<a class="ind0" href="#when-is-it-active">When is it active?</a>
+<a class="ind1" href="#eval-pure"><code>--eval-pure</code></a>
+<a class="ind1" href="#eval-and-evalexpr"><code>eval()</code> and <code>evalExpr()</code></a>
+<a class="ind1" href="#pure-functions">Pure Functions</a>
+<a class="ind0" href="#whats-allowed-in-pure-mode-not-allowed">What's allowed in Pure Mode?  Not allowed?</a>
+<a class="ind0" href="#notes">Notes</a>
+<div class="file-counts"> 88 lines, 56 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+      <th>in_progress</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+    <td>true</td>
+  </tr>
+</table>
+<h1>Oils Pure Mode: For Config Files and Functions</h1>
+<p>The interpreter can run in pure mode</p>
+<div id="toc">
+</div>
+<h2 id="why-does-oils-have-pure-mode">Why does Oils have Pure Mode?</h2>
+<ul>
+<li>config files should be isolated to git</li>
+<li><strong>data</strong> versus <strong>code</strong></li>
+</ul>
+<hr />
+<ul>
+<li>JSON is data.
+<ul>
+<li>TSV, HTML is data</li>
+<li>J8 Notation is data.</li>
+</ul>
+</li>
+<li>Hay is programmable data.
+<ul>
+<li>it doesn't format your hard drive.</li>
+</ul>
+</li>
+</ul>
+<h3 id="webassembly-analogy">WebAssembly Analogy</h3>
+<p>WebAssembly is also pure computation, and can be used in a variety of contexts.</p>
+<p>It has <code>io</code> too.</p>
+<h2 id="when-is-it-active">When is it active?</h2>
+<h3 id="eval-pure"><code>--eval-pure</code></h3>
+<p>vs <code>--eval</code></p>
+<p>TODO: link to doc/reef</p>
+<h3 id="eval-and-evalexpr"><code>eval()</code> and <code>evalExpr()</code></h3>
+<p>vs. <code>io-&gt;eval()</code> and <code>io-&gt;evalExpr()</code></p>
+<p>TODO: link to doc/reef</p>
+<h3 id="pure-functions">Pure Functions</h3>
+<ul>
+<li>TODO: <code>func</code></li>
+</ul>
+<h2 id="whats-allowed-in-pure-mode-not-allowed">What's allowed in Pure Mode?  Not allowed?</h2>
+<p>What's not allowed:</p>
+<ul>
+<li>external commands</li>
+<li>any process construct
+<ul>
+<li>pipelines</li>
+<li>subshell</li>
+<li>command sub and process sub</li>
+<li>background jobs with <code>&amp;</code></li>
+</ul>
+</li>
+<li>many builtins
+<ul>
+<li>most of these do I/O</li>
+</ul>
+</li>
+<li>globbing - touches the file system</li>
+<li>time and randomness
+<ul>
+<li>$SECONDS and $RANDOM</li>
+</ul>
+</li>
+</ul>
+<hr />
+<ul>
+<li><a href="chap-front-end.html#shell-flags"><code>shell-flags</code></a> for <code>--eval-pure</code></li>
+<li><a href="chap-builtin-func.html#func/eval"><code>func/eval</code></a> and
+<a href="chap-builtin-func.html#func/evalExpr"><code>func/evalExpr</code></a></li>
+<li><a href="chap-ysh-cmd.html#func"><code>func</code></a> - functions are pure</li>
+<li><a href="chap-type-method.html#io"><code>io</code></a> and <a href="chap-type-method.html#vm"><code>vm</code></a> - impure
+behavior is attached to these objects</li>
+</ul>
+<h2 id="notes">Notes</h2>
+<p>Pure mode is a bit like functional programming, but the style <strong>inside</strong> a
+function is not functional.</p>
+<p>In YSH, it's natural to write pure functions in an imperative style.  Just like
+you can do this in Python or JavaScript (although there is no enforcement,
+unlike Oils)</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>in_progress: true
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>---
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>Oils Pure Mode: For Config Files and Functions
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>=========================================
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>The interpreter can run in pure mode
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>## Why does Oils have Pure Mode?
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>- config files should be isolated to git
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>- **data** versus **code**
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>---
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>- JSON is data.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>  - TSV, HTML is data
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  - J8 Notation is data.
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>- Hay is programmable data.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>  - it doesn't format your hard drive.
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>### WebAssembly Analogy
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>WebAssembly is also pure computation, and can be used in a variety of contexts.
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>It has `io` too.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>## When is it active?
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>### `--eval-pure` 
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>vs `--eval`
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>TODO: link to doc/reef
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>### `eval()` and `evalExpr()`
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>vs. `io-&gt;eval()` and `io-&gt;evalExpr()`
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>TODO: link to doc/reef
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>### Pure Functions
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>- TODO: `func`
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>## What's allowed in Pure Mode?  Not allowed?
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>What's not allowed:
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>- external commands
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>- any process construct
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>  - pipelines
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>  - subshell
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>  - command sub and process sub
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>  - background jobs with `&amp;`
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>- many builtins
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>  - most of these do I/O
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>- globbing - touches the file system
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- time and randomness
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>  - $SECONDS and $RANDOM
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>---
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>- [`shell-flags`](chap-front-end.html#shell-flags) for `--eval-pure`
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>- [`func/eval`](chap-builtin-func.html#func/eval) and
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>  [`func/evalExpr`](chap-builtin-func.html#func/evalExpr)
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>- [`func`](chap-ysh-cmd.html#func) - functions are pure
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>- [`io`](chap-type-method.html#io) and [`vm`](chap-type-method.html#vm) - impure
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>  behavior is attached to these objects
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>## Notes
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>Pure mode is a bit like functional programming, but the style **inside** a
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>function is not functional.
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>In YSH, it's natural to write pure functions in an imperative style.  Just like
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>you can do this in Python or JavaScript (although there is no enforcement,
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>unlike Oils)
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#why-does-oils-have-pure-mode">Why does Oils have Pure Mode?</a>
+<a class="ind1" href="#webassembly-analogy">WebAssembly Analogy</a>
+<a class="ind0" href="#when-is-it-active">When is it active?</a>
+<a class="ind1" href="#eval-pure"><code>--eval-pure</code></a>
+<a class="ind1" href="#eval-and-evalexpr"><code>eval()</code> and <code>evalExpr()</code></a>
+<a class="ind1" href="#pure-functions">Pure Functions</a>
+<a class="ind0" href="#whats-allowed-in-pure-mode-not-allowed">What's allowed in Pure Mode?  Not allowed?</a>
+<a class="ind0" href="#notes">Notes</a>
+<div class="file-counts"> 88 lines, 56 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

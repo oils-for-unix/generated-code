@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/portability.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    portability.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/portability.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#issues-in-the-core-of-oils">Issues in the core of Oils</a>
+<a class="ind1" href="#libc-fnm_extmatch-is-not-in-posix">libc - <code>FNM_EXTMATCH</code> is not in POSIX</a>
+<a class="ind1" href="#libc-glob_period-is-not-in-posix">libc - <code>GLOB_PERIOD</code> is not in POSIX</a>
+<a class="ind1" href="#atomic-assignments">Atomic Assignments</a>
+<a class="ind0" href="#extra-features">Extra Features</a>
+<a class="ind1" href="#usdt-userland-statically-defined-tracing">USDT - Userland Statically-Defined Tracing</a>
+<a class="ind0" href="#enums-that-are-often-extended">&quot;Enums&quot; that are often extended</a>
+<a class="ind0" href="#unicode">Unicode</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 88 lines, 53 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Portability</h1>
+<p>What does your platform need to run Oils?</p>
+<p>These are some notes that supplement <a href="INSTALL.html">INSTALL</a>.</p>
+<div id="toc">
+</div>
+<h2 id="issues-in-the-core-of-oils">Issues in the core of Oils</h2>
+<h3 id="libc-fnm_extmatch-is-not-in-posix">libc - <code>FNM_EXTMATCH</code> is not in POSIX</h3>
+<p>To match extended globs like <code>@(*.cc|*.h)</code>, OSH relies on <code>FNM_EXTMATCH</code> from
+GNU libc.</p>
+<p>This is unlike bash, which has its own extended glob library.</p>
+<p>TODO: when using other libc, using this syntax should be an error.</p>
+<h3 id="libc-glob_period-is-not-in-posix">libc - <code>GLOB_PERIOD</code> is not in POSIX</h3>
+<p>To implement the bash feature <code>shopt -s dotglob</code>, OSH relies on <code>GLOB_PERIOD</code>,
+which some libc's implement.</p>
+<p>This is unlike bash, which has its own glob library.</p>
+<h3 id="atomic-assignments">Atomic Assignments</h3>
+<p>The signal handler assumes that int and pointer assignments are atomic.  This
+is a common and widespread assumption.</p>
+<ul>
+<li>Related: <a href="https://preshing.com/20130618/atomic-vs-non-atomic-operations/">Atomic vs. Non-Atomic
+Operations</a>
+by Jeff Preshing</li>
+</ul>
+
+<h2 id="extra-features">Extra Features</h2>
+<h3 id="usdt-userland-statically-defined-tracing">USDT - Userland Statically-Defined Tracing</h3>
+<p>Our C++ code has <code>DTRACE_PROBE()</code> macros, which means we can use tools like
+<code>bpftrace</code> on Linux to make low-overhead queries of runtime behavior.</p>
+<p>The probe names and locations aren't stable across releases.</p>
+<h2 id="enums-that-are-often-extended">&quot;Enums&quot; that are often extended</h2>
+<p>Different Unix implementations often extend:</p>
+<ul>
+<li>the list of signals</li>
+<li>the list of <a href="ref/chap-builtin-cmd.html#ulimit">ulimit</a> resources, which correspond to flags</li>
+</ul>
+<h2 id="unicode">Unicode</h2>
+<p>Strings in Oils are byte strings, which are often UTF-8 encoded.</p>
+<p>We use <code>libc</code> functions that may depend on the global locale setting, like
+<code>glob()</code>.  We currently assume your libc is configured to use UTF-8.</p>
+<p>See the <a href="unicode.html">Unicode doc</a> for details on Unicode-aware operations.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="INSTALL.html">INSTALL</a></li>
+<li><a href="help-mirror.html">Oils Help Mirror</a></li>
+</ul>
+
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Portability
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>===========
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>What does your platform need to run Oils?
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>These are some notes that supplement [INSTALL](INSTALL.html).
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>## Issues in the core of Oils
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>### libc - `FNM_EXTMATCH` is not in POSIX
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>To match extended globs like `@(*.cc|*.h)`, OSH relies on `FNM_EXTMATCH` from
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>GNU libc.
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>This is unlike bash, which has its own extended glob library.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>TODO: when using other libc, using this syntax should be an error.
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>### libc - `GLOB_PERIOD` is not in POSIX
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>To implement the bash feature `shopt -s dotglob`, OSH relies on `GLOB_PERIOD`,
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>which some libc's implement.
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>This is unlike bash, which has its own glob library.
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>### Atomic Assignments
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>The signal handler assumes that int and pointer assignments are atomic.  This
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>is a common and widespread assumption.
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>- Related: [Atomic vs. Non-Atomic
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>  Operations](https://preshing.com/20130618/atomic-vs-non-atomic-operations/)
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>  by Jeff Preshing
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>&lt;!--
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>As of 2024, the GC object layout doesn't depend on endian-ness.
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>Tagged pointers may change this.  A value may be either a pointer, which
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>implies its least significant bits are zero, or an immediate value.
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>We will have some #ifdef for it.
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>--&gt;
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>## Extra Features
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>### USDT - Userland Statically-Defined Tracing
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>Our C++ code has `DTRACE_PROBE()` macros, which means we can use tools like
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>`bpftrace` on Linux to make low-overhead queries of runtime behavior.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>The probe names and locations aren't stable across releases.
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>## "Enums" that are often extended
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>Different Unix implementations often extend:
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>- the list of signals 
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- the list of [ulimit][] resources, which correspond to flags
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>[ulimit]: ref/chap-builtin-cmd.html#ulimit
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>## Unicode
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>Strings in Oils are byte strings, which are often UTF-8 encoded.
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>We use `libc` functions that may depend on the global locale setting, like
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>`glob()`.  We currently assume your libc is configured to use UTF-8.
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>See the [Unicode doc][] for details on Unicode-aware operations.
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>[Unicode doc]: unicode.html
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>## Related
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>- [INSTALL](INSTALL.html)
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>- [Oils Help Mirror](help-mirror.html)
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>&lt;!--
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>TODO: ./configure could detect some of these
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>--&gt;
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#issues-in-the-core-of-oils">Issues in the core of Oils</a>
+<a class="ind1" href="#libc-fnm_extmatch-is-not-in-posix">libc - <code>FNM_EXTMATCH</code> is not in POSIX</a>
+<a class="ind1" href="#libc-glob_period-is-not-in-posix">libc - <code>GLOB_PERIOD</code> is not in POSIX</a>
+<a class="ind1" href="#atomic-assignments">Atomic Assignments</a>
+<a class="ind0" href="#extra-features">Extra Features</a>
+<a class="ind1" href="#usdt-userland-statically-defined-tracing">USDT - Userland Statically-Defined Tracing</a>
+<a class="ind0" href="#enums-that-are-often-extended">&quot;Enums&quot; that are often extended</a>
+<a class="ind0" href="#unicode">Unicode</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 88 lines, 53 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

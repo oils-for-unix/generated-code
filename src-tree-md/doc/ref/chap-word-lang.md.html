@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ref/chap-word-lang.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">ref</a>
+  /
+    chap-word-lang.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ref/chap-word-lang.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#glob">Glob</a>
+<a class="ind1" href="#osh-glob">osh-glob</a>
+<a class="ind1" href="#ysh-glob">ysh-glob</a>
+<a class="ind0" href="#expression">Expressions to Words</a>
+<a class="ind1" href="#expr-sub">expr-sub</a>
+<a class="ind1" href="#expr-splice">expr-splice</a>
+<a class="ind1" href="#var-splice">var-splice</a>
+<a class="ind0" href="#formatting">Formatting Typed Data as Strings</a>
+<a class="ind1" href="#ysh-printf">ysh-printf</a>
+<a class="ind1" href="#ysh-format">ysh-format</a>
+<a class="ind0" href="#joining">Joining</a>
+<a class="ind1" href="#osh-word-join">osh-word-join</a>
+<a class="ind1" href="#ysh-word-join">ysh-word-join</a>
+<a class="ind0" href="#quotes">Quotes</a>
+<a class="ind1" href="#osh-string">osh-string</a>
+<a class="ind1" href="#ysh-string">ysh-string</a>
+<a class="ind1" href="#triple-quoted">triple-quoted</a>
+<a class="ind1" href="#tagged-str">tagged-str</a>
+<a class="ind0" href="#substitutions">Substitutions</a>
+<a class="ind1" href="#command-sub">command-sub</a>
+<a class="ind1" href="#command-splice">command-splice</a>
+<a class="ind1" href="#var-sub">var-sub</a>
+<a class="ind1" href="#arith-sub">arith-sub</a>
+<a class="ind1" href="#tilde-sub">tilde-sub</a>
+<a class="ind1" href="#proc-sub">proc-sub</a>
+<a class="ind0" href="#var-ops">Var Ops</a>
+<a class="ind1" href="#op-bracket">op-bracket</a>
+<a class="ind1" href="#op-indirect">op-indirect</a>
+<a class="ind1" href="#op-test">op-test</a>
+<a class="ind1" href="#op-strip">op-strip</a>
+<a class="ind1" href="#op-patsub">op-patsub</a>
+<a class="ind1" href="#op-slice">op-slice</a>
+<a class="ind1" href="#op-format">op-format</a>
+<div class="file-counts"> 594 lines, 393 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>title</th>
+      <th>all_docs_url</th>
+      <th>body_css_class</th>
+      <th>default_highlighter</th>
+      <th>preserve_anchor_case</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>Word Language (Oils Reference)</td>
+    <td>..</td>
+    <td>width40</td>
+    <td>oils-sh</td>
+    <td>yes</td>
+  </tr>
+</table>
+<div class="doc-ref-header">
+<p><a href="index.html">Oils Reference</a> —
+Chapter <strong>Word Language</strong></p>
+</div>
+<p>This chapter describes the word language for OSH and YSH.  Words evaluate to
+strings, or arrays of strings.</p>
+<p><span class="in-progress">(in progress)</span></p>
+<div id="dense-toc">
+</div>
+<h2 id="glob">Glob</h2>
+<h3 id="osh-glob">osh-glob</h3>
+<p>Expand a <a href="chap-mini-lang.html#glob-pat">glob pattern</a> into arguments.</p>
+<pre><code>echo *_test.py  # =&gt; foo_test.py bar_test.py
+</code></pre>
+<p>Expansion respects these global settings:</p>
+<ul>
+<li><a href="chap-option.html#Globbing">Globbing options</a> like <code>dotglob nullglob no_dash_glob</code></li>
+<li><a href="chap-special-var.html#GLOBIGNORE">GLOBIGNORE</a></li>
+<li>The <code>libc</code> <code>LC_COLLATE</code> var (like bash and zsh)
+<ul>
+<li>Related: <a href="chap-special-var.html#osh-locale">osh-locale</a></li>
+</ul>
+</li>
+</ul>
+<p>Example of collation:</p>
+<pre><code>$ touch foo-bar foo_bar
+$ echo foo*   # foo_bar MAY come first
+</code></pre>
+<h3 id="ysh-glob">ysh-glob</h3>
+<p>Expand a <a href="chap-mini-lang.html#glob-pat">glob pattern</a> into arguments.</p>
+<pre><code>echo *_test.py  # =&gt; foo_test.py bar_test.py
+</code></pre>
+<p>In YSH, glob expansion is always done with the default <code>libc</code> collation:</p>
+<pre><code>ysh$ touch foo-bar foo_bar
+ysh$ echo foo*   # foo-bar always comes first
+</code></pre>
+<p>Related: <a href="chap-special-var.html#ysh-locale">ysh-locale</a>, the <a href="chap-builtin-func.html#glob">glob()</a> function</p>
+<h2 id="expression">Expressions to Words</h2>
+<h3 id="expr-sub">expr-sub</h3>
+<p>Turn an expression into a string.  Examples:</p>
+<pre><code>$ echo $[3 * 2]
+6
+
+$ var s = 'foo'
+$ echo $[s[1:]]
+oo
+</code></pre>
+<p>Some types can't be stringified, like Dict and List:</p>
+<pre><code>$ var d = {k: 42}
+
+$ echo $[d]
+fatal: expected Null, Bool, Int, Float, Eggex
+</code></pre>
+<p>You can explicitly use <code>toJson8</code> or <code>toJson()</code>:</p>
+<pre><code>$ echo $[toJson8(d)]
+{&quot;k&quot;:42}
+</code></pre>
+<p>(This is similar to <code>json write (d)</code>)</p>
+<h3 id="expr-splice">expr-splice</h3>
+<p>Splicing turns each element of a <code>List</code> into a string, and puts those strings
+into an array:</p>
+<pre><code>$ var foods = ['ale', 'bean', 42]
+$ echo pizza @[foods[1:]] worm
+pizza bean 42 worm
+</code></pre>
+<p>It also works in arays:</p>
+<pre><code>$ var myarray = :| prefix @[foods]] |
+$ echo @myarray
+prefix ale bean 42
+</code></pre>
+<p>This syntax is enabled by <code>shopt --set</code> <a href="chap-option.html#ysh:upgrade">parse_at</a>, which is part of YSH.</p>
+<h3 id="var-splice">var-splice</h3>
+<pre><code>$ var foods = ['ale', 'bean', 'corn']
+echo @foods
+</code></pre>
+<p>This syntax is enabled by <code>shopt --set</code> <a href="chap-option.html#ysh:upgrade">parse_at</a>, which is part of YSH.</p>
+<h2 id="formatting">Formatting Typed Data as Strings</h2>
+<h3 id="ysh-printf">ysh-printf</h3>
+<p>Not done.</p>
+<pre><code>echo ${x %.3f}
+</code></pre>
+<h3 id="ysh-format">ysh-format</h3>
+<p>Not done.</p>
+<pre><code>echo ${x|html}
+</code></pre>
+<h2 id="joining">Joining</h2>
+<h3 id="osh-word-join">osh-word-join</h3>
+<p>OSH joins arbitrary word parts:</p>
+<pre><code>$ myvar=/
+$ echo 'single'\'$myvar&quot;double $myvar&quot;
+single'/double /
+</code></pre>
+<p>That is, the argument to <code>echo</code> is a word that has 4 word parts:</p>
+<pre><code>'single'
+\'
+$myvar
+&quot;double $myvar&quot;
+</code></pre>
+<p>When the word is evaluated, the result of each part is evaluated and
+concatenated.</p>
+<h3 id="ysh-word-join">ysh-word-join</h3>
+<p>In general, YSH doesn't allow single- and double-quoted parts to be joined.
+They most often form an entire word:</p>
+<pre><code>echo 'single-quoted word'
+echo &quot;double-quoted word&quot;
+</code></pre>
+<p>YSH allows word joining in these special cases:</p>
+<pre><code>echo --flag='value'
+echo NAME=&quot;value&quot;
+
+echo ~/'dir with spaces'
+echo ~root/src/&quot;dir with spaces&quot;
+</code></pre>
+<p>The purpose of this rule is to eliminate ambiguous words like:</p>
+<pre><code>--flag=u'value\n'   # does u indicate a J8 string, or is it a literal?
+</code></pre>
+<p>See <a href="../error-catalog.html#oils-err-17">OILS-ERR-17</a> for details.</p>
+<h2 id="quotes">Quotes</h2>
+<h3 id="osh-string">osh-string</h3>
+<ul>
+<li>Single quotes</li>
+<li>Double Quotes</li>
+<li>C-style strings: <code>$'\n'</code></li>
+</ul>
+<p>TODO: elaborate</p>
+<h3 id="ysh-string">ysh-string</h3>
+<p>YSH strings in the word language are the same as in the expression language.</p>
+<p>See <a href="chap-expr-lang.html#ysh-string">ysh-string in chap-expr-lang</a>.</p>
+<h3 id="triple-quoted">triple-quoted</h3>
+<p>Triple-quoted in the word language are the same as in the expression language.</p>
+<p>See <a href="chap-expr-lang.html#triple-quoted">triple-quoted in chap-expr-lang</a>.</p>
+<h3 id="tagged-str">tagged-str</h3>
+<p>Not done.</p>
+<h2 id="substitutions">Substitutions</h2>
+<h3 id="command-sub">command-sub</h3>
+<p>Executes a command and captures its stdout.</p>
+<p>If stdout has a trailing newline, it's removed:</p>
+<pre><code>$ hostname
+example.com
+
+$ echo &quot;/tmp/$(hostname)&quot;
+/tmp/example.com
+</code></pre>
+<p>If stdout has any NUL bytes, they are removed (regardless of position).</p>
+<p>Related: <a href="chap-type-method.html#captureStdout">captureStdout()</a></p>
+<h3 id="command-splice">command-splice</h3>
+<p>YSH also has spliced command subs, enabled by <code>shopt --set parse_at</code>.  The
+result is a <strong>List</strong> of strings, rather than a single string.</p>
+<pre><code>$ write -- @(echo foo; echo 'with spaces')
+foo
+with-spaces
+</code></pre>
+<p>The command's stdout parsed as the &quot;J8 Lines&quot; format, where each line is
+either:</p>
+<ol>
+<li>An unquoted string, which must be valid UTF-8.  Whitespace is allowed, but
+not other ASCII control chars.</li>
+<li>A quoted J8 string (JSON style <code>&quot;&quot;</code> or J8-style <code>b'' u'' ''</code>)</li>
+<li>An <strong>ignored</strong> empty line</li>
+</ol>
+<p>See <a href="../j8-notation.html">J8 Notation</a> for more details.</p>
+<h3 id="var-sub">var-sub</h3>
+<p>Evaluates to the value of a variable:</p>
+<pre><code>$ x=X
+$ echo $x ${x}
+X X
+</code></pre>
+<h3 id="arith-sub">arith-sub</h3>
+<p>Shell has C-style arithmetic:</p>
+<pre><code>$ echo $(( 1 + 2*3 ))
+7
+</code></pre>
+<h3 id="tilde-sub">tilde-sub</h3>
+<p>Used as a shortcut for a user's home directory:</p>
+<pre><code>~/src     # my home dir
+~bob/src  # user bob's home dir
+</code></pre>
+<h3 id="proc-sub">proc-sub</h3>
+<p>Open stdout as a named file in <code>/dev/fd</code>, which can be passed to a command:</p>
+<pre><code>diff &lt;(sort L.txt) &lt;(sort R.txt)
+</code></pre>
+<p>Open stdin as a named file in <code>/dev/fd</code>:</p>
+<pre><code>seq 3 | tee &gt;(sleep 1; tac)
+</code></pre>
+<h2 id="var-ops">Var Ops</h2>
+<p>There are three types of braced variable expansions:</p>
+<pre><code>${!name*} or ${!name@}
+${!name[@]} or ${!name[*]}
+${ops var ops}
+</code></pre>
+<p><code>name</code> needs to be a valid identifier.  If the expansion matches the first
+form, the variable names starting with <code>name</code> are generated.  Otherwise, if the
+expansion matches the second form, the keys of the indexed or associative array
+named <code>name</code> are generated.  When the expansion does not much either the first
+or second forms, it is interpreted as the third form of the variable name
+surrounded by operators.</p>
+<h3 id="op-bracket">op-bracket</h3>
+<p>The value within brackets is called an &quot;index&quot;, and retrieves a value from an
+array:</p>
+<pre><code>${A[i+1]}
+${A['key']}
+</code></pre>
+<p>If <code>A</code> is an indexed array, the index is interpreted as an arithmetic
+expression.  Arithmetic evaluation is performed, and the value at that numeric
+offset is retrieved.</p>
+<p>If <code>A</code> is an associative array, the index is interpreted as a string.  The
+value associated with that string is retrieved.</p>
+<p>If <code>A</code> is a string, it's treated as an indexed array with a single element,
+i.e. so that <code>${A[0]}</code> is <code>${A}</code>.</p>
+<hr />
+<pre><code>${A[*]}
+${A[@]}
+</code></pre>
+<p>The index expressions <code>[*]</code> and <code>[@]</code> are special cases.  Both generate a word
+list of all elements in <code>a</code>.</p>
+<p>When the variable substitution is <strong>unquoted</strong>, there's no difference between
+<code>[*]</code> and <code>[@]</code>:</p>
+<pre><code>$ A=(1 2 3)
+$ printf '&lt;%s&gt;\n' ${A[*]}
+&lt;1&gt;
+&lt;2&gt;
+&lt;3&gt;
+
+$ printf '&lt;%s&gt;\n' ${A[@]}
+&lt;1&gt;
+&lt;2&gt;
+&lt;3&gt;
+</code></pre>
+<p>When double-quoted, the <code>[*]</code> form joins the elements by the first character of
+<code>IFS</code>:</p>
+<pre><code>$ IFS=x
+$ printf '&lt;%s&gt;\n' &quot;${A[*]}&quot;
+&lt;1x2x3&gt;
+</code></pre>
+<p>When double-quoted, the <code>[@]</code> form generates a word list by splitting the word
+at the boundary of every element in <code>A</code>:</p>
+<pre><code>$ printf '&lt;%s&gt;\n' &quot;-${A[@]}-&quot;
+&lt;-1&gt;
+&lt;2&gt;
+&lt;3-&gt;
+</code></pre>
+<p>If the container <code>A</code> has no elements, and the variable substitution has no
+other parts, <code>[@]</code> evaluates to an empty word list:</p>
+<pre><code>$ empty=()
+$ set -- &quot;${empty[@]}&quot;
+$ echo $#
+0
+</code></pre>
+<hr />
+<p>These rules for <code>[*]</code> and <code>[@]</code> also apply to:</p>
+<ul>
+<li><code>$*</code> and <code>$@</code></li>
+<li><code>${!name*}</code> and <code>${!name@}</code></li>
+<li><code>${!name[*]}</code> and <code>${!name[@]}</code>, etc.</li>
+</ul>
+
+<h3 id="op-indirect">op-indirect</h3>
+<p>The indirection operator <code>!</code> is a prefix operator, and it interprets the
+received string as a variable name <code>name</code>, an array element <code>name[key]</code>, or an
+arrat list <code>name[@]</code> / <code>name[*]</code> and reads its values.</p>
+<pre><code>$ a=1234
+$ v=a
+$ echo $v
+a
+$ echo ${!v}
+1234
+</code></pre>
+<h3 id="op-test">op-test</h3>
+<p>Shell has boolean operations within <code>${}</code>.  I use <code>:-</code> most frequently:</p>
+<pre><code>x=${1:-default}
+osh=${OSH:-default}
+</code></pre>
+<p>This idiom is also useful:</p>
+<pre><code>: ${LIB_OSH=stdlib/osh}
+</code></pre>
+<hr />
+<p>There are test operators with colons, and without:</p>
+<pre><code>${x-default}
+${x:-default}
+
+${x=default}
+${x:=default}
+
+${x+other}
+${x:+other}
+
+${x?error}
+${x:?error}
+</code></pre>
+<p><strong>Without</strong> the colon, the shell checks whether a value is <strong>defined</strong>.  In the
+case of a word list, e.g. generated by <code>$*</code> or <code>$@</code>, it tests whether there is
+at least one element.</p>
+<p><strong>With</strong> the colon, the shell checks whether the value is <strong>non-empty</strong> (is not
+the empty string).  In the case of a word list, the test is performed after
+joining the elements by a space.</p>
+<p>Elements are joined by the first character of <code>IFS</code> only with double-quoted
+<code>&quot;${*:-}&quot;</code>.</p>
+<p>In contrast, <code>${*:-}</code>, <code>${@:-}</code>, and <code>&quot;${@:-}&quot;</code> are joined by a space.  This is
+because the joining of <code>&quot;$*&quot;</code> by <code>IFS</code> is performed earlier than the joining by
+space for the test.</p>
+
+<h3 id="op-strip">op-strip</h3>
+<p>Remove prefixes or suffixes from strings:</p>
+<pre><code>echo ${y#prefix}
+echo ${y##'prefix'}
+
+echo ${y%suffix}
+echo ${y%%'suffix'}
+</code></pre>
+<p>The prefix and suffix can be glob patterns, but this usage is discouraged
+because it may be slow.</p>
+<h3 id="op-patsub">op-patsub</h3>
+<p>Replace a substring or pattern.</p>
+<p>The character after the first <code>/</code> can be <code>/</code> to replace all occurrences:</p>
+<pre><code>$ x=food
+
+$ echo ${x//o/--}      # replace 1 o with 2 --
+f----d
+</code></pre>
+<p>It can be <code>#</code> or <code>%</code> for an anchored replacement:</p>
+<pre><code>$ echo ${x/#f/--}      # left anchored f
+--ood
+
+$ echo ${x/%d/--}      # right anchored d
+foo--
+</code></pre>
+<p>The pattern can also be a glob:</p>
+<pre><code>$ echo ${x//[a-z]/o}   # replace 1 char with o
+oooo
+
+$ echo ${x//[a-z]+/o}  # replace multiple chars
+o
+</code></pre>
+<h3 id="op-slice">op-slice</h3>
+<pre><code>echo ${a[@]:1:2}
+echo ${@:1:2}
+</code></pre>
+<h3 id="op-format">op-format</h3>
+<p>${x@P} evaluates x as a prompt string, i.e. the string that would be printed if
+PS1=$x.</p>
+<hr />
+<p><code>${x@Q}</code> quotes the value of <code>x</code>, if necessary, so that it can be evaluated as
+a shell word.</p>
+<pre><code>$ x='&lt;'
+$ echo &quot;value = $x, quoted = ${x@Q}.&quot;
+value = &lt;, quoted = '&lt;'.
+
+$ x=a
+$ echo &quot;value = $x, quoted = ${x@Q}.&quot;
+value = a, quoted = a.
+</code></pre>
+<p>In the second case, the string <code>a</code> doesn't need to be quoted.</p>
+<hr />
+<p>Format operations like <code>@Q</code> generally treat <strong>empty</strong> variables differently
+than <strong>unset</strong> variables.</p>
+<p>That is, <code>${empty@Q}</code> is the string <code>''</code>, while <code>${unset@Q}</code> is an empty
+string:</p>
+<pre><code>$ x=''
+$ echo &quot;value = $x, quoted = ${x@Q}.&quot;
+value = , quoted = ''.
+
+$ unset -v x
+$ echo &quot;value = $x, quoted = ${x@Q}.&quot;
+value = , quoted = .
+</code></pre>
+<hr />
+<p><code>${x@a}</code> returns characters that represent the attributes of the <code>${x}</code>, or
+more precisely, the <em>h-value</em> of <code>${x}</code>.</p>
+<p>Definitions:</p>
+<ul>
+<li><em>h-value</em> is the variable (or the object that the variable directly points)
+from which the result of <code>${x}</code> would originally come.</li>
+<li><em>r-value</em> is the value of the expansion of <code>${x}</code></li>
+</ul>
+<p>For example, with <code>arr=(1 2 3)</code>:</p>
+<style>
+table { 
+  width: 100%;
+  margin-left: 2em;  /* matches p text in manual.css */
+}
+thead {
+  text-align: left;
+}
+</style>
+<table>
+<thead>
+<tr>
+  <th>Reference</th>
+  <th>Expression</th>
+  <th>H-value</th>
+  <th>R-value</th>
+  <th>Flags returned</th>
+</tr>
+</thead>
+<tr>
+  <td>
+
+</td>
+  <td><code>${arr[0]@a}</code> or <br/> <code>${arr@a}</code></td>
+  <td>array<br/> <code>(1 2 3)</code></td>
+  <td>string<br/> <code>1</code></td>
+  <td><code>a</code></td>
+</tr>
+<tr>
+  <td>
+
+</td>
+  <td><code>${arr[@]@a}</code></td>
+  <td>array<br/> <code>(1 2 3)</code></td>
+  <td>array<br/> <code>(1 2 3)</code></td>
+  <td><code>a a a</code></td>
+</tr>
+<tr>
+  <td><code>ref=arr</code> or <code>ref=arr[0]</code></td>
+  <td><code>${!ref@a}</code></td>
+  <td>array<br/> <code>(1 2 3)</code></td>
+  <td>string<br/> <code>1</code></td>
+  <td><code>a</code></td>
+  <td>
+
+</td>
+</tr>
+<tr>
+  <td><code>ref=arr[@]</code></td>
+  <td><code>${!ref@a}</code></td>
+  <td>array<br/> <code>(1 2 3)</code></td>
+  <td>array<br/> <code>(1 2 3)</code></td>
+  <td><code>a a a</code></td>
+</tr>
+</table>
+<p>When <code>${x}</code> would result in a word list, <code>${x@a}</code> returns a word list
+containing the attributes of the <em>h-value</em> of each word.</p>
+<hr />
+<p>These characters may be returned:</p>
+<table>
+<thead>
+<tr>
+  <th>Character</th>
+  <th>Where <code>${x}</code> would be obtained</th>
+</tr>
+</thead>
+<tr>
+  <td><code>a</code></td>
+  <td>indexed array</td>
+</tr>
+<tr>
+  <td><code>A</code></td>
+  <td>associative array</td>
+</tr>
+<tr>
+  <td><code>r</code></td>
+  <td>readonly container</td>
+</tr>
+<tr>
+  <td><code>x</code></td>
+  <td>exported variable</td>
+</tr>
+<tr>
+  <td><code>n</code></td>
+  <td>name reference (OSH extension)</td>
+</tr>
+</table>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>title: Word Language (Oils Reference)
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: ..
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>body_css_class: width40
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>preserve_anchor_case: yes
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>---
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>&lt;div class="doc-ref-header"&gt;
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>[Oils Reference](index.html) &amp;mdash;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>Chapter **Word Language**
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>This chapter describes the word language for OSH and YSH.  Words evaluate to
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>strings, or arrays of strings.
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>&lt;span class="in-progress"&gt;(in progress)&lt;/span&gt;
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>&lt;div id="dense-toc"&gt;
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>## Glob
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>### osh-glob
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>Expand a [glob pattern][glob-pat] into arguments.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    echo *_test.py  # =&gt; foo_test.py bar_test.py
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>Expansion respects these global settings:
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>- [Globbing options][globbing-options] like `dotglob nullglob no_dash_glob`
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>- [GLOBIGNORE][]
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>- The `libc` `LC_COLLATE` var (like bash and zsh)
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>  - Related: [osh-locale][]
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>Example of collation:
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    $ touch foo-bar foo_bar
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>    $ echo foo*   # foo_bar MAY come first
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>[glob-pat]: chap-mini-lang.html#glob-pat
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>[GLOBIGNORE]: chap-special-var.html#GLOBIGNORE
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>[globbing-options]: chap-option.html#Globbing
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>[osh-locale]: chap-special-var.html#osh-locale
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>### ysh-glob
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>Expand a [glob pattern][glob-pat] into arguments.
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    echo *_test.py  # =&gt; foo_test.py bar_test.py
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>In YSH, glob expansion is always done with the default `libc` collation:
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>    ysh$ touch foo-bar foo_bar
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>    ysh$ echo foo*   # foo-bar always comes first
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>Related: [ysh-locale][], the [glob()][glob] function
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>[ysh-locale]: chap-special-var.html#ysh-locale
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>[glob]: chap-builtin-func.html#glob
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>&lt;h2 id="expression"&gt;Expressions to Words&lt;/h2&gt;
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>### expr-sub
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>Turn an expression into a string.  Examples:
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>    $ echo $[3 * 2]
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>    6
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    $ var s = 'foo'
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>    $ echo $[s[1:]]
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>    oo
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>Some types can't be stringified, like Dict and List:
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    $ var d = {k: 42}
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>    $ echo $[d]
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>    fatal: expected Null, Bool, Int, Float, Eggex
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>You can explicitly use `toJson8` or `toJson()`:
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>    $ echo $[toJson8(d)]
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>    {"k":42}
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>(This is similar to `json write (d)`)
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>### expr-splice
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>Splicing turns each element of a `List` into a string, and puts those strings
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>into an array:
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>    $ var foods = ['ale', 'bean', 42]
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>    $ echo pizza @[foods[1:]] worm
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>    pizza bean 42 worm
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>It also works in arays:
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>    $ var myarray = :| prefix @[foods]] |
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>    $ echo @myarray
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>    prefix ale bean 42
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>This syntax is enabled by `shopt --set` [parse_at][], which is part of YSH.
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>[parse_at]: chap-option.html#ysh:upgrade
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>### var-splice
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>    $ var foods = ['ale', 'bean', 'corn']
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>    echo @foods
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>This syntax is enabled by `shopt --set` [parse_at][], which is part of YSH.
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>&lt;h2 id="formatting"&gt;Formatting Typed Data as Strings&lt;/h2&gt;
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>### ysh-printf
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>Not done.
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>    echo ${x %.3f}
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>### ysh-format
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>Not done.
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>    echo ${x|html}
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>## Joining
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>### osh-word-join
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>OSH joins arbitrary word parts:
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>    $ myvar=/
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>    $ echo 'single'\'$myvar"double $myvar"
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>    single'/double /
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>That is, the argument to `echo` is a word that has 4 word parts:
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>    'single'
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>    \'
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>    $myvar
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>    "double $myvar"
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>When the word is evaluated, the result of each part is evaluated and
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>concatenated.
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>### ysh-word-join
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>In general, YSH doesn't allow single- and double-quoted parts to be joined.
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>They most often form an entire word:
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>    echo 'single-quoted word'
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>    echo "double-quoted word"
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>YSH allows word joining in these special cases:
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>    echo --flag='value'
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>    echo NAME="value"
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>    echo ~/'dir with spaces'
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>    echo ~root/src/"dir with spaces"
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>The purpose of this rule is to eliminate ambiguous words like:
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>    --flag=u'value\n'   # does u indicate a J8 string, or is it a literal?
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>See [OILS-ERR-17][] for details.
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>[OILS-ERR-17]: ../error-catalog.html#oils-err-17
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>## Quotes
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>### osh-string
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>- Single quotes
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>- Double Quotes
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>- C-style strings: `$'\n'`
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>TODO: elaborate
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>### ysh-string
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>YSH strings in the word language are the same as in the expression language.
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>See [ysh-string in chap-expr-lang](chap-expr-lang.html#ysh-string).
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>### triple-quoted
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>Triple-quoted in the word language are the same as in the expression language.
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>See [triple-quoted in chap-expr-lang](chap-expr-lang.html#triple-quoted).
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>### tagged-str
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>Not done.
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>## Substitutions
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>### command-sub
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>Executes a command and captures its stdout.
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>If stdout has a trailing newline, it's removed:
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>    $ hostname
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>    example.com
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>    $ echo "/tmp/$(hostname)"
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>    /tmp/example.com
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>If stdout has any NUL bytes, they are removed (regardless of position).
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>Related: [captureStdout()](chap-type-method.html#captureStdout)
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>### command-splice
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>YSH also has spliced command subs, enabled by `shopt --set parse_at`.  The
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>result is a **List** of strings, rather than a single string.
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>    $ write -- @(echo foo; echo 'with spaces')
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>    foo
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>    with-spaces
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>The command's stdout parsed as the "J8 Lines" format, where each line is
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>either:
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>1. An unquoted string, which must be valid UTF-8.  Whitespace is allowed, but
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>   not other ASCII control chars.
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>2. A quoted J8 string (JSON style `""` or J8-style `b'' u'' ''`)
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>3. An **ignored** empty line
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>See [J8 Notation](../j8-notation.html) for more details.
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>### var-sub
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>Evaluates to the value of a variable:
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>    $ x=X
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>    $ echo $x ${x}
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>    X X
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>### arith-sub
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>Shell has C-style arithmetic:
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>    $ echo $(( 1 + 2*3 ))
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>    7
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>### tilde-sub
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>Used as a shortcut for a user's home directory:
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>    ~/src     # my home dir
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>    ~bob/src  # user bob's home dir
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>### proc-sub
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>Open stdout as a named file in `/dev/fd`, which can be passed to a command:
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>    diff &lt;(sort L.txt) &lt;(sort R.txt)
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>Open stdin as a named file in `/dev/fd`:
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>    seq 3 | tee &gt;(sleep 1; tac)
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>## Var Ops
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>There are three types of braced variable expansions:
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>    ${!name*} or ${!name@}
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>    ${!name[@]} or ${!name[*]}
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>    ${ops var ops}
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>`name` needs to be a valid identifier.  If the expansion matches the first
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>form, the variable names starting with `name` are generated.  Otherwise, if the
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>expansion matches the second form, the keys of the indexed or associative array
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>named `name` are generated.  When the expansion does not much either the first
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>or second forms, it is interpreted as the third form of the variable name
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>surrounded by operators.
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>### op-bracket
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>The value within brackets is called an "index", and retrieves a value from an
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>array:
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>    ${A[i+1]}
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>    ${A['key']}
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>If `A` is an indexed array, the index is interpreted as an arithmetic
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>expression.  Arithmetic evaluation is performed, and the value at that numeric
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>offset is retrieved.
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>If `A` is an associative array, the index is interpreted as a string.  The
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>value associated with that string is retrieved.
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>If `A` is a string, it's treated as an indexed array with a single element,
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>i.e. so that `${A[0]}` is `${A}`.
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>---
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>    ${A[*]}
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>    ${A[@]}
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>The index expressions `[*]` and `[@]` are special cases.  Both generate a word
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>list of all elements in `a`.
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>When the variable substitution is **unquoted**, there's no difference between
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>`[*]` and `[@]`:
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>    $ A=(1 2 3)
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>    $ printf '&lt;%s&gt;\n' ${A[*]}
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>    &lt;1&gt;
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>    &lt;2&gt;
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>    &lt;3&gt;
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>    $ printf '&lt;%s&gt;\n' ${A[@]}
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>    &lt;1&gt;
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>    &lt;2&gt;
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>    &lt;3&gt;
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>When double-quoted, the `[*]` form joins the elements by the first character of
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>`IFS`:
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>    $ IFS=x
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>    $ printf '&lt;%s&gt;\n' "${A[*]}"
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>    &lt;1x2x3&gt;
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>When double-quoted, the `[@]` form generates a word list by splitting the word
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>at the boundary of every element in `A`:
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>    $ printf '&lt;%s&gt;\n' "-${A[@]}-"
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>    &lt;-1&gt;
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>    &lt;2&gt;
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>    &lt;3-&gt;
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>If the container `A` has no elements, and the variable substitution has no
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>other parts, `[@]` evaluates to an empty word list:
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>    $ empty=()
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>    $ set -- "${empty[@]}"
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>    $ echo $#
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>    0
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>---
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>These rules for `[*]` and `[@]` also apply to:
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>- `$*` and `$@`
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>- `${!name*}` and `${!name@}`
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>- `${!name[*]}` and `${!name[@]}`, etc.
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>&lt;!--
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>Note: OSH currently joins the values by `IFS` even for unquoted `$*` and
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>performs word splitting afterward.  This is different from the POSIX standard.
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>--&gt;
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>### op-indirect
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>The indirection operator `!` is a prefix operator, and it interprets the
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>received string as a variable name `name`, an array element `name[key]`, or an
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>arrat list `name[@]` / `name[*]` and reads its values.
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>    $ a=1234
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>    $ v=a
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>    $ echo $v
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>    a
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>    $ echo ${!v}
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>    1234
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>### op-test
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>Shell has boolean operations within `${}`.  I use `:-` most frequently:
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>    x=${1:-default}
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>    osh=${OSH:-default}
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>This idiom is also useful:
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>    : ${LIB_OSH=stdlib/osh}
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>---
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>There are test operators with colons, and without:
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>    ${x-default}
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>    ${x:-default}
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>    ${x=default}
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>    ${x:=default}
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>    ${x+other}
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>    ${x:+other}
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>    ${x?error}
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>    ${x:?error}
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>**Without** the colon, the shell checks whether a value is **defined**.  In the
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>case of a word list, e.g. generated by `$*` or `$@`, it tests whether there is
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>at least one element.
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>**With** the colon, the shell checks whether the value is **non-empty** (is not
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>the empty string).  In the case of a word list, the test is performed after
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>joining the elements by a space.
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>Elements are joined by the first character of `IFS` only with double-quoted
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>`"${*:-}"`. 
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>In contrast, `${*:-}`, `${@:-}`, and `"${@:-}"` are joined by a space.  This is
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>because the joining of `"$*"` by `IFS` is performed earlier than the joining by
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>space for the test.
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>&lt;!--
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>Note: OSH currently joins the values by `IFS` even for unquoted `$*`.  This is
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>different from Bash.
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>--&gt;
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>### op-strip
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>Remove prefixes or suffixes from strings:
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>    echo ${y#prefix}
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>    echo ${y##'prefix'}
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>    echo ${y%suffix}
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>    echo ${y%%'suffix'}
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>The prefix and suffix can be glob patterns, but this usage is discouraged
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>because it may be slow.
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>### op-patsub
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>Replace a substring or pattern.
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>The character after the first `/` can be `/` to replace all occurrences:
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>    $ x=food
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>    $ echo ${x//o/--}      # replace 1 o with 2 --
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>    f----d
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>It can be `#` or `%` for an anchored replacement:
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>    $ echo ${x/#f/--}      # left anchored f
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>    --ood
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>    $ echo ${x/%d/--}      # right anchored d
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>    foo--
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>The pattern can also be a glob:
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>    $ echo ${x//[a-z]/o}   # replace 1 char with o
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>    oooo
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>    $ echo ${x//[a-z]+/o}  # replace multiple chars
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>    o
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>### op-slice
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>    echo ${a[@]:1:2}
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>    echo ${@:1:2}
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>### op-format
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>${x@P} evaluates x as a prompt string, i.e. the string that would be printed if
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>PS1=$x.
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>---
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>`${x@Q}` quotes the value of `x`, if necessary, so that it can be evaluated as
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>a shell word.
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>    $ x='&lt;'
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>    $ echo "value = $x, quoted = ${x@Q}."
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>    value = &lt;, quoted = '&lt;'.
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>    $ x=a
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>    $ echo "value = $x, quoted = ${x@Q}."
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>    value = a, quoted = a.
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>In the second case, the string `a` doesn't need to be quoted.
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>---
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>Format operations like `@Q` generally treat **empty** variables differently
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>than **unset** variables.
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>That is, `${empty@Q}` is the string `''`, while `${unset@Q}` is an empty
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>string:
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>    $ x=''
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>    $ echo "value = $x, quoted = ${x@Q}."
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>    value = , quoted = ''.
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>    $ unset -v x
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>    $ echo "value = $x, quoted = ${x@Q}."
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>    value = , quoted = .
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>---
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>`${x@a}` returns characters that represent the attributes of the `${x}`, or
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>more precisely, the *h-value* of `${x}`.
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>Definitions:
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>- *h-value* is the variable (or the object that the variable directly points)
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>  from which the result of `${x}` would originally come.
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>- *r-value* is the value of the expansion of `${x}`
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>For example, with `arr=(1 2 3)`:
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>table { 
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>  width: 100%;
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>  margin-left: 2em;  /* matches p text in manual.css */
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>}
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>thead {
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>  text-align: left;
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>}
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>- thead
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>  - Reference
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>  - Expression
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>  - H-value
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>  - R-value
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>  - Flags returned
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>- tr
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>  - &lt;!-- empty --&gt;
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>  - `${arr[0]@a}` or &lt;br/&gt; `${arr@a}`
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>  - array&lt;br/&gt; `(1 2 3)`
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>  - string&lt;br/&gt; `1`
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>  - `a`
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>- tr
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>  - &lt;!-- empty --&gt;
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>  - `${arr[@]@a}`
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>  - array&lt;br/&gt; `(1 2 3)`
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>  - array&lt;br/&gt; `(1 2 3)`
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>  - `a a a`
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>- tr
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>  - `ref=arr` or `ref=arr[0]`
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>  - `${!ref@a}`
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>  - array&lt;br/&gt; `(1 2 3)`
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>  - string&lt;br/&gt; `1`
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>  - `a`
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>  - &lt;!-- empty --&gt;
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>- tr
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>  - `ref=arr[@]`
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>  - `${!ref@a}`
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>  - array&lt;br/&gt; `(1 2 3)`
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>  - array&lt;br/&gt; `(1 2 3)`
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>  - `a a a`
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>When `${x}` would result in a word list, `${x@a}` returns a word list
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>containing the attributes of the *h-value* of each word.
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>---
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>These characters may be returned:
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>- thead
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>  - Character
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>  - Where `${x}` would be obtained
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>- tr
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>  - `a`
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>  - indexed array
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>- tr
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>  - `A`
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>  - associative array
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>- tr
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>  - `r`
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>  - readonly container
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>- tr
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>  - `x`
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>  - exported variable
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>- tr
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>  - `n`
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>  - name reference (OSH extension)
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>&lt;/table&gt;
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#glob">Glob</a>
+<a class="ind1" href="#osh-glob">osh-glob</a>
+<a class="ind1" href="#ysh-glob">ysh-glob</a>
+<a class="ind0" href="#expression">Expressions to Words</a>
+<a class="ind1" href="#expr-sub">expr-sub</a>
+<a class="ind1" href="#expr-splice">expr-splice</a>
+<a class="ind1" href="#var-splice">var-splice</a>
+<a class="ind0" href="#formatting">Formatting Typed Data as Strings</a>
+<a class="ind1" href="#ysh-printf">ysh-printf</a>
+<a class="ind1" href="#ysh-format">ysh-format</a>
+<a class="ind0" href="#joining">Joining</a>
+<a class="ind1" href="#osh-word-join">osh-word-join</a>
+<a class="ind1" href="#ysh-word-join">ysh-word-join</a>
+<a class="ind0" href="#quotes">Quotes</a>
+<a class="ind1" href="#osh-string">osh-string</a>
+<a class="ind1" href="#ysh-string">ysh-string</a>
+<a class="ind1" href="#triple-quoted">triple-quoted</a>
+<a class="ind1" href="#tagged-str">tagged-str</a>
+<a class="ind0" href="#substitutions">Substitutions</a>
+<a class="ind1" href="#command-sub">command-sub</a>
+<a class="ind1" href="#command-splice">command-splice</a>
+<a class="ind1" href="#var-sub">var-sub</a>
+<a class="ind1" href="#arith-sub">arith-sub</a>
+<a class="ind1" href="#tilde-sub">tilde-sub</a>
+<a class="ind1" href="#proc-sub">proc-sub</a>
+<a class="ind0" href="#var-ops">Var Ops</a>
+<a class="ind1" href="#op-bracket">op-bracket</a>
+<a class="ind1" href="#op-indirect">op-indirect</a>
+<a class="ind1" href="#op-test">op-test</a>
+<a class="ind1" href="#op-strip">op-strip</a>
+<a class="ind1" href="#op-patsub">op-patsub</a>
+<a class="ind1" href="#op-slice">op-slice</a>
+<a class="ind1" href="#op-format">op-format</a>
+<div class="file-counts"> 594 lines, 393 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

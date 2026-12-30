@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ysh-io.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    ysh-io.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ysh-io.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind1" href="#details-on-problems-with-shell">Details on Problems with Shell</a>
+<a class="ind1" href="#shell-pitfall-the-exit-code-of-read">Shell Pitfall: the Exit Code of <code>read</code></a>
+<a class="ind0" href="#tested-invariants">Tested Invariants</a>
+<a class="ind1" href="#set-up-test-data">Set Up Test Data</a>
+<a class="ind1" href="#file-string-file">File -&gt; String -&gt; File</a>
+<a class="ind1" href="#file-array-of-lines-file-fast">File -&gt; Array of Lines -&gt; File (fast)</a>
+<a class="ind1" href="#file-array-of-lines-file-slow">File -&gt; Array of Lines -&gt; File (slow)</a>
+<a class="ind1" href="#nul-file-array-of-lines-nul-file-fast">NUL File -&gt; Array of Lines -&gt; NUL File (fast)</a>
+<a class="ind1" href="#nul-file-array-of-lines-nul-file-slow">NUL File -&gt; Array of Lines -&gt; NUL File (slow)</a>
+<a class="ind1" href="#j8-file-array-of-lines-j8-file">J8 File -&gt; Array of Lines -&gt; J8 File</a>
+<a class="ind1" href="#array-file-of-j8-lines-array">Array -&gt; File of J8 Lines -&gt; Array</a>
+<a class="ind0" href="#reference">Reference</a>
+<a class="ind1" href="#three-types-of-io">Three Types of I/O</a>
+<a class="ind0" href="#related-docs">Related Docs</a>
+<a class="ind1" href="#help-topics">Help Topics</a>
+<div class="file-counts"> 367 lines, 264 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>YSH Input/Output</h1>
+<p>This doc describes how YSH improves upon I/O in shell.</p>
+
+<div id="toc">
+</div>
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The POSIX <a href="ref/chap-builtin-cmd.html#read">read</a> builtin is slow because it must read one byte at a time.
+So YSH adds faster ways to read data (<a href="ref/chap-builtin-cmd.html#ysh-read">ysh-read</a>):
+<ul>
+<li>Slurping whole files: <code>read --all</code></li>
+<li>Reading in chunks: <code>read --num-bytes</code></li>
+<li>Streaming of buffered lines: <a href="ref/chap-type-method.html#stdin">io.stdin</a></li>
+</ul>
+</li>
+<li>YSH adds <a href="j8-notation.html">J8 Notation</a> for encoding and decoding (based on JSON)
+<ul>
+<li>Writing isn't conflated with encoding (<code>echo -e</code>, <a href="ref/chap-builtin-cmd.html#printf">printf</a>)</li>
+<li>Reading isn't conflated with decoding <code>\</code> escapes (<a href="ref/chap-builtin-cmd.html#read">read</a>)</li>
+<li>YSH adds <code>@(command splice)</code>, which improves on <code>$(command sub)</code> and word
+splitting</li>
+</ul>
+</li>
+<li>YSH supports the NUL-terminated format: <code>find -print0 | xargs -0</code>
+<ul>
+<li>TODO: streaming of buffered chunks?</li>
+</ul>
+</li>
+</ul>
+<p>These YSH constructs make string processing more orthogonal to I/O:</p>
+<ul>
+<li><code>${x %.2f}</code> as a static version of the <a href="ref/chap-builtin-cmd.html#printf">printf</a> builtin (TODO)</li>
+<li><code>${x|html}</code> and <code>html&quot;&lt;p&gt;$x&lt;/p&gt;&quot;</code> for safe escaping (TODO)</li>
+</ul>
+<h3 id="details-on-problems-with-shell">Details on Problems with Shell</h3>
+<ul>
+<li><code>echo $x</code> is a bug, because <code>$x</code> could be <code>-n</code>.
+<ul>
+<li>The YSH <a href="ref/chap-builtin-cmd.html#write">write</a> builtin accepts <code>--</code>, and <a href="ref/chap-builtin-cmd.html#echo">echo</a> doesn't accept any
+flags.</li>
+</ul>
+</li>
+<li>In addition to <a href="ref/chap-builtin-cmd.html#read">read</a> being slow, the <a href="ref/chap-builtin-cmd.html#mapfile">mapfile</a> builtin is also slow.</li>
+<li>The <a href="ref/chap-builtin-cmd.html#read">read</a> builtin is confusing because it respects <code>\</code> escapes, unless
+<code>-r</code> is passed.
+<ul>
+<li>These <code>\</code> escapes create a mini-language that isn't understood by other
+line-based tools like <code>grep</code> and <code>awk</code>.  The set of escapes isn't
+consistent between shells.</li>
+</ul>
+</li>
+<li>There's no way to tell if <code>$()</code> removes the trailing newline
+<ul>
+<li>YSH has <code>read --all</code>, which preserves the data exactly.</li>
+</ul>
+</li>
+<li><code>echo hi | read; echo $REPLY</code> doesn't work in bash because the last part of a
+pipeline (<code>read</code>) runs in a child process.  That is, the data is indeed read,
+but it's <strong>lost</strong> to the rest of the program.
+<ul>
+<li>In OSH and YSH, <code>echo hi | read</code> works because the last part of a pipeline
+runs in the shell process.  (This is what bash calls <code>shopt -s lastpipe</code>,
+mentioned in <a href="known-differences.html#last-pipeline-part-may-run-in-shell-process-zsh-bash-shopt-s-lastpipe">Known Differences</a>.)</li>
+</ul>
+</li>
+</ul>
+<p>Examples:</p>
+<pre><code>hostname | read --all (&amp;x)
+write -- $x
+echo $x
+</code></pre>
+<h3 id="shell-pitfall-the-exit-code-of-read">Shell Pitfall: the Exit Code of <code>read</code></h3>
+<p>Suppose you have lines without a trailing <code>\n</code>:</p>
+
+<pre><code class="language-oils-sh"><span class="sh-prompt">$</span> <span class="sh-command">printf 'a\nb'</span>
+a
+b  <span class="sh-comment"># no trailing newline</span>
+</code></pre>
+<p>Then this loop doesn't print the last line, because <code>read</code> fails if it doesn't
+see the newline delimiter.</p>
+<pre><code class="language-oils-sh"><span class="sh-prompt">$</span> <span class="sh-command">printf 'a\nb' | while read -r; do echo $REPLY done</span>
+a
+</code></pre>
+<p>In contrast, a loop with YSH <code>read --raw-line</code> prints all lines:</p>
+<pre><code class="language-oils-sh"><span class="sh-prompt">$</span> <span class="sh-command">printf 'a\nb' | while read --raw-line { echo $_reply  }</span>
+a
+b
+</code></pre>
+<h2 id="tested-invariants">Tested Invariants</h2>
+<p>These examples show that YSH I/O is orthogonal and composable.  You can <strong>round
+trip</strong> data between YSH data structures and the OS.</p>
+<h3 id="set-up-test-data">Set Up Test Data</h3>
+<p>First, let's create files with funny names:</p>
+<pre><code>mkdir -p mydir
+touch   'mydir/file with spaces'
+touch  b'mydir/newline \n file'
+</code></pre>
+<p>And let's list these files in 3 different formats:</p>
+<pre><code># Line-based: one file spans multiple lines
+find . &gt; lines.txt
+
+# NUL-terminated
+find . -print0 &gt; 0.bin
+
+# J8 lines
+redir &gt;j8-lines.txt {
+  for path in mydir/* {
+    write -- $[toJson8(path)]
+  }
+}
+
+head lines.txt j8-lines.txt
+</code></pre>
+<p>Now let's test the invariants.</p>
+<h3 id="file-string-file">File -&gt; String -&gt; File</h3>
+<p>Start with a file, slurp it into a string, and write it back to an equivalent
+file.</p>
+<pre><code>cat lines.txt | read --all
+
+= _reply  # (Str)
+
+# suppress trailing newline
+write --end '' -- $_reply &gt; out.txt
+
+# files are equal
+diff lines.txt out.txt
+</code></pre>
+<h3 id="file-array-of-lines-file-fast">File -&gt; Array of Lines -&gt; File (fast)</h3>
+<p>Start with a file, read it into an array of lines, and write it back to an
+equivalent file.</p>
+<pre><code># newlines removed on reading
+var lines = []
+cat lines.txt | for line in (io.stdin) {
+  call lines-&gt;append(line)
+}
+
+= lines  # (List)
+
+# newlines added
+write -- @lines &gt; out.txt
+
+# files are equal, even though one path is split across lines
+diff lines.txt out.txt
+</code></pre>
+<h3 id="file-array-of-lines-file-slow">File -&gt; Array of Lines -&gt; File (slow)</h3>
+<p>This idiom can be slow, since <code>read --raw-line</code> reads one byte at a time:</p>
+<pre><code># newlines removed on reading
+var paths = []
+cat lines.txt | while read --raw-line (&amp;path) {
+  call paths-&gt;append(path)
+}
+
+= paths   # (List)
+
+# newlines added
+write -- @paths &gt; out.txt
+
+# files are equal, even though one path is split across lines
+diff lines.txt out.txt
+</code></pre>
+<h3 id="nul-file-array-of-lines-nul-file-fast">NUL File -&gt; Array of Lines -&gt; NUL File (fast)</h3>
+<p>Start with a file, slurp it into a string, split it into an array, and write it
+back to an equivalent file.</p>
+<pre><code>var paths = []
+read --all &lt; 0.bin
+var paths = _reply.split( \y00 )  # split by NUL
+
+# last \y00 is terminator, not separator
+# TODO: could improve this
+call paths-&gt;pop()
+
+= paths
+
+# Use NUL separator and terminator
+write --sep b'\y00' --end b'\y00' -- @paths &gt; out0.bin
+
+diff 0.bin out0.bin
+</code></pre>
+<h3 id="nul-file-array-of-lines-nul-file-slow">NUL File -&gt; Array of Lines -&gt; NUL File (slow)</h3>
+<p>This idiom can be slow, since <code>read -0</code> reads one byte at a time:</p>
+<pre><code>var paths = []
+cat 0.bin | while read -0 path {
+  call paths-&gt;append(path)
+}
+
+= paths
+
+# Use NUL separator and terminator
+write --sep b'\y00' --end b'\y00' -- @paths &gt; out0.bin
+
+diff 0.bin out0.bin
+</code></pre>
+<h3 id="j8-file-array-of-lines-j8-file">J8 File -&gt; Array of Lines -&gt; J8 File</h3>
+<p>Start with a file, slurp it into an array of lines, and write it back to an
+equivalent file.</p>
+<pre><code>var paths = @(cat j8-lines.txt)
+
+= paths
+
+redir &gt;j8-out.txt {
+  for path in (paths) {
+    write -- $[toJson8(path)]
+  }
+}
+
+diff j8-lines.txt j8-out.txt
+</code></pre>
+<h3 id="array-file-of-j8-lines-array">Array -&gt; File of J8 Lines -&gt; Array</h3>
+<p>Start with an array, write it to a file, and slurp it back into an array.</p>
+<pre><code>var strs = :| 'with space' b'with \n newline' |
+redir &gt;j8-tmp.txt {
+  for s in (strs) {
+    write -- $[toJson8(s)]
+  }
+}
+
+cat j8-tmp.txt
+
+# round-tripped
+assert [strs === @(cat j8-tmp.txt)]
+</code></pre>
+<h2 id="reference">Reference</h2>
+<h3 id="three-types-of-io">Three Types of I/O</h3>
+<p>This table characterizes the performance of different ways to read input:</p>
+<style>
+table {
+  margin-left: 2em;
+  background-color: #eee;
+}
+table code {
+  color: green;
+}
+thead {
+  background-color: white;
+}
+td {
+  vertical-align: top;
+}
+</style>
+<table cellpadding="10" cellspacing="5">
+<thead>
+<tr>
+  <th>Performance</th>
+  <th>Shell Constructs</th>
+</tr>
+</thead>
+<tr>
+  <td>
+<p>Buffered, and therefore <strong>fast</strong></p>
+</td>
+  <td>
+<div>
+<ul>
+<li><a href="ref/chap-type-method.html#stdin">io.stdin</a> - loop over lines</li>
+</ul>
+</div>
+</td>
+</tr>
+<tr>
+  <td>
+<p>Unbuffered and <strong>fast</strong> <br/>
+(large chunks)</p>
+</td>
+  <td>
+<div>
+<ul>
+<li><a href="ref/chap-builtin-cmd.html#ysh-read">ysh-read</a>: <code>read --all</code> and <code>--num-bytes</code></li>
+<li>Shell <code>$(command sub)</code></li>
+<li>YSH <code>@(command splice)</code></li>
+</ul>
+</div>
+</td>
+</tr>
+<tr>
+  <td>
+<p>Unbuffered and <strong>slow</strong> <br/>
+(one byte at a time)</p>
+</td>
+  <td>
+<div>
+<ul>
+<li>The POSIX shell <a href="ref/chap-builtin-cmd.html#read">read</a> builtin: either without flags, or with short
+flags like <code>-r -d</code></li>
+<li>The bash <a href="ref/chap-builtin-cmd.html#mapfile">mapfile</a> builtin</li>
+<li><a href="ref/chap-builtin-cmd.html#ysh-read">ysh-read</a>:
+<ul>
+<li>YSH <code>read --raw-line</code> (replaces the idiom <code>IFS= read -r</code>)</li>
+<li>YSH <code>read -0</code> (replaces the idiom <code>read -r -d ''</code>)</li>
+</ul>
+</li>
+</ul>
+</div>
+</td>
+</tr>
+</table>
+
+<h2 id="related-docs">Related Docs</h2>
+<ul>
+<li><a href="j8-notation.html">J8 Notation</a></li>
+<li><a href="json.html">JSON</a> in Oils</li>
+<li><a href="strings.html">Strings</a> †</li>
+</ul>
+<h3 id="help-topics">Help Topics</h3>
+<ul>
+<li>Builtin commands that are encouraged:
+<ul>
+<li><a href="ref/chap-builtin-cmd.html#write">write</a></li>
+<li><a href="ref/chap-builtin-cmd.html#ysh-echo">ysh-echo</a></li>
+<li><a href="ref/chap-builtin-cmd.html#ysh-read">ysh-read</a></li>
+<li><a href="ref/chap-builtin-cmd.html#json">json</a></li>
+</ul>
+</li>
+<li>Builtin commands in shell:
+<ul>
+<li><a href="ref/chap-builtin-cmd.html#echo">echo</a></li>
+<li><a href="ref/chap-builtin-cmd.html#printf">printf</a></li>
+<li><a href="ref/chap-builtin-cmd.html#read">read</a></li>
+<li><a href="ref/chap-builtin-cmd.html#mapfile">mapfile</a> - this is also slow in shell</li>
+</ul>
+</li>
+<li>Types and Methods &gt; <a href="ref/chap-type-method.html#stdin">io.stdin</a></li>
+<li>Word Language
+<ul>
+<li><a href="ref/chap-word-lang.html#command-sub">command-sub</a></li>
+<li><a href="ref/chap-word-lang.html#command-splice">command-splice</a> (YSH)</li>
+</ul>
+</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>YSH Input/Output
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>This doc describes how YSH improves upon I/O in shell.
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>&lt;!--
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>TODO:
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>- bar-g:
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>  - reading from io.stdin twice in a row produces unexpected results
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>- Inconsistent naming/usage of read -0 and read --raw-line
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>- Buffered version of read -0?  Not orthogonal
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>  -  io.stdin0?  or io.stdinLines vs io.stdin0?
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>More:
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>- read --netstr - Length-prefixed reading mode
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>- Encoding and Decoding
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>  - JSON lines idiom?  Note that @() is J8 Lines, which is different than JSON
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>    lines!
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>--&gt;
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>## Summary
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>- The POSIX [read][] builtin is slow because it must read one byte at a time.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>  So YSH adds faster ways to read data ([ysh-read][]):
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>  - Slurping whole files: `read --all`
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>  - Reading in chunks: `read --num-bytes`
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>  - Streaming of buffered lines: [io.stdin][]
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>- YSH adds [J8 Notation][] for encoding and decoding (based on JSON)
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>  - Writing isn't conflated with encoding (`echo -e`, [printf][])
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>  - Reading isn't conflated with decoding `\` escapes ([read][])
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>  - YSH adds `@(command splice)`, which improves on `$(command sub)` and word
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    splitting
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>- YSH supports the NUL-terminated format: `find -print0 | xargs -0`
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>  - TODO: streaming of buffered chunks?
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>[printf]: ref/chap-builtin-cmd.html#printf
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>These YSH constructs make string processing more orthogonal to I/O:
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>- `${x %.2f}` as a static version of the [printf][] builtin (TODO)
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>- `${x|html}` and `html"&lt;p&gt;$x&lt;/p&gt;"` for safe escaping (TODO)
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>[io.stdin]: ref/chap-type-method.html#stdin
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>### Details on Problems with Shell
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>- `echo $x` is a bug, because `$x` could be `-n`.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>  - The YSH [write][] builtin accepts `--`, and [echo][] doesn't accept any
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>    flags.
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>- In addition to [read][] being slow, the [mapfile][] builtin is also slow.
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>- The [read][] builtin is confusing because it respects `\` escapes, unless
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>  `-r` is passed.
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>  - These `\` escapes create a mini-language that isn't understood by other
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    line-based tools like `grep` and `awk`.  The set of escapes isn't
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    consistent between shells.
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- There's no way to tell if `$()` removes the trailing newline
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>  - YSH has `read --all`, which preserves the data exactly.
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>- `echo hi | read; echo $REPLY` doesn't work in bash because the last part of a
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>  pipeline (`read`) runs in a child process.  That is, the data is indeed read,
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>  but it's **lost** to the rest of the program.
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>  - In OSH and YSH, `echo hi | read` works because the last part of a pipeline
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>    runs in the shell process.  (This is what bash calls `shopt -s lastpipe`,
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>    mentioned in [Known Differences][lastpipe].)
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>[lastpipe]: known-differences.html#last-pipeline-part-may-run-in-shell-process-zsh-bash-shopt-s-lastpipe
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>Examples:
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>    hostname | read --all (&amp;x)
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    write -- $x
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    echo $x
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>[json]: ref/chap-builtin-cmd.html#json
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>[write]: ref/chap-builtin-cmd.html#write
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>[ysh-read]: ref/chap-builtin-cmd.html#ysh-read
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>### Shell Pitfall: the Exit Code of `read`
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>Suppose you have lines without a trailing `\n`:
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>&lt;!-- Note: these code blocks aren't executed by build/doc.sh
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>     Because they have class="language-*"
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>--&gt;
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>```oils-sh
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>$ printf 'a\nb'
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>a
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>b  # no trailing newline
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>```
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>Then this loop doesn't print the last line, because `read` fails if it doesn't
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>see the newline delimiter.
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>```oils-sh
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>$ printf 'a\nb' | while read -r; do echo $REPLY done
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>a
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>```
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>In contrast, a loop with YSH `read --raw-line` prints all lines:
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>```oils-sh
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>$ printf 'a\nb' | while read --raw-line { echo $_reply  }
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>a
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>b
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>```
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>## Tested Invariants
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>These examples show that YSH I/O is orthogonal and composable.  You can **round
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>trip** data between YSH data structures and the OS.
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>### Set Up Test Data
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>First, let's create files with funny names:
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>    mkdir -p mydir
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>    touch   'mydir/file with spaces'
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>    touch  b'mydir/newline \n file'
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>And let's list these files in 3 different formats:
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>    # Line-based: one file spans multiple lines
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>    find . &gt; lines.txt
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>    # NUL-terminated
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>    find . -print0 &gt; 0.bin
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>    # J8 lines
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>    redir &gt;j8-lines.txt {
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>      for path in mydir/* {
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>        write -- $[toJson8(path)]
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>      }
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>    }
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>    head lines.txt j8-lines.txt
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>Now let's test the invariants.
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>### File -&gt; String -&gt; File
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>Start with a file, slurp it into a string, and write it back to an equivalent
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>file.
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>    cat lines.txt | read --all
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>    = _reply  # (Str)
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>    # suppress trailing newline
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>    write --end '' -- $_reply &gt; out.txt
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>    # files are equal
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>    diff lines.txt out.txt
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>### File -&gt; Array of Lines -&gt; File (fast)
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>Start with a file, read it into an array of lines, and write it back to an
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>equivalent file.
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>    # newlines removed on reading
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>    var lines = []
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>    cat lines.txt | for line in (io.stdin) {
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>      call lines-&gt;append(line)
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>    }
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>    = lines  # (List)
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>    # newlines added
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>    write -- @lines &gt; out.txt
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>    # files are equal, even though one path is split across lines
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>    diff lines.txt out.txt
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>### File -&gt; Array of Lines -&gt; File (slow)
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>This idiom can be slow, since `read --raw-line` reads one byte at a time:
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>    # newlines removed on reading
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>    var paths = []
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>    cat lines.txt | while read --raw-line (&amp;path) {
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>      call paths-&gt;append(path)
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>    }
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>    = paths   # (List)
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>    # newlines added
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>    write -- @paths &gt; out.txt
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>    # files are equal, even though one path is split across lines
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>    diff lines.txt out.txt
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>### NUL File -&gt; Array of Lines -&gt; NUL File (fast)
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>Start with a file, slurp it into a string, split it into an array, and write it
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>back to an equivalent file.
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>    var paths = []
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>    read --all &lt; 0.bin
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>    var paths = _reply.split( \y00 )  # split by NUL
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>    # last \y00 is terminator, not separator
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>    # TODO: could improve this
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>    call paths-&gt;pop()
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>    = paths
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>    # Use NUL separator and terminator
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>    write --sep b'\y00' --end b'\y00' -- @paths &gt; out0.bin
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>    diff 0.bin out0.bin
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>### NUL File -&gt; Array of Lines -&gt; NUL File (slow)
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>This idiom can be slow, since `read -0` reads one byte at a time:
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>    var paths = []
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>    cat 0.bin | while read -0 path {
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>      call paths-&gt;append(path)
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>    }
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>    = paths
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>    # Use NUL separator and terminator
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>    write --sep b'\y00' --end b'\y00' -- @paths &gt; out0.bin
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>    diff 0.bin out0.bin
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>### J8 File -&gt; Array of Lines -&gt; J8 File
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>Start with a file, slurp it into an array of lines, and write it back to an
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>equivalent file.
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>    var paths = @(cat j8-lines.txt)
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>    = paths
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>    redir &gt;j8-out.txt {
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>      for path in (paths) {
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>        write -- $[toJson8(path)]
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>      }
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>    }
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>    diff j8-lines.txt j8-out.txt
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>### Array -&gt; File of J8 Lines -&gt; Array
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>Start with an array, write it to a file, and slurp it back into an array.
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>    var strs = :| 'with space' b'with \n newline' |
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>    redir &gt;j8-tmp.txt {
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>      for s in (strs) {
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>        write -- $[toJson8(s)]
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>      }
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>    }
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>    cat j8-tmp.txt
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>    # round-tripped
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>    assert [strs === @(cat j8-tmp.txt)]
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>## Reference
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>### Three Types of I/O
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>This table characterizes the performance of different ways to read input:
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>table {
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>  margin-left: 2em;
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>  background-color: #eee;
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>}
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>table code {
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>  color: green;
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>}
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>thead {
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>  background-color: white;
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>}
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>td {
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>  vertical-align: top;
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>}
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>&lt;table cellpadding="10" cellspacing="5"&gt;
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>- thead
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>  - Performance
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>  - Shell Constructs
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>- tr
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>  - Buffered, and therefore **fast**
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>  - &lt;div&gt;
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>    - [io.stdin][] - loop over lines
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>    &lt;/div&gt;
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>- tr
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>  - Unbuffered and **fast** &lt;br/&gt;
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>    (large chunks)
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>  - &lt;div&gt;
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>    - [ysh-read][]: `read --all` and `--num-bytes`
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>    - Shell `$(command sub)`
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>    - YSH `@(command splice)`
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>    &lt;/div&gt;
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>- tr
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>  - Unbuffered and **slow** &lt;br/&gt;
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>    (one byte at a time)
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>  - &lt;div&gt;
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>    - The POSIX shell [read][] builtin: either without flags, or with short
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>      flags like `-r -d`
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>    - The bash [mapfile][] builtin
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>    - [ysh-read][]:
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>      - YSH `read --raw-line` (replaces the idiom `IFS= read -r`)
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>      - YSH `read -0` (replaces the idiom `read -r -d ''`)
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>    &lt;/div&gt;
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>[read]: ref/chap-builtin-cmd.html#read
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>&lt;!--
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>That is, the POSIX flags to `read` issue many `read(0, 1)` calls.  YSH provides
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>replacements.
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>--&gt;
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>## Related Docs
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>- [J8 Notation][]
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>- [JSON](json.html) in Oils
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>- [Strings](strings.html) &amp;dagger;
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>[J8 Notation]: j8-notation.html
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>### Help Topics
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>- Builtin commands that are encouraged:
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>  - [write][]
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>  - [ysh-echo][]
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>  - [ysh-read][]
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>  - [json][]
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>- Builtin commands in shell:
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>  - [echo][]
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>  - [printf][]
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>  - [read][]
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>  - [mapfile][] - this is also slow in shell
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>- Types and Methods &gt; [io.stdin][]
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>- Word Language
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>  - [command-sub][]
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>  - [command-splice][] (YSH)
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>[ysh-echo]: ref/chap-builtin-cmd.html#ysh-echo
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>[echo]: ref/chap-builtin-cmd.html#echo
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>[mapfile]: ref/chap-builtin-cmd.html#mapfile
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>[command-sub]: ref/chap-word-lang.html#command-sub
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>[command-splice]: ref/chap-word-lang.html#command-splice
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind1" href="#details-on-problems-with-shell">Details on Problems with Shell</a>
+<a class="ind1" href="#shell-pitfall-the-exit-code-of-read">Shell Pitfall: the Exit Code of <code>read</code></a>
+<a class="ind0" href="#tested-invariants">Tested Invariants</a>
+<a class="ind1" href="#set-up-test-data">Set Up Test Data</a>
+<a class="ind1" href="#file-string-file">File -&gt; String -&gt; File</a>
+<a class="ind1" href="#file-array-of-lines-file-fast">File -&gt; Array of Lines -&gt; File (fast)</a>
+<a class="ind1" href="#file-array-of-lines-file-slow">File -&gt; Array of Lines -&gt; File (slow)</a>
+<a class="ind1" href="#nul-file-array-of-lines-nul-file-fast">NUL File -&gt; Array of Lines -&gt; NUL File (fast)</a>
+<a class="ind1" href="#nul-file-array-of-lines-nul-file-slow">NUL File -&gt; Array of Lines -&gt; NUL File (slow)</a>
+<a class="ind1" href="#j8-file-array-of-lines-j8-file">J8 File -&gt; Array of Lines -&gt; J8 File</a>
+<a class="ind1" href="#array-file-of-j8-lines-array">Array -&gt; File of J8 Lines -&gt; Array</a>
+<a class="ind0" href="#reference">Reference</a>
+<a class="ind1" href="#three-types-of-io">Three Types of I/O</a>
+<a class="ind0" href="#related-docs">Related Docs</a>
+<a class="ind1" href="#help-topics">Help Topics</a>
+<div class="file-counts"> 367 lines, 264 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

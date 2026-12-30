@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>benchmarks/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">benchmarks</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/benchmarks/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#dirs-for-one-machine">Dirs for One Machine</a>
+<a class="ind0" href="#dirs-for-two-machines">Dirs for Two Machines</a>
+<div class="file-counts"> 103 lines, 84 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Benchmarks</h1>
+<p>The benchmarks in this directory can run:</p>
+<ul>
+<li>on one machine, during in the Soil continuous build</li>
+<li>on two machines, during the release</li>
+</ul>
+<p>The directory structure is different in each case.</p>
+<h2 id="dirs-for-one-machine">Dirs for One Machine</h2>
+<pre><code>_tmp/osh-runtime/
+  files.html
+  index.html
+  raw/  # TODO: should be raw.no-host.*
+    gc-6.txt
+    gc-7.txt
+    no-host.2022-12-29__00-33-00.files/
+      files-0/
+        STDOUT.txt
+      files-1/
+       STDOUT.txt
+        ...
+    no-host.2022-12-29__00-33-00.times.tsv
+  stage1/
+    gc_stats.tsv
+    provenance.tsv
+    times.tsv
+  stage2/
+    details.schema.tsv
+    details.tsv
+    elapsed.schema.tsv
+    elapsed.tsv
+
+_tmp/provenance/
+  no-host.2022-12-29__00-33-00.provenance.tsv
+  no-host.2022-12-29__00-33-00.provenance.txt
+  host-id/
+    no-host-3063f657/
+      cpuinfo.txt
+      HASH.txt
+      ...
+  shell-id/
+    bash-9af8f89f/
+      HASH.txt
+      index.html
+      version.txt
+    dash-9ff48631/
+      dpkg-version.txt
+      HASH.txt
+       index.html
+    osh-0d29d4d3
+      git-branch.txt
+      ...
+</code></pre>
+<h2 id="dirs-for-two-machines">Dirs for Two Machines</h2>
+<pre><code>../benchmark-data/
+  osh-runtime/
+    no-host.2022-12-29__00-33-00.provenance.tsv
+    no-host.2022-12-29__00-33-00.provenance.txt
+    no-host.2022-12-29__00-33-00.times.tsv
+    no-host.2022-12-29__00-33-00.files/
+  osh-parser/
+    ...
+   
+  shell-id/
+  host-id/
+
+</code></pre>
+<p>TODO:</p>
+<pre><code>../benchmark-data/
+  osh-runtime/
+    raw.no-host.2022-12-29__00-33-00/
+      provenance.tsv  # raw
+      times.tsv  # raw
+      gc_stats.tsv  # collected
+      files/  # raw
+
+    raw.no-host.2022-12-30__00-00-00/
+
+  osh-parser/
+    ...
+
+  shell-id/
+  host-id/
+</code></pre>
+<p>Philosophy to aim for:</p>
+<ul>
+<li>We save the raw/ data in git.</li>
+<li>The derived stage1/ stage2/ dirs are stored in the .wwz file on the web
+server.
+<ul>
+<li>See <code>devtools/release.sh compress-benchmarks</code></li>
+</ul>
+</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Benchmarks
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>==========
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>The benchmarks in this directory can run:
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>- on one machine, during in the Soil continuous build
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>- on two machines, during the release
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>The directory structure is different in each case.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>## Dirs for One Machine
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>```
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>_tmp/osh-runtime/
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>  files.html
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>  index.html
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>  raw/  # TODO: should be raw.no-host.*
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>    gc-6.txt
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>    gc-7.txt
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>    no-host.2022-12-29__00-33-00.files/
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>      files-0/
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>        STDOUT.txt
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>      files-1/
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>       STDOUT.txt
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>        ...
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>    no-host.2022-12-29__00-33-00.times.tsv
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>  stage1/
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>    gc_stats.tsv
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>    provenance.tsv
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    times.tsv
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>  stage2/
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>    details.schema.tsv
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>    details.tsv
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>    elapsed.schema.tsv
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>    elapsed.tsv
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>_tmp/provenance/
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>  no-host.2022-12-29__00-33-00.provenance.tsv
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>  no-host.2022-12-29__00-33-00.provenance.txt
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>  host-id/
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    no-host-3063f657/
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>      cpuinfo.txt
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>      HASH.txt
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>      ...
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>  shell-id/
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>    bash-9af8f89f/
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>      HASH.txt
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>      index.html
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>      version.txt
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>    dash-9ff48631/
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>      dpkg-version.txt
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>      HASH.txt
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>       index.html
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    osh-0d29d4d3
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>      git-branch.txt
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>      ...
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>```
+</td></tr><tr><td class=num>58</td><td id=L58 class=line> 
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>## Dirs for Two Machines
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>```
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>../benchmark-data/
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>  osh-runtime/
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>    no-host.2022-12-29__00-33-00.provenance.tsv
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>    no-host.2022-12-29__00-33-00.provenance.txt
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>    no-host.2022-12-29__00-33-00.times.tsv
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>    no-host.2022-12-29__00-33-00.files/
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>  osh-parser/
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>    ...
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>   
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>  shell-id/
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>  host-id/
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>```
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>TODO:
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>```
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>../benchmark-data/
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  osh-runtime/
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>    raw.no-host.2022-12-29__00-33-00/
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>      provenance.tsv  # raw
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>      times.tsv  # raw
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>      gc_stats.tsv  # collected
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>      files/  # raw
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>    raw.no-host.2022-12-30__00-00-00/
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>  osh-parser/
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>    ...
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>  shell-id/
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>  host-id/
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>```
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>Philosophy to aim for:
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>- We save the raw/ data in git.
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>- The derived stage1/ stage2/ dirs are stored in the .wwz file on the web
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>  server.
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>  - See `devtools/release.sh compress-benchmarks`
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#dirs-for-one-machine">Dirs for One Machine</a>
+<a class="ind0" href="#dirs-for-two-machines">Dirs for Two Machines</a>
+<div class="file-counts"> 103 lines, 84 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

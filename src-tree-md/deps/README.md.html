@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>deps/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">deps</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/deps/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#docker-files">Docker Files</a>
+<a class="ind0" href="#container-dir-structure">Container Dir Structure</a>
+<a class="ind0" href="#kinds-of-tarballs-dir-values">Kinds of Tarballs / &quot;Dir Values&quot;</a>
+<a class="ind0" href="#soil-c-tarball-notes">Soil C++ Tarball Notes</a>
+<div class="file-counts"> 93 lines, 64 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1><code>deps/</code> Directory</h1>
+<p>Scripts to build various dependencies.  They can used on the host machine, or
+in a Dockerfile to build a container.  The container is used in our CI build,
+and can also be used locally.</p>
+<h2 id="docker-files">Docker Files</h2>
+<p>Our images:</p>
+<ul>
+<li><a href="https://hub.docker.com/u/oilshell">https://hub.docker.com/u/oilshell</a></li>
+</ul>
+<p>Base image maintained by:</p>
+<ul>
+<li><a href="https://hub.docker.com/_/debian">https://hub.docker.com/_/debian</a></li>
+<li><a href="https://github.com/debuerreotype/debuerreotype">https://github.com/debuerreotype/debuerreotype</a></li>
+</ul>
+<p>Note: we could use names like <code>buster-20220912-slim</code> instead of <code>buster-slim</code>.</p>
+<ul>
+<li>How can we get notified when the image is updated?
+<ul>
+<li><a href="https://crazymax.dev/diun/">https://crazymax.dev/diun/</a> has many notification mechanisms</li>
+</ul>
+</li>
+</ul>
+<h2 id="container-dir-structure">Container Dir Structure</h2>
+<p>The file system in our images looks like this:</p>
+<pre><code>/home/uke/
+  tmp/             # Dockerfiles copy build scripts here
+  oil/             # soil/host-shim.sh mounts the repo here
+    _tmp/          # published as .wwz files to CI
+  wedge/
+    oils-for-unix.org  # should be oils.pub
+      pkg/
+        bash/
+          4.4/
+          5.2/
+        R-libs/
+          ...
+</code></pre>
+<p>Note that <code>build/dev-shell.sh</code> puts some executables in <code>$PATH</code>.</p>
+<p>TODO:</p>
+<ul>
+<li>Remove <code>/wedge</code> and <code>~/wedge</code></li>
+</ul>
+<p>Dir structure:</p>
+<pre><code>/wedge/   # or you can build your own /home/andy/wedge
+  oilshell.org/  # built for this distro, e.g. ubuntu-18.04
+    DEPS/
+      Python-2.7.13/
+      Python-3.10.4/
+      bash-4.4/
+      bash-5.1/
+</code></pre>
+<p>And then we'll need some symlinks like <code>python3</code>, etc.</p>
+<h2 id="kinds-of-tarballs-dir-values">Kinds of Tarballs / &quot;Dir Values&quot;</h2>
+<ul>
+<li>Source vs. Intermediate - what repo stores it?</li>
+<li>Absolute vs. Relative - where is it mounted?</li>
+<li>Layer vs. Wedge - how is it mounted?</li>
+</ul>
+<h2 id="soil-c-tarball-notes">Soil C++ Tarball Notes</h2>
+<p>cpp-tarball is consumed by these jobs now:</p>
+<ul>
+<li>raw-vm</li>
+<li>wild</li>
+<li>app-tests for ble.sh</li>
+</ul>
+<p>If we use it in more tasks, we could try to remove MyPy/Python 3 from Docker
+images.  It should especially speed up the pull on sourcehut -- 30-40 seconds
+for pea/other-tests, vs. 2:13 for benchmarks2</p>
+<p>So these can also consume the tarball:</p>
+<ul>
+<li>benchmarks</li>
+<li>benchmarks2</li>
+<li>interactive uses the 'benchmarks' image for some reason</li>
+<li>cpp-spec
+<ul>
+<li>build ASAN binary from tarball</li>
+<li>needs both osh and ysh</li>
+</ul>
+</li>
+<li>cpp-coverage -- would need to include C++ unit tests and Ninja in tarball,
+which is not a bad idea</li>
+</ul>
+<p>More:</p>
+<ul>
+<li>Alpine testing</li>
+<li>Smoosh testing with OCaml, similar to spec tests</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>`deps/` Directory
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>=================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>Scripts to build various dependencies.  They can used on the host machine, or
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>in a Dockerfile to build a container.  The container is used in our CI build,
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>and can also be used locally.
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>## Docker Files
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>Our images:
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>- &lt;https://hub.docker.com/u/oilshell&gt;
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>Base image maintained by:
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>- &lt;https://hub.docker.com/_/debian&gt;
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>- &lt;https://github.com/debuerreotype/debuerreotype&gt;
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>Note: we could use names like `buster-20220912-slim` instead of `buster-slim`.
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>- How can we get notified when the image is updated?
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>  - &lt;https://crazymax.dev/diun/&gt; has many notification mechanisms
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>## Container Dir Structure
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>The file system in our images looks like this:
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>    /home/uke/
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>      tmp/             # Dockerfiles copy build scripts here
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>      oil/             # soil/host-shim.sh mounts the repo here
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>        _tmp/          # published as .wwz files to CI
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>      wedge/
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>        oils-for-unix.org  # should be oils.pub
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>          pkg/
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>            bash/
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>              4.4/
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>              5.2/
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>            R-libs/
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>              ...
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>Note that `build/dev-shell.sh` puts some executables in `$PATH`.
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>TODO:
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>- Remove `/wedge` and `~/wedge`
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>Dir structure:
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>    /wedge/   # or you can build your own /home/andy/wedge
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>      oilshell.org/  # built for this distro, e.g. ubuntu-18.04
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>        DEPS/
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>          Python-2.7.13/
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>          Python-3.10.4/
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>          bash-4.4/
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>          bash-5.1/
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>And then we'll need some symlinks like `python3`, etc.
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>## Kinds of Tarballs / "Dir Values"
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>- Source vs. Intermediate - what repo stores it?
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>- Absolute vs. Relative - where is it mounted?
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>- Layer vs. Wedge - how is it mounted?
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>## Soil C++ Tarball Notes
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>cpp-tarball is consumed by these jobs now:
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>- raw-vm
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>- wild
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>- app-tests for ble.sh
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>If we use it in more tasks, we could try to remove MyPy/Python 3 from Docker
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>images.  It should especially speed up the pull on sourcehut -- 30-40 seconds
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>for pea/other-tests, vs. 2:13 for benchmarks2
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>So these can also consume the tarball:
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>- benchmarks
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>- benchmarks2
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>- interactive uses the 'benchmarks' image for some reason
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>- cpp-spec
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>  - build ASAN binary from tarball
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>  - needs both osh and ysh
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>- cpp-coverage -- would need to include C++ unit tests and Ninja in tarball,
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>  which is not a bad idea
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>More:
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>- Alpine testing
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>- Smoosh testing with OCaml, similar to spec tests
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#docker-files">Docker Files</a>
+<a class="ind0" href="#container-dir-structure">Container Dir Structure</a>
+<a class="ind0" href="#kinds-of-tarballs-dir-values">Kinds of Tarballs / &quot;Dir Values&quot;</a>
+<a class="ind0" href="#soil-c-tarball-notes">Soil C++ Tarball Notes</a>
+<div class="file-counts"> 93 lines, 64 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

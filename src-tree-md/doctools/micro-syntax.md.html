@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doctools/micro-syntax.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doctools</a>
+  /
+    micro-syntax.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doctools/micro-syntax.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#related">Related</a>
+<a class="ind0" href="#todo">TODO</a>
+<a class="ind0" href="#algorithm-notes">Algorithm Notes</a>
+<a class="ind1" href="#design-question">Design Question</a>
+<a class="ind1" href="#lexing-model-micro-syntax-vs-oils-data_lang">Lexing Model: micro-syntax vs. Oils <code>data_lang/</code></a>
+<a class="ind0" href="#notes">Notes</a>
+<a class="ind1" href="#languages">Languages</a>
+<a class="ind1" href="#more-languages">More languages</a>
+<div class="file-counts"> 228 lines, 175 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Micro Syntax</h1>
+<p>Lightweight, polyglot syntax analysis.</p>
+<p>Motivations:</p>
+<ul>
+<li>YSH needs syntax highlighters, and this code is a GUIDE to writing one.
+<ul>
+<li>The lexer should run on its own.  Generated parsers like TreeSitter
+require such a lexer.  In contrast to recursive descent, grammars can't
+specify lexer modes.</li>
+</ul>
+</li>
+</ul>
+<p>Our own dev tools:</p>
+<ul>
+<li>
+<p>The Github source viewer is too slow.  We want to publish a fast version of
+our source code to view.</p>
+<ul>
+<li>Our docs need to link to link source code.</li>
+<li>Github source viewing APPROXIMATE anyway, because they don't execute your
+build; they don't have ENV.  They would have to &quot;solve the halting problem&quot;
+<ul>
+<li>So let's be FAST and approximate, not SLOW and approximate.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>Multiple attempts at this polyglot problem</p>
+<ul>
+<li>github/semantic in Haskell</li>
+<li>facebook/pfff -- semgrep heritage</li>
+</ul>
+</li>
+<li>
+<p>Aesthetics</p>
+<ul>
+<li>I don't like noisy keyword highlighting.  Just comments and string
+literals looks surprisingly good.</li>
+<li>Can use this on the blog too.</li>
+</ul>
+</li>
+<li>
+<p>HTML equivalent of showsh, showpy -- quickly jump to definitions</p>
+</li>
+<li>
+<p>I think I can generate better ctags than <code>devtools/ctags.sh</code>!  It's a simple
+format.</p>
+</li>
+<li>
+<p>I realized that &quot;sloccount&quot; is the same problem as syntax highlighting --
+you exclude comments, whitespace, and lines with only string literals.</p>
+<ul>
+<li>sloccount is a huge Perl codebase, and we can stop depending on that.</li>
+</ul>
+</li>
+<li>
+<p>could be used to spell check comments?</p>
+<ul>
+<li>look at the tool sed in the PR from Martin</li>
+</ul>
+</li>
+</ul>
+<p>Other:</p>
+<ul>
+<li>Because re2c is fun, and I wanted to experiment with writing it directly.</li>
+<li>Ideas
+<ul>
+<li>use this on your blog?</li>
+<li>embed in a text editor?  Can it be incremental?</li>
+</ul>
+</li>
+</ul>
+<h2 id="related">Related</h2>
+<p>Positively inspired:</p>
+<ul>
+<li>uchex static analysis paper (2016)</li>
+<li>ctags</li>
+</ul>
+<p>(and re2c itself)</p>
+<p>Also see my comment on: Rust is the future of JavaScript infrastructure -- you
+need Rust/C++ semantics to be fast.  We're using C++ because it's already in
+our codebase, but Rust is probably better for collaboration.  (I trust myself
+to use ASAN and develop with it on, but I don't want to review other people's
+code who haven't used ASAN :-P )</p>
+<p>Negatively inspired:</p>
+<ul>
+<li>Github source viewer</li>
+<li>tree-sitter-bash, and to some degree seeing semgrep using tree-sitter-bash</li>
+<li>huge amount of Perl code in sloccount</li>
+<li>to some extent, also ctags -- low-level C code</li>
+</ul>
+<h2 id="todo">TODO</h2>
+<ul>
+<li><code>--long-flags</code> in C++, probably</li>
+<li>Export to parser combinators
+<ul>
+<li>Export to ctags</li>
+</ul>
+</li>
+</ul>
+<h2 id="algorithm-notes">Algorithm Notes</h2>
+<p>Two pass algorithm with StartLine:</p>
+<p>First pass:</p>
+<ul>
+<li>Lexer modes with no lookahead or lookbehind</li>
+<li>This is &quot;Pre-structuring&quot;, as we do in Oils!</li>
+</ul>
+<p>Second pass:</p>
+<ul>
+<li>Python - StartLine WS -&gt; Indent/Dedent</li>
+<li>C++ - StartLine MaybePreproc LineCont -&gt; preprocessor</li>
+</ul>
+<p>Q: Are here docs first pass or second pass?</p>
+<p>TODO:</p>
+<ul>
+<li>C++
+<ul>
+<li>arbitrary raw strings R&quot;zZXx(</li>
+</ul>
+</li>
+<li>Shell
+<ul>
+<li>YSH multi-line strings</li>
+</ul>
+</li>
+</ul>
+<p>Parsing:</p>
+<ul>
+<li>Name tokens should also have contents?
+<ul>
+<li>at least for Python and C++</li>
+<li>shell: we want these at start of line:
+<ul>
+<li>proc X, func X, f()</li>
+<li>not echo proc X</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Some kind of parser combinator library to match definitions
+<ul>
+<li>like showpy, showsh, but you can export to HTML with line numbers, and
+anchor</li>
+</ul>
+</li>
+</ul>
+<h3 id="design-question">Design Question</h3>
+<ul>
+<li>can they be made incremental?
+<ul>
+<li>run on every keystroke?  Supposedly IntelliJ does that.</li>
+<li><a href="https://www.jetbrains.com/help/resharper/sdk/ImplementingLexers.html#strongly-typed-lexers">https://www.jetbrains.com/help/resharper/sdk/ImplementingLexers.html#strongly-typed-lexers</a></li>
+</ul>
+</li>
+<li>but if you reuse Python's lexer, it's probably not incremental
+<ul>
+<li>see Python's tokenize.py</li>
+</ul>
+</li>
+</ul>
+<h3 id="lexing-model-micro-syntax-vs-oils-data_lang">Lexing Model: micro-syntax vs. Oils <code>data_lang/</code></h3>
+<ul>
+<li>micro-syntax is line-based; Oils is file-based</li>
+<li>micro-syntax is for syntax highlighting and may not capture everything; Oils
+has to capture everything
+<ul>
+<li>micro-syntax may produce multiple tokens for <code>/* */</code>, because it doesn't matter for syntax hihlighting.</li>
+<li>In Oils we want to produce one token for <code>&lt;!-- --&gt;</code> and <code>&lt;? ?&gt;</code> etc.</li>
+</ul>
+</li>
+<li>micro-syntax doesn't have errors except for Id::Unknown
+<ul>
+<li>Oils has hard lex errors (and parse errors)</li>
+</ul>
+</li>
+<li>micro-syntax uses raw re2c; Oils has <code>frontend/match</code></li>
+<li>micro-syntax has the model of a &quot;lexer mode&quot; that runs on its own, plus
+<ul>
+<li><code>hook-&gt;TryPreprocess()</code></li>
+<li>here docs</li>
+<li>delimited strings</li>
+<li>FixShellComments()</li>
+</ul>
+</li>
+</ul>
+<p>Not sure we can unify them, but HTM8 was a useful experiment.</p>
+<h2 id="notes">Notes</h2>
+<p>Why not reuse off-the-shelf tools?</p>
+<ol>
+<li>Because we are a POLYGLOT codebase.</li>
+<li>Because we care about speed.  (e.g. Github's source viewer is super slow
+now!)
+<ul>
+<li>and I think we can do a little bit better that <code>devtools/ctags.sh</code>.</li>
+<li>That is, we can generate a better tags file.</li>
+</ul>
+</li>
+</ol>
+<p>We output 2 things:</p>
+<ol>
+<li>A list of spans
+<ul>
+<li>type. TODO: see Vim and textmate types: comment, string, definition</li>
+<li>location: line, begin:end col</li>
+</ul>
+</li>
+<li>A list of &quot;OTAGS&quot;
+<ul>
+<li>SYMBOL FILENAME LINE</li>
+<li>generate ctags from this</li>
+<li>generate HTML or JSON from this
+<ul>
+<li>recall Woboq code browser was entirely static, in C++</li>
+<li>they used <code>compile_commands.json</code></li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<ul>
+<li>Leaving out VARIABLES, because those are local.
+<ul>
+<li>I think the 'use' lexer is dynamic, sort of like it is in Vim.</li>
+<li>'find uses' can be approximated with <code>grep -n</code>?  I think that simplifies
+things a lot
+<ul>
+<li>it's a good practice for code to be greppable</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="languages">Languages</h3>
+<p>Note: All our source code, and generated Python and C++ code, should be lexable
+like this.  Put it all in <code>src-tree.wwz</code>.</p>
+<ul>
+<li>
+<p>Shell:</p>
+<ul>
+<li>comments</li>
+<li><code>'' &quot;&quot; $''</code> string literals</li>
+<li>here docs</li>
+<li>functions
+<ul>
+<li>understand <code>{ }</code> matching?</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>YSH</p>
+<ul>
+<li>strings <code>j&quot;&quot;</code></li>
+<li>multiline strings <code>''' &quot;&quot;&quot; j&quot;&quot;&quot;</code></li>
+<li>proc def</li>
+<li>func def</li>
+</ul>
+</li>
+<li>
+<p>Python</p>
+<ul>
+<li>
+<h1>comments</h1>
+</li>
+<li><code>&quot;&quot; ''</code> strings</li>
+<li>multi-line strings</li>
+<li>these may require INDENT/DEDENT tokens
+<ul>
+<li>class</li>
+<li>def</li>
+</ul>
+</li>
+<li>does it understand <code>state.Mem</code>?  Probably
+<ul>
+<li>vim only understands <code>Mem</code> though.  We might be able to convince it to.</li>
+</ul>
+</li>
+<li>Reference:
+<ul>
+<li>We may also need a fast whole-file lexer for <code>var_name</code> and <code>package.Var</code>,
+which does dynamic lookup.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>C++</p>
+<ul>
+<li><code>//</code> comments</li>
+<li><code>/* */</code> comments</li>
+<li>preprocessor <code>#if #define</code></li>
+<li>multi-line strings in generated code</li>
+<li>Parsing:
+<ul>
+<li><code>class</code> declarations, with method declarations</li>
+<li>function declarations (prototypes)
+<ul>
+<li>these are a bit hard - do they require parsing?</li>
+</ul>
+</li>
+<li>function and method definition
+<ul>
+<li>including templates?</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>ASDL</p>
+<ul>
+<li>
+<h1>comments</h1>
+</li>
+<li>I guess every single type can have a line number
+<ul>
+<li>it shouldn't jump to Python file</li>
+<li><code>value_e.Str</code> and <code>value.Str</code> and <code>value_t</code> can jump to the right
+definition</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>R   # comments and &quot;\n&quot; strings</p>
+</li>
+</ul>
+<h3 id="more-languages">More languages</h3>
+<ul>
+<li>
+<p>JS  // and <code>/* */</code> and `` for templates</p>
+</li>
+<li>
+<p>CSS <code>/* */</code></p>
+<ul>
+<li>there's no real symbols to extract here</li>
+</ul>
+</li>
+<li>
+<p>YAML - <code>#</code> and strings</p>
+<ul>
+<li>there's no parsing, just highlighting</li>
+</ul>
+</li>
+<li>
+<p>Markdown</p>
+<ul>
+<li>the headings would be nice -- other stuff is more complex</li>
+<li>the <code>==</code> and <code>--</code> styles require lookahead; they're not line-based</li>
+<li>so it needs a different model than <code>ScanOne()</code></li>
+</ul>
+</li>
+<li>
+<p>spec tests</p>
+</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Micro Syntax
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>============
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>Lightweight, polyglot syntax analysis.
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>Motivations:
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>- YSH needs syntax highlighters, and this code is a GUIDE to writing one.
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>  - The lexer should run on its own.  Generated parsers like TreeSitter
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>    require such a lexer.  In contrast to recursive descent, grammars can't
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>    specify lexer modes.
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>Our own dev tools:
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>- The Github source viewer is too slow.  We want to publish a fast version of
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>  our source code to view.
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>  - Our docs need to link to link source code.
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>  - Github source viewing APPROXIMATE anyway, because they don't execute your
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>    build; they don't have ENV.  They would have to "solve the halting problem"
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>    - So let's be FAST and approximate, not SLOW and approximate.
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>- Multiple attempts at this polyglot problem
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>  - github/semantic in Haskell
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  - facebook/pfff -- semgrep heritage
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- Aesthetics
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>  - I don't like noisy keyword highlighting.  Just comments and string
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>    literals looks surprisingly good.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>  - Can use this on the blog too.
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>- HTML equivalent of showsh, showpy -- quickly jump to definitions
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>- I think I can generate better ctags than `devtools/ctags.sh`!  It's a simple
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>  format.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>- I realized that "sloccount" is the same problem as syntax highlighting --
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>  you exclude comments, whitespace, and lines with only string literals.
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>  - sloccount is a huge Perl codebase, and we can stop depending on that.
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>- could be used to spell check comments?
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>  - look at the tool sed in the PR from Martin
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>Other:
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>- Because re2c is fun, and I wanted to experiment with writing it directly.
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>- Ideas
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>  - use this on your blog?
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>  - embed in a text editor?  Can it be incremental?
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>## Related
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>Positively inspired:
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>- uchex static analysis paper (2016)
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>- ctags
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>(and re2c itself)
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>Also see my comment on: Rust is the future of JavaScript infrastructure -- you
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>need Rust/C++ semantics to be fast.  We're using C++ because it's already in
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>our codebase, but Rust is probably better for collaboration.  (I trust myself
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>to use ASAN and develop with it on, but I don't want to review other people's
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>code who haven't used ASAN :-P )
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>Negatively inspired:
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- Github source viewer
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>- tree-sitter-bash, and to some degree seeing semgrep using tree-sitter-bash
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>- huge amount of Perl code in sloccount
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>- to some extent, also ctags -- low-level C code
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>## TODO
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>- `--long-flags` in C++, probably
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>- Export to parser combinators
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>  - Export to ctags
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>## Algorithm Notes
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>Two pass algorithm with StartLine:
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>First pass:
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>- Lexer modes with no lookahead or lookbehind
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>- This is "Pre-structuring", as we do in Oils!
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>Second pass:
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>- Python - StartLine WS -&gt; Indent/Dedent
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>- C++ - StartLine MaybePreproc LineCont -&gt; preprocessor
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>Q: Are here docs first pass or second pass?
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>TODO:
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>- C++
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>  - arbitrary raw strings R"zZXx(
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>- Shell
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>  - YSH multi-line strings
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>Parsing:
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>- Name tokens should also have contents?
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>  - at least for Python and C++
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>  - shell: we want these at start of line:
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>    - proc X, func X, f()
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>    - not echo proc X
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>- Some kind of parser combinator library to match definitions
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>  - like showpy, showsh, but you can export to HTML with line numbers, and
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    anchor
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>### Design Question
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>- can they be made incremental?
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>  - run on every keystroke?  Supposedly IntelliJ does that.
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>  - &lt;https://www.jetbrains.com/help/resharper/sdk/ImplementingLexers.html#strongly-typed-lexers&gt;
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>- but if you reuse Python's lexer, it's probably not incremental
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>  - see Python's tokenize.py
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>### Lexing Model: micro-syntax vs. Oils `data_lang/`
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>- micro-syntax is line-based; Oils is file-based
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>- micro-syntax is for syntax highlighting and may not capture everything; Oils
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>  has to capture everything
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>  - micro-syntax may produce multiple tokens for `/* */`, because it doesn't matter for syntax hihlighting.
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>  - In Oils we want to produce one token for `&lt;!-- --&gt;` and `&lt;? ?&gt;` etc.
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>- micro-syntax doesn't have errors except for Id::Unknown
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>  - Oils has hard lex errors (and parse errors)
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>- micro-syntax uses raw re2c; Oils has `frontend/match`
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>- micro-syntax has the model of a "lexer mode" that runs on its own, plus
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>  - `hook-&gt;TryPreprocess()`
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>  - here docs
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>  - delimited strings
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>  - FixShellComments()
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>Not sure we can unify them, but HTM8 was a useful experiment.
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>## Notes
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>Why not reuse off-the-shelf tools?
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>1. Because we are a POLYGLOT codebase.
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>1. Because we care about speed.  (e.g. Github's source viewer is super slow
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>   now!)
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>   - and I think we can do a little bit better that `devtools/ctags.sh`.
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>   - That is, we can generate a better tags file.
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>We output 2 things:
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>1. A list of spans
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>   - type. TODO: see Vim and textmate types: comment, string, definition
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>   - location: line, begin:end col
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>2. A list of "OTAGS"
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>   - SYMBOL FILENAME LINE
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>   - generate ctags from this
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>   - generate HTML or JSON from this
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>     - recall Woboq code browser was entirely static, in C++
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>     - they used `compile_commands.json`
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>- Leaving out VARIABLES, because those are local.
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>  - I think the 'use' lexer is dynamic, sort of like it is in Vim.
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>  - 'find uses' can be approximated with `grep -n`?  I think that simplifies
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>    things a lot
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>    - it's a good practice for code to be greppable
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>### Languages
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>Note: All our source code, and generated Python and C++ code, should be lexable
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>like this.  Put it all in `src-tree.wwz`.
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>- Shell:
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>  - comments
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>  - `'' "" $''` string literals
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>  - here docs
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>  - functions
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>    - understand `{ }` matching?
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>- YSH
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>  - strings `j""`
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>  - multiline strings `''' """ j"""`
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>  - proc def
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>  - func def
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>- Python
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>  - # comments
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>  - `"" ''` strings
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>  - multi-line strings
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>  - these may require INDENT/DEDENT tokens
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>    - class
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>    - def
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>  - does it understand `state.Mem`?  Probably
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>    - vim only understands `Mem` though.  We might be able to convince it to.
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>  - Reference:
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>    - We may also need a fast whole-file lexer for `var_name` and `package.Var`,
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>      which does dynamic lookup.
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>   
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>- C++
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>  - `//` comments
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>  - `/* */` comments
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>  - preprocessor `#if #define`
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>  - multi-line strings in generated code
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>  - Parsing:
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>    - `class` declarations, with method declarations
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>    - function declarations (prototypes)
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>      - these are a bit hard - do they require parsing?
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>    - function and method definition
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>      - including templates?
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>- ASDL
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>  - # comments
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>  - I guess every single type can have a line number
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>    - it shouldn't jump to Python file
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>    - `value_e.Str` and `value.Str` and `value_t` can jump to the right
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>      definition
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>- R   # comments and "\n" strings
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>### More languages
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>- JS  // and `/* */` and `` for templates
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>- CSS `/* */`
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>  - there's no real symbols to extract here
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>- YAML - `#` and strings
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>  - there's no parsing, just highlighting
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>- Markdown 
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>  - the headings would be nice -- other stuff is more complex
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>  - the `==` and `--` styles require lookahead; they're not line-based
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>  - so it needs a different model than `ScanOne()`
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>- spec tests
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#related">Related</a>
+<a class="ind0" href="#todo">TODO</a>
+<a class="ind0" href="#algorithm-notes">Algorithm Notes</a>
+<a class="ind1" href="#design-question">Design Question</a>
+<a class="ind1" href="#lexing-model-micro-syntax-vs-oils-data_lang">Lexing Model: micro-syntax vs. Oils <code>data_lang/</code></a>
+<a class="ind0" href="#notes">Notes</a>
+<a class="ind1" href="#languages">Languages</a>
+<a class="ind1" href="#more-languages">More languages</a>
+<div class="file-counts"> 228 lines, 175 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

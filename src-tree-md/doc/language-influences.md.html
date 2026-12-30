@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/language-influences.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    language-influences.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/language-influences.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#general-philosophy">General Philosophy</a>
+<a class="ind0" href="#major-influences">Major Influences</a>
+<a class="ind1" href="#posix-shell">POSIX Shell</a>
+<a class="ind1" href="#bash-and-ksh">bash and ksh</a>
+<a class="ind1" href="#python">Python</a>
+<a class="ind1" href="#javascript">JavaScript</a>
+<a class="ind1" href="#ruby">Ruby</a>
+<a class="ind1" href="#perl">Perl</a>
+<a class="ind1" href="#julia">Julia</a>
+<a class="ind1" href="#go">Go</a>
+<a class="ind1" href="#awk">Awk</a>
+<a class="ind1" href="#lisp">Lisp</a>
+<a class="ind1" href="#haskell">Haskell</a>
+<a class="ind0" href="#minor-influences">Minor Influences</a>
+<a class="ind1" href="#make-find-and-xargs">make, find and xargs</a>
+<a class="ind1" href="#tcl">Tcl</a>
+<a class="ind1" href="#php">PHP</a>
+<a class="ind1" href="#lua">Lua</a>
+<a class="ind1" href="#c">C</a>
+<a class="ind1" href="#c-2">C++</a>
+<a class="ind1" href="#swiftrust">Swift/Rust</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 406 lines, 268 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>YSH Language Influences</h1>
+<p>Almost all syntax in YSH comes from another language.  This doc lists some of
+these influences.</p>
+<p>Reading this page isn't essential for all users, but it may help some users
+remember the syntax.</p>
+<div id="toc">
+</div> 
+<h2 id="general-philosophy">General Philosophy</h2>
+<p>At a high level, YSH is a bash-compatible shell language that adds features
+from popular dynamic languages.</p>
+<p>Its design is more conservative than that of other alternative shells.  Our
+goals are to:</p>
+<ul>
+<li><strong>Preserve</strong> what works best about shell: processes, pipelines, and files.</li>
+<li><strong>Clean up</strong> the sharp edges like quoting, ad hoc parsing and splitting</li>
+<li><strong>Integrate</strong> features from Python, JavaScript, Ruby, and other languages
+listed below.</li>
+</ul>
+<h2 id="major-influences">Major Influences</h2>
+<h3 id="posix-shell">POSIX Shell</h3>
+<p>The command and word syntax comes from shell:</p>
+<pre><code>ls | wc -l                        # pipeline
+echo $var &quot;${var} $(hostname)&quot;    # variable and command sub
+echo one; echo two                # sequence of commands
+test -d /tmp &amp;&amp; test -d /tmp/foo  # builtins and operators
+</code></pre>
+<p>Shell-like extensions in YSH:</p>
+<pre><code>echo $[42 + a[i]]                 # Expression substitution
+cd /tmp { echo hi }               # Block arguments
+</code></pre>
+<h3 id="bash-and-ksh">bash and ksh</h3>
+<p>We implement many bash semantics, like &quot;named references&quot; for out variables:</p>
+<pre><code>f() {
+  local -n out=$1    # -n for named reference
+  out=bar
+}
+
+x=foo
+f x
+echo x=$x            # =&gt; x=bar
+</code></pre>
+<p>Though we discourage dynamic scope.  YSH provides a better mechanism called
+<code>value.Place</code>.</p>
+<pre><code>proc f(; out) {
+  call out-&gt;setValue('bar')
+}
+
+var x = 'foo'
+f (&amp;x)               # pass a place
+echo x=$x            # =&gt; x=bar
+</code></pre>
+
+<h3 id="python">Python</h3>
+<p>The YSH expression language is mostly Python compatible.  Expressions occur on
+the right-hand side of <code>=</code>:</p>
+<pre><code>var a = 42 + a[i]
+var b = fib(10)
+var c = 'yes' if mybool else 'no'
+</code></pre>
+<p>Proc signatures take influence from Python:</p>
+<pre><code>proc mycopy(src, dest='/tmp') {  # Python-like default value
+  cp --verbose $src $dest
+}
+</code></pre>
+<p>Related: differences documented in <a href="ysh-vs-python.html">YSH Expressions vs.
+Python</a>.</p>
+<hr />
+<p>J8 strings often have a leading letter, similar to Python's syntax:</p>
+<pre><code>var raw_str = r'C:\Program Files\'    
+var unicode = u'mu = \u{03bc}'
+var bytes   = b'\yfe \yff'
+</code></pre>
+<hr />
+<p>The syntax of type objects is similar to Python's syntax:</p>
+<pre><code>parser (&amp;spec) {
+  flag --source (List[Str])  # List[Str] is a type object
+}
+</code></pre>
+<p>(Though YSH always capitalizes type names.)</p>
+<h3 id="javascript">JavaScript</h3>
+<p>YSH uses JavaScript's dict literals:</p>
+<pre><code>var d1 = {name: 'Alice', age: 10}  # Keys aren't quoted
+
+var d2 = {[mystr]: 'value'}        # Key expressions in []
+
+var name = 'Bob'
+var age = 15
+var d3 = {name, age}  # Omitted values taken from surrounding scope
+</code></pre>
+<p>Blocks use curly braces, so most code resembles C / Java / JavaScript:</p>
+<pre><code>if (x &gt; 0) {
+  echo 'positive'
+} else {
+  echo 'zero or negative'
+}
+
+var i = 5
+while (i &gt; 0) {
+  echo $i
+  setvar i -= 1
+}
+</code></pre>
+<h3 id="ruby">Ruby</h3>
+<p>YSH has Ruby-like blocks:</p>
+<pre><code>cd /tmp {
+  echo $PWD  # prints /tmp
+}
+echo $PWD
+</code></pre>
+<h3 id="perl">Perl</h3>
+<p>The <code>@</code> character comes from Perl (and PowerShell):</p>
+<pre><code>var myarray = :| one two three |
+echo @myarray          # @ is the &quot;splice&quot; operator
+
+echo @[arrayfunc(x, y)]
+
+for i in @(seq 3) {    # split command sub
+  echo $i
+}
+</code></pre>
+
+<p>Perl can be viewed as a mixture of shell, awk, and sed.  YSH is a similar
+agglomeration of languages, but it's statically parsed.</p>
+<h3 id="julia">Julia</h3>
+<p>The semicolon in <code>proc</code> and <code>func</code> definitions comes from Julia:</p>
+<pre><code>func f(x, y; invert=false) {
+  if (invert) {
+    return (-x - y)
+  } else {
+    return (x + y)
+  }
+}
+</code></pre>
+<p>Multiline strings in YSH strip leading whitespace, similar to Julia:</p>
+<pre><code>proc p {
+  # Because leading and trailing space are stripped, this is 2 lines long
+  var foods = '''
+  peanut
+  coconut
+  '''
+}
+</code></pre>
+<p>(Julia has something like blocks too.)</p>
+<h3 id="go">Go</h3>
+<p>Like Go, Oils is UTF-8-centric.  (Go blog: <a href="https://go.dev/blog/strings">Strings, bytes, runes and
+characters in Go</a>.)</p>
+<p>The design of for loops is roughly influenced by Go:</p>
+<pre><code>for i, item in (mylist) {  # ask for index and value
+  echo &quot;$i $item&quot;
+}
+
+for i, k, v in (mydict) {  # ask for index, key, and value
+  echo &quot;$i $k $v&quot;
+}
+</code></pre>
+<h3 id="awk">Awk</h3>
+<p>YSH gets its regex match operator from Awk:</p>
+<pre><code>if (mystr ~ /digit+/) {
+  echo 'Number'
+}
+</code></pre>
+<p>(We don't use Perl's <code>=~</code> operator.)</p>
+<h3 id="lisp">Lisp</h3>
+<p>YSH has &quot;quotation types&quot; that represent unevaluated code.  Like Lisp, they
+give you control over evaluation:</p>
+<pre><code>var my_cmd = ^(ls /tmp | wc -l)
+eval (my_cmd)
+
+var my_expr = ^[42 + a[i]]
+var v = evalExpr(my_expr)
+
+var my_template = ^&quot;hi $name&quot;  # unimplemented
+</code></pre>
+<h3 id="haskell">Haskell</h3>
+<p>YSH also uses <code>++</code> to concatenate strings and lists:</p>
+<pre><code>var mystr = a ++ b    
+var mystr = &quot;$a$b&quot;       # very similar
+
+var mylist = c ++ d
+var mylist = :| @c @d |  # also converts every element to a string
+</code></pre>
+<p>YSH has a <code>value.IO</code> type that makes functions pure:</p>
+<pre><code>func renderPrompt(io) {
+  return (io-&gt;promptVal('$') ++ &quot; &quot;)
+}
+</code></pre>
+<h2 id="minor-influences">Minor Influences</h2>
+<h3 id="make-find-and-xargs">make, find and xargs</h3>
+<p>Our design for Ruby-like blocks was influenced by these mini-languages.</p>
+<h3 id="tcl">Tcl</h3>
+<p>YSH uses <code>proc</code> and <code>setvar</code>, which makes it look something like Tcl:</p>
+<pre><code> proc p(x) {
+   setvar y = x * 2
+   echo $y
+ }
+
+ p 3  # prints 6
+</code></pre>
+<p>But this is mostly superficial: YSH isn't homoiconic like Tcl is, and has a
+detailed syntax.  It intentionally avoids dynamic parsing.</p>
+<p>However, <a href="https://trs.jpl.nasa.gov/bitstream/handle/2014/7660/03-1728.pdf">Data Definition and Code Generation in Tcl (PDF)</a> shows
+how Tcl can be used a configuration language:</p>
+<pre><code>change 6/11/2003 {
+  author &quot;Will Duquette&quot;
+  description {
+    Added the SATl component to UCLO.
+  }
+}
+</code></pre>
+<p>Hay blocks in YSH allow this to be expressed very similarly:</p>
+<pre><code>hay define Change
+
+Change 6/11/2003 {
+  author = &quot;Will Duquette&quot;
+  description = '''
+    Added the SATl component to UCLO.
+  '''
+}
+</code></pre>
+<h3 id="php">PHP</h3>
+<p>PHP has global variables like <code>_REQUEST</code> and <code>_POST</code>.</p>
+<p>YSH has <code>_error</code>, <code>_group()</code>, <code>_start()</code>, etc.  These are global variables that
+are &quot;silently&quot; mutated by the interpreter (and functions to access such global
+data).</p>
+<h3 id="lua">Lua</h3>
+<p>YSH also uses a leading <code>=</code> to print expressions in the REPL.</p>
+<pre><code>= 1 + 2
+</code></pre>
+<p>Lua's implementation as a pure ANSI C core without I/O was also influential.</p>
+<h3 id="c">C</h3>
+<p>Most of our C-like syntax can be attributed to JavaScript or Python.  But the
+<code>value.Place</code> type is created with the <code>&amp;</code> operator, and should be familiar to
+C users:</p>
+<pre><code>$ echo hi | read --all (&amp;myvar)
+$ echo &quot;myvar=$myvar&quot;
+=&gt; myvar=hi
+</code></pre>
+<p>So a <code>value.Place</code> behaves like a pointer in some ways.</p>
+<p>The <code>&amp;</code> syntax may also feel familiar to Rust users.</p>
+<h3 id="c-2">C++</h3>
+<p>Using <code>-&gt;</code> to indicate mutating methods may feel familiar to C++ users:</p>
+<pre><code>call mylist-&gt;append(42)
+</code></pre>
+<p>Compared with:</p>
+<pre><code>var x = mystr.trim()
+</code></pre>
+<h3 id="swiftrust">Swift/Rust</h3>
+<p>YSH has an explicit range syntax that is inspired by Swift and Rust:</p>
+<pre><code>$ = 3 ..&lt; 5  # =&gt; 3, 4
+$ = 3 ..= 5  # =&gt; 3, 4, 5
+</code></pre>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="novelties.html">Novelties in OSH and YSH</a></li>
+</ul>
+ 
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>YSH Language Influences
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>=======================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>Almost all syntax in YSH comes from another language.  This doc lists some of
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>these influences.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>Reading this page isn't essential for all users, but it may help some users
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>remember the syntax.
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>&lt;/div&gt; 
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>## General Philosophy
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>At a high level, YSH is a bash-compatible shell language that adds features
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>from popular dynamic languages.
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>Its design is more conservative than that of other alternative shells.  Our
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>goals are to:
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>- **Preserve** what works best about shell: processes, pipelines, and files.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- **Clean up** the sharp edges like quoting, ad hoc parsing and splitting
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>- **Integrate** features from Python, JavaScript, Ruby, and other languages
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>  listed below.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>## Major Influences
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>### POSIX Shell
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>The command and word syntax comes from shell:
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>    ls | wc -l                        # pipeline
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>    echo $var "${var} $(hostname)"    # variable and command sub
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>    echo one; echo two                # sequence of commands
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>    test -d /tmp &amp;&amp; test -d /tmp/foo  # builtins and operators
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>Shell-like extensions in YSH:
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>    echo $[42 + a[i]]                 # Expression substitution
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>    cd /tmp { echo hi }               # Block arguments
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>### bash and ksh
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>We implement many bash semantics, like "named references" for out variables:
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>    f() {
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>      local -n out=$1    # -n for named reference
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>      out=bar
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    }
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>    x=foo
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>    f x
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>    echo x=$x            # =&gt; x=bar
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>Though we discourage dynamic scope.  YSH provides a better mechanism called
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>`value.Place`.
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    proc f(; out) {
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>      call out-&gt;setValue('bar')
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    }
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>    var x = 'foo'
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>    f (&amp;x)               # pass a place
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>    echo x=$x            # =&gt; x=bar
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>&lt;!--
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>Historical note: Usenix 93.  korn shell was used for GUIs and such!
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>--&gt;
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>### Python
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>The YSH expression language is mostly Python compatible.  Expressions occur on
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>the right-hand side of `=`:
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>    var a = 42 + a[i]
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    var b = fib(10)
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    var c = 'yes' if mybool else 'no'
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>Proc signatures take influence from Python:
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>    proc mycopy(src, dest='/tmp') {  # Python-like default value
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>      cp --verbose $src $dest
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>    }
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>Related: differences documented in [YSH Expressions vs.
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>Python](ysh-vs-python.html).
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>---
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>J8 strings often have a leading letter, similar to Python's syntax:
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>    var raw_str = r'C:\Program Files\'    
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>    var unicode = u'mu = \u{03bc}'
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>    var bytes   = b'\yfe \yff'
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>---
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>The syntax of type objects is similar to Python's syntax:
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>    parser (&amp;spec) {
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>      flag --source (List[Str])  # List[Str] is a type object
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>    }
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>(Though YSH always capitalizes type names.)
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>### JavaScript
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>YSH uses JavaScript's dict literals:
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>    var d1 = {name: 'Alice', age: 10}  # Keys aren't quoted
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>    var d2 = {[mystr]: 'value'}        # Key expressions in []
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>    var name = 'Bob'
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>    var age = 15
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>    var d3 = {name, age}  # Omitted values taken from surrounding scope
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>Blocks use curly braces, so most code resembles C / Java / JavaScript:
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>    if (x &gt; 0) {
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>      echo 'positive'
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>    } else {
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>      echo 'zero or negative'
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>    }
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>    var i = 5
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>    while (i &gt; 0) {
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>      echo $i
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>      setvar i -= 1
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>    }
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>### Ruby
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>YSH has Ruby-like blocks:
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>    cd /tmp {
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>      echo $PWD  # prints /tmp
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>    }
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>    echo $PWD
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>### Perl
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>The `@` character comes from Perl (and PowerShell):
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>    var myarray = :| one two three |
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>    echo @myarray          # @ is the "splice" operator
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>    echo @[arrayfunc(x, y)]
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>    for i in @(seq 3) {    # split command sub
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>      echo $i
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>    }
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>&lt;!--
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>The unbuffered `for` loop is similar to Perl's `while (&lt;&gt;) { ...`:
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>    for line in &lt;&gt; {
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>      echo $line
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>    }
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>--&gt;
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>Perl can be viewed as a mixture of shell, awk, and sed.  YSH is a similar
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>agglomeration of languages, but it's statically parsed.
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>### Julia
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>The semicolon in `proc` and `func` definitions comes from Julia:
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>    func f(x, y; invert=false) {
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>      if (invert) {
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>        return (-x - y)
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>      } else {
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>        return (x + y)
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>      }
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>    }
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>Multiline strings in YSH strip leading whitespace, similar to Julia:
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>    proc p {
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>      # Because leading and trailing space are stripped, this is 2 lines long
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>      var foods = '''
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>      peanut
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>      coconut
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>      '''
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>    }
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>(Julia has something like blocks too.)
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>### Go
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>Like Go, Oils is UTF-8-centric.  (Go blog: [Strings, bytes, runes and
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>characters in Go](https://go.dev/blog/strings).)
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>The design of for loops is roughly influenced by Go:
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>    for i, item in (mylist) {  # ask for index and value
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>      echo "$i $item"
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>    }
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>    for i, k, v in (mydict) {  # ask for index, key, and value
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>      echo "$i $k $v"
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>    }
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>### Awk
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>YSH gets its regex match operator from Awk:
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>    if (mystr ~ /digit+/) {
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>      echo 'Number'
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>    }
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>(We don't use Perl's `=~` operator.)
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>### Lisp
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>YSH has "quotation types" that represent unevaluated code.  Like Lisp, they
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>give you control over evaluation:
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>    var my_cmd = ^(ls /tmp | wc -l)
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>    eval (my_cmd)
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>    var my_expr = ^[42 + a[i]]
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>    var v = evalExpr(my_expr)
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>    var my_template = ^"hi $name"  # unimplemented
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>### Haskell
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>YSH also uses `++` to concatenate strings and lists:
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>    var mystr = a ++ b    
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>    var mystr = "$a$b"       # very similar
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>    var mylist = c ++ d
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>    var mylist = :| @c @d |  # also converts every element to a string
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>YSH has a `value.IO` type that makes functions pure:
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>    func renderPrompt(io) {
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>      return (io-&gt;promptVal('$') ++ " ")
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>    }
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>## Minor Influences
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>### make, find and xargs
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>Our design for Ruby-like blocks was influenced by these mini-languages.
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>### Tcl
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>YSH uses `proc` and `setvar`, which makes it look something like Tcl:
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>     proc p(x) {
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>       setvar y = x * 2
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>       echo $y
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>     }
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>     p 3  # prints 6
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>But this is mostly superficial: YSH isn't homoiconic like Tcl is, and has a
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>detailed syntax.  It intentionally avoids dynamic parsing.
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>However, [Data Definition and Code Generation in Tcl (PDF)][config-tcl] shows
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>how Tcl can be used a configuration language:
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>    change 6/11/2003 {
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>      author "Will Duquette"
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>      description {
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>        Added the SATl component to UCLO.
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>      }
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>    }
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>Hay blocks in YSH allow this to be expressed very similarly:
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>    hay define Change
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>    Change 6/11/2003 {
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>      author = "Will Duquette"
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>      description = '''
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>        Added the SATl component to UCLO.
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>      '''
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>    }
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>[config-tcl]: https://trs.jpl.nasa.gov/bitstream/handle/2014/7660/03-1728.pdf
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>### PHP
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>PHP has global variables like `_REQUEST` and `_POST`.
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>YSH has `_error`, `_group()`, `_start()`, etc.  These are global variables that
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>are "silently" mutated by the interpreter (and functions to access such global
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>data).
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>### Lua
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>YSH also uses a leading `=` to print expressions in the REPL.
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>    = 1 + 2
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>Lua's implementation as a pure ANSI C core without I/O was also influential.
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>### C
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>Most of our C-like syntax can be attributed to JavaScript or Python.  But the
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>`value.Place` type is created with the `&amp;` operator, and should be familiar to
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>C users:
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>    $ echo hi | read --all (&amp;myvar)
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>    $ echo "myvar=$myvar"
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>    =&gt; myvar=hi
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>So a `value.Place` behaves like a pointer in some ways.
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>The `&amp;` syntax may also feel familiar to Rust users.
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>### C++
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>Using `-&gt;` to indicate mutating methods may feel familiar to C++ users:
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>    call mylist-&gt;append(42)
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>Compared with:
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>    var x = mystr.trim()
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>### Swift/Rust
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>YSH has an explicit range syntax that is inspired by Swift and Rust:
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>    $ = 3 ..&lt; 5  # =&gt; 3, 4
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>    $ = 3 ..= 5  # =&gt; 3, 4, 5
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>## Related
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>- [Novelties in OSH and YSH](novelties.html)
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>&lt;!--
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>Config Dialect:
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>- nginx configs?
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>- HCL? 
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>What about JS safe string interpolation?
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>- r"foo"
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>LATER:
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>- R language (probably later, need help): data frames
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>	- lazy evaluation like  mutate (ms = secs * 100)
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>Go for type signatures:
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>    func add(x Int, y Int) Int {
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>      return x + y
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>    }
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>    # what about named return values?
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>Python/MyPy for types like List[Int], Dict[Str, Str]
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>(Swift and Perl 6 also capitalize all types)
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>Rust:
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>    enum
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>    |x| x+1 
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>Clojure:
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>\n and \newline for character literals, but YSH uses #'n' and \n
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>maybe set literals with #{a b c} vs. #{a, b, c}
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>## Paradigms and Style
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>Shell is already mix of: 
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>- dataflow: concurrent processes and files, pipelines
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>  - instead of Clojure's "functions and data", we have "processes and files".
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>    Simple.  Functional.  Transforming file system trees is a big part of
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>    containers.
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>- imperative: the original Bourne shell added this.  
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>  - "functions" are really procedures; return
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>  - iteration constructs: while / for / break / continue
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>  - conditional constructs: if / case
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>YSH is:
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>- getting rid of: ksh.  Bourne shell is good; ksh is bad because it adds bad
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>  string operators.
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>  - `${x%%a}`  `${x//}`  getting rid of all this crap.  Just use functions.
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>  - korn shell arrays suck.  Replaced with python-like arrays
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>- Add Python STRUCTURED DATA.
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>  - the problem with PROCESSES AND FILES is that it forces serialization everywhere.
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>  - Structured Data in YSH
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>- Add **declarative** paradigm to shell.
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>  - Package managers like Alpine Linux, Gentoo need declarative formats.  So do
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>    tools like Docker and Chef.
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>- Language-Oriented -- internal DSLs.
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>--&gt; 
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#general-philosophy">General Philosophy</a>
+<a class="ind0" href="#major-influences">Major Influences</a>
+<a class="ind1" href="#posix-shell">POSIX Shell</a>
+<a class="ind1" href="#bash-and-ksh">bash and ksh</a>
+<a class="ind1" href="#python">Python</a>
+<a class="ind1" href="#javascript">JavaScript</a>
+<a class="ind1" href="#ruby">Ruby</a>
+<a class="ind1" href="#perl">Perl</a>
+<a class="ind1" href="#julia">Julia</a>
+<a class="ind1" href="#go">Go</a>
+<a class="ind1" href="#awk">Awk</a>
+<a class="ind1" href="#lisp">Lisp</a>
+<a class="ind1" href="#haskell">Haskell</a>
+<a class="ind0" href="#minor-influences">Minor Influences</a>
+<a class="ind1" href="#make-find-and-xargs">make, find and xargs</a>
+<a class="ind1" href="#tcl">Tcl</a>
+<a class="ind1" href="#php">PHP</a>
+<a class="ind1" href="#lua">Lua</a>
+<a class="ind1" href="#c">C</a>
+<a class="ind1" href="#c-2">C++</a>
+<a class="ind1" href="#swiftrust">Swift/Rust</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 406 lines, 268 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

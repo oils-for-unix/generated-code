@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ref/toc-data.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">ref</a>
+  /
+    toc-data.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ref/toc-data.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#front-end">
+  
+  Front End front-end
+</a>
+<a class="ind0" href="#j8-notation">
+  J8 Notation
+  j8
+</a>
+<a class="ind0" href="#errors">
+  Errors
+  errors
+</a>
+<div class="file-counts"> 88 lines, 69 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>title</th>
+      <th>all_docs_url</th>
+      <th>css_files</th>
+      <th>preserve_anchor_case</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>Data Notation Table of Contents</td>
+    <td>..</td>
+    <td>../../web/base.css ../../web/manual.css ../../web/ref-index.css</td>
+    <td>yes</td>
+  </tr>
+</table>
+<div class="doc-ref-header">
+<p><a href="index.html">Oils Reference</a> —
+<a href="toc-osh.html">OSH</a> | <a href="toc-ysh.html">YSH</a> | <strong>Data Notation Table of Contents</strong></p>
+</div>
+<p>Shell programs can be built on well-defined data notation / data languages /
+text interchange formats.</p>
+
+<h2 id="front-end">
+  
+  Front End <a class="group-link" href="chap-front-end.html">front-end</a>
+</h2>
+<pre><code class="language-chapter-links-front-end">  [<a href="chap-front-end.html#Lexing" class="level2">Lexing</a>]        <a href="chap-front-end.html#ascii-whitespace">ascii-whitespace</a> [ \t\r\n]
+                  <a href="chap-front-end.html#ascii-control-chars">ascii-control-chars</a>
+</code></pre>
+<h2 id="j8-notation">
+  J8 Notation
+  <a class="group-link" href="chap-j8.html">j8</a>
+</h2>
+<pre><code class="language-chapter-links-j8">  [<a href="chap-j8.html#J8-Strings" class="level2">J8 Strings</a>]   <a href="chap-j8.html#json-string">json-string</a>        &quot;hi&quot;
+                 <a href="chap-j8.html#json-escape">json-escape</a>        \&quot;  \\  \u1234
+                 <a href="chap-j8.html#surrogate-pair">surrogate-pair</a>     \ud83e\udd26
+                 <a href="chap-j8.html#j8-escape">j8-escape</a>          \'  \u{1f926}  \yff
+                 <a href="chap-j8.html#u-prefix">u-prefix</a>           u'hi'
+                 <a href="chap-j8.html#b-prefix">b-prefix</a>           b'hi'
+                 <a href="chap-j8.html#no-prefix">no-prefix</a>          'hi'
+  [<a href="chap-j8.html#J8-Lines" class="level2">J8 Lines</a>]     <a href="chap-j8.html#unquoted-line">unquoted-line</a>
+  [<a href="chap-j8.html#JSON8" class="level2">JSON8</a>]        <a href="chap-j8.html#json8-num">json8-num</a>          <a href="chap-j8.html#json8-str">json8-str</a>
+               <span style="color: darkred">X </span><a href="chap-j8.html#json8-list">json8-list</a>       <span style="color: darkred">X </span><a href="chap-j8.html#json8-dict">json8-dict</a>
+                 <a href="chap-j8.html#json8-comment">json8-comment</a>
+  [<a href="chap-j8.html#TSV8" class="level2">TSV8</a>]         <a href="chap-j8.html#column-attrs">column-attrs</a>       <a href="chap-j8.html#column-types">column-types</a>
+</code></pre>
+<p>All J8 notation is UTF-8.</p>
+
+<h2 id="errors">
+  Errors
+  <a class="group-link" href="chap-errors.html">errors</a>
+</h2>
+<pre><code class="language-chapter-links-errors">  [<a href="chap-errors.html#UTF8" class="level2">UTF8</a>]      <a href="chap-errors.html#err-utf8-encode">err-utf8-encode</a>       <a href="chap-errors.html#err-utf8-decode">err-utf8-decode</a>
+  [<a href="chap-errors.html#J8-String" class="level2">J8 String</a>] <a href="chap-errors.html#err-j8-str-encode">err-j8-str-encode</a>     <a href="chap-errors.html#err-j8-str-decode">err-j8-str-decode</a>
+  [<a href="chap-errors.html#J8-Lines" class="level2">J8 Lines</a>]  <a href="chap-errors.html#err-j8-lines-encode">err-j8-lines-encode</a>   <a href="chap-errors.html#err-j8-lines-decode">err-j8-lines-decode</a>
+  [<a href="chap-errors.html#JSON" class="level2">JSON</a>]      <a href="chap-errors.html#err-json-encode">err-json-encode</a>       <a href="chap-errors.html#err-json-decode">err-json-decode</a>
+  [<a href="chap-errors.html#JSON8" class="level2">JSON8</a>]     <a href="chap-errors.html#err-json8-encode">err-json8-encode</a>      <a href="chap-errors.html#err-json8-decode">err-json8-decode</a>
+</code></pre>
+
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>title: Data Notation Table of Contents
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: ..
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>css_files: ../../web/base.css ../../web/manual.css ../../web/ref-index.css
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>preserve_anchor_case: yes
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>---
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>&lt;div class="doc-ref-header"&gt;
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>[Oils Reference](index.html) &amp;mdash;
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>[OSH](toc-osh.html) | [YSH](toc-ysh.html) | **Data Notation Table of Contents**
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>Shell programs can be built on well-defined data notation / data languages /
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>text interchange formats.
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>&lt;!--
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>&lt;div class="custom-toc"&gt;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>[front-end](#front-end) &amp;nbsp; [j8-notation](#j8-notation) &amp;nbsp;
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>[packle](#packle) &amp;nbsp; [errors](#errors) &amp;nbsp;
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>--&gt;
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>&lt;h2 id="front-end"&gt;
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>  &lt;!-- &lt;a href="chap-front-end.html"&gt;Front End&lt;/a&gt; --&gt;
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>  Front End &lt;a class="group-link" href="chap-front-end.html"&gt;front-end&lt;/a&gt;
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>&lt;/h2&gt;
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>```chapter-links-front-end
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>  [Lexing]        ascii-whitespace [ \t\r\n]
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>                  ascii-control-chars
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>```
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>&lt;h2 id="j8-notation"&gt;
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>  J8 Notation
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>  &lt;a class="group-link" href="chap-j8.html"&gt;j8&lt;/a&gt;
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>&lt;/h2&gt;
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>```chapter-links-j8
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>  [J8 Strings]   json-string        "hi"
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>                 json-escape        \"  \\  \u1234
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>                 surrogate-pair     \ud83e\udd26
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>                 j8-escape          \'  \u{1f926}  \yff
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>                 u-prefix           u'hi'
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>                 b-prefix           b'hi'
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>                 no-prefix          'hi'
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>  [J8 Lines]     unquoted-line
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>  [JSON8]        json8-num          json8-str
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>               X json8-list       X json8-dict
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>                 json8-comment
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>  [TSV8]         column-attrs       column-types
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>```
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>All J8 notation is UTF-8.
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>&lt;!--
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>&lt;h2 id="packle"&gt;
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>  Packle
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>  (&lt;a class="group-link" href="chap-packle.html"&gt;packle&lt;/a&gt;)
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>&lt;/h2&gt;
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>```chapter-links-packle
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>X [Atoms]    Null   Bool   Int   Float   Bytes   Unicode
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>X [Compound] List   Dict
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>```
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>--&gt;
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>&lt;h2 id="errors"&gt;
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>  Errors
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>  &lt;a class="group-link" href="chap-errors.html"&gt;errors&lt;/a&gt;
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>&lt;/h2&gt;
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>```chapter-links-errors
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>  [UTF8]      err-utf8-encode       err-utf8-decode
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>  [J8 String] err-j8-str-encode     err-j8-str-decode
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>  [J8 Lines]  err-j8-lines-encode   err-j8-lines-decode
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  [JSON]      err-json-encode       err-json-decode
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>  [JSON8]     err-json8-encode      err-json8-decode
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>```
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>&lt;!--
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>X [Packle]    err-packle-encode     err-packle-decode
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>--&gt;
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#front-end">
+  
+  Front End front-end
+</a>
+<a class="ind0" href="#j8-notation">
+  J8 Notation
+  j8
+</a>
+<a class="ind0" href="#errors">
+  Errors
+  errors
+</a>
+<div class="file-counts"> 88 lines, 69 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

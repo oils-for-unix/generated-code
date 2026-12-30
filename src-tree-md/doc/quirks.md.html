@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/quirks.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    quirks.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/quirks.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#for-bash-compatibility">For Bash Compatibility</a>
+<a class="ind1" href="#the-meaning-of-on-the-rhs">The meaning of <code>()</code> on the RHS</a>
+<a class="ind0" href="#interactive-shell">Interactive Shell</a>
+<a class="ind1" href="#with-job-control-the-debug-trap-is-disabled-for-the-last-part-of-a-pipeline">With job control, the DEBUG trap is disabled for the last part of a pipeline</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 149 lines, 94 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>OSH Quirks</h1>
+<p>This document describes corner cases in OSH.</p>
+<p>Related: <a href="known-differences.html">Known Differences</a>.</p>
+<div id="toc">
+</div>
+<h2 id="for-bash-compatibility">For Bash Compatibility</h2>
+<h3 id="the-meaning-of-on-the-rhs">The meaning of <code>()</code> on the RHS</h3>
+<p>In Oils, <strong>values</strong> are tagged with types like <code>Str</code> and <code>AssocArray</code>, as
+opposed to the <em>locations</em> of values (cells).  The construct <code>()</code> on the RHS
+generates an instance of a distinct type <code>InitializerList</code>, which modifies the
+content of the LHS that it is assigned to.</p>
+<p>This statement binds an empty indexed array to the name <code>x</code>:</p>
+<pre><code>x=()  # indexed by integers
+</code></pre>
+<p>This clears the content of the associative array.</p>
+<pre><code>declare -A x=()  # indexed by strings, because of -A
+</code></pre>
+<p>These assign elements.</p>
+<pre><code>declare -a x=(one two)  # set elements
+declare -a x=(['k']=v)  # set an element to the index $((k))
+declare -A x=(['k']=v)  # set an element to the key 'k'
+</code></pre>
+<p>This is not supported:</p>
+<pre><code>declare -A x=(key value)  # Error in osh
+</code></pre>
+<p>When the variable does not exist and a type is not specified, the assignment
+creates an indexed array and applies the <code>InitializerList</code> to the created
+array.</p>
+<pre><code>declare x=(one two)  # creates an indexed array
+declare x=(['k']=v)  # creates an indexed array
+</code></pre>
+<p><strong>Quirk (osh &lt;= 0.27.0)</strong>: The construct <code>()</code> had an ambiguous type, which was
+either <code>BashArray</code> or <code>BashAssoc</code> depending on its content and the context.
+When it's clear from the context, <code>()</code> meant an empty <strong>associative</strong> array:</p>
+<pre><code>declare -A x=()  # indexed by strings, because of -A
+</code></pre>
+<p>This was only applied when the array is empty.  Otherwise the type was
+determined by the literal:</p>
+<pre><code>declare x=(one two)  # indexed array
+declare x=(['k']=v)  # associative array
+</code></pre>
+<p>These were redundant but OK:</p>
+<pre><code>declare -a x=(one two)  # indexed array
+declare -A x=(['k']=v)  # associative array
+</code></pre>
+<p>These produced errors:</p>
+<pre><code>declare -A x=(one two)  # inconsistent
+declare -a x=(['k']=v)  # inconsistent
+</code></pre>
+<h2 id="interactive-shell">Interactive Shell</h2>
+<h3 id="with-job-control-the-debug-trap-is-disabled-for-the-last-part-of-a-pipeline">With job control, the DEBUG trap is disabled for the last part of a pipeline</h3>
+<p>First, some background.  These two shell features are fundamentally
+incompatible:</p>
+<ul>
+<li>Job control: e.g. putting a pipeline in a process group, so it can be
+suspended and cancelled all at once.</li>
+<li><code>shopt -s lastpipe</code> semantics: the last part of a pipeline can (sometimes) be
+run in the current shell.
+<ul>
+<li><a href="/cross-ref.html?tag=OSH#OSH">OSH</a> uses it by default because it makes <code>echo hi | read myvar</code> work.  So
+<a href="/cross-ref.html?tag=OSH#OSH">OSH</a> is like <a href="/cross-ref.html?tag=zsh#zsh">zsh</a>, but unlike <a href="xref">bash</a>.</li>
+</ul>
+</li>
+</ul>
+<p>As evidence of this incompatibility, note that:</p>
+<ul>
+<li><a href="/cross-ref.html?tag=bash#bash">bash</a> simply ignores the <code>shopt -s lastpipe</code> setting in job control
+shells</li>
+<li><a href="/cross-ref.html?tag=zsh#zsh">zsh</a> doesn't allow you to suspend some pipelines</li>
+</ul>
+<hr />
+<p>Now that we have that background, note that there's is a <strong>third</strong> feature that
+interacts: the <code>DEBUG</code> trap.</p>
+<p><a href="/cross-ref.html?tag=OSH#OSH">OSH</a> emulates the <a href="/cross-ref.html?tag=bash#bash">bash</a> <code>DEBUG</code> trap, which runs before &quot;leaf&quot;
+commands like <code>echo hi</code>, <code>a=b</code>, etc.</p>
+<p>If we run this trap before the last part of a pipeline, <strong>and</strong> that part is
+run in the current shell (<code>lastpipe</code>), then the DEBUG trap makes an existing
+race condition worse.</p>
+<p>For example, in</p>
+<pre><code>echo hi | cat
+</code></pre>
+<p>there's nothing stopping <code>echo hi</code> from finishing before <code>cat</code> is even started,
+which means that <code>cat</code> can't join the process group of the leader.</p>
+<p>So we simply disable the <code>DEBUG</code> trap for the last part of the pipeline, but
+<strong>only</strong> when job control is enabled.  This won't affect debugging batch
+programs.</p>
+<p>Related issues in other shells:</p>
+<ul>
+<li>bash: <a href="https://superuser.com/questions/1084406/chained-pipes-in-bash-throws-operation-not-permitted">https://superuser.com/questions/1084406/chained-pipes-in-bash-throws-operation-not-permitted</a></li>
+<li>fish: <a href="https://github.com/fish-shell/fish-shell/issues/7474">https://github.com/fish-shell/fish-shell/issues/7474</a></li>
+</ul>
+
+<h2 id="related">Related</h2>
+<ul>
+<li>The doc on <a href="warts.html">warts</a> relates to YSH.</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>OSH Quirks
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>==========
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>This document describes corner cases in OSH.
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>Related: [Known Differences](known-differences.html).
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>## For Bash Compatibility
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>### The meaning of `()` on the RHS
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>In Oils, **values** are tagged with types like `Str` and `AssocArray`, as
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>opposed to the *locations* of values (cells).  The construct `()` on the RHS
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>generates an instance of a distinct type `InitializerList`, which modifies the
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>content of the LHS that it is assigned to.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>This statement binds an empty indexed array to the name `x`:
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>    x=()  # indexed by integers
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>This clears the content of the associative array.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    declare -A x=()  # indexed by strings, because of -A
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>These assign elements.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>    declare -a x=(one two)  # set elements
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>    declare -a x=(['k']=v)  # set an element to the index $((k))
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>    declare -A x=(['k']=v)  # set an element to the key 'k'
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>This is not supported:
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>    declare -A x=(key value)  # Error in osh
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>When the variable does not exist and a type is not specified, the assignment
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>creates an indexed array and applies the `InitializerList` to the created
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>array.
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>    declare x=(one two)  # creates an indexed array
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>    declare x=(['k']=v)  # creates an indexed array
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>**Quirk (osh &lt;= 0.27.0)**: The construct `()` had an ambiguous type, which was
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>either `BashArray` or `BashAssoc` depending on its content and the context.
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>When it's clear from the context, `()` meant an empty **associative** array:
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    declare -A x=()  # indexed by strings, because of -A
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>This was only applied when the array is empty.  Otherwise the type was
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>determined by the literal:
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>    declare x=(one two)  # indexed array
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>    declare x=(['k']=v)  # associative array
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>These were redundant but OK:
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    declare -a x=(one two)  # indexed array
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    declare -A x=(['k']=v)  # associative array
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>These produced errors:
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>    declare -A x=(one two)  # inconsistent
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    declare -a x=(['k']=v)  # inconsistent
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>## Interactive Shell
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>### With job control, the DEBUG trap is disabled for the last part of a pipeline
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>First, some background.  These two shell features are fundamentally
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>incompatible:
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>- Job control: e.g. putting a pipeline in a process group, so it can be
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>  suspended and cancelled all at once.
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>- `shopt -s lastpipe` semantics: the last part of a pipeline can (sometimes) be
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  run in the current shell.
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>  - [OSH]($xref) uses it by default because it makes `echo hi | read myvar` work.  So
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>    [OSH]($xref) is like [zsh]($xref), but unlike [bash](xref).
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>As evidence of this incompatibility, note that:
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>- [bash]($xref) simply ignores the `shopt -s lastpipe` setting in job control
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>  shells
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>- [zsh]($xref) doesn't allow you to suspend some pipelines
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>---
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>Now that we have that background, note that there's is a **third** feature that
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>interacts: the `DEBUG` trap.
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>[OSH]($xref) emulates the [bash]($xref) `DEBUG` trap, which runs before "leaf"
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>commands like `echo hi`, `a=b`, etc.
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>If we run this trap before the last part of a pipeline, **and** that part is
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>run in the current shell (`lastpipe`), then the DEBUG trap makes an existing
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>race condition worse.
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>For example, in
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>    echo hi | cat
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>there's nothing stopping `echo hi` from finishing before `cat` is even started,
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>which means that `cat` can't join the process group of the leader.
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>So we simply disable the `DEBUG` trap for the last part of the pipeline, but
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>**only** when job control is enabled.  This won't affect debugging batch
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>programs.
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>Related issues in other shells:
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>- bash: &lt;https://superuser.com/questions/1084406/chained-pipes-in-bash-throws-operation-not-permitted&gt;
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>- fish: &lt;https://github.com/fish-shell/fish-shell/issues/7474&gt;
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>&lt;!--
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>### errexit message and optimized subshells
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>For all shells:
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>    sh -c 'date'
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>gets rewritten into:
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>    sh -c 'exec date'
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>That is, they **reuse the parent process**.
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>Most shells don't print any diagnostic info when `errexit` is on.  However, YSH
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>does:
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>    osh -o errexit -c 'false'
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>    [ -c flag ]:1: fatal: Exiting with status 1
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>`false` is a builtin rather than an external process, so YSH can print that
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>message.  But when running an external process, the message is lost:
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>    osh -o errexit -c 'env false'
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>    (silently fails with code 1)
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>--&gt;
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>## Related 
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>- The doc on [warts](warts.html) relates to YSH.
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#for-bash-compatibility">For Bash Compatibility</a>
+<a class="ind1" href="#the-meaning-of-on-the-rhs">The meaning of <code>()</code> on the RHS</a>
+<a class="ind0" href="#interactive-shell">Interactive Shell</a>
+<a class="ind1" href="#with-job-control-the-debug-trap-is-disabled-for-the-last-part-of-a-pipeline">With job control, the DEBUG trap is disabled for the last part of a pipeline</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 149 lines, 94 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

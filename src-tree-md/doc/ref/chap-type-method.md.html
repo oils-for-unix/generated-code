@@ -1,0 +1,2412 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ref/chap-type-method.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">ref</a>
+  /
+    chap-type-method.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ref/chap-type-method.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#osh">OSH</a>
+<a class="ind1" href="#basharray">BashArray</a>
+<a class="ind1" href="#bashassoc">BashAssoc</a>
+<a class="ind0" href="#atoms">Atoms</a>
+<a class="ind1" href="#null">Null</a>
+<a class="ind1" href="#null-2">null</a>
+<a class="ind1" href="#bool">Bool</a>
+<a class="ind1" href="#exprtrue">expr/true</a>
+<a class="ind1" href="#exprfalse">expr/false</a>
+<a class="ind0" href="#numbers">Numbers</a>
+<a class="ind1" href="#int">Int</a>
+<a class="ind1" href="#float">Float</a>
+<a class="ind1" href="#range">Range</a>
+<a class="ind0" href="#string">String</a>
+<a class="ind1" href="#str">Str</a>
+<a class="ind1" href="#find">find()</a>
+<a class="ind1" href="#findlast">findLast()</a>
+<a class="ind1" href="#contains">contains()</a>
+<a class="ind1" href="#replace">replace()</a>
+<a class="ind1" href="#startswith">startsWith()</a>
+<a class="ind1" href="#endswith">endsWith()</a>
+<a class="ind1" href="#trim">trim()</a>
+<a class="ind1" href="#trimstart">trimStart()</a>
+<a class="ind1" href="#trimend">trimEnd()</a>
+<a class="ind1" href="#upper">upper()</a>
+<a class="ind1" href="#lower">lower()</a>
+<a class="ind1" href="#search">search()</a>
+<a class="ind1" href="#leftmatch">leftMatch()</a>
+<a class="ind1" href="#split">split()</a>
+<a class="ind1" href="#lines">lines()</a>
+<a class="ind0" href="#patterns">Patterns</a>
+<a class="ind1" href="#eggex">Eggex</a>
+<a class="ind1" href="#match">Match</a>
+<a class="ind1" href="#group">group()</a>
+<a class="ind1" href="#start">start()</a>
+<a class="ind1" href="#end">end()</a>
+<a class="ind0" href="#containers">Containers</a>
+<a class="ind1" href="#list">List</a>
+<a class="ind1" href="#listappend">List/append()</a>
+<a class="ind1" href="#pop">pop()</a>
+<a class="ind1" href="#extend">extend()</a>
+<a class="ind1" href="#indexof">indexOf()</a>
+<a class="ind1" href="#insert">insert()</a>
+<a class="ind1" href="#lastindexof">lastIndexOf()</a>
+<a class="ind1" href="#remove">remove()</a>
+<a class="ind1" href="#reverse">reverse()</a>
+<a class="ind1" href="#listclear">List/clear()</a>
+<a class="ind1" href="#dict">Dict</a>
+<a class="ind1" href="#erase">erase()</a>
+<a class="ind1" href="#append">append()</a>
+<a class="ind1" href="#inc">inc()</a>
+<a class="ind1" href="#update">update()</a>
+<a class="ind1" href="#dictclear">Dict/clear()</a>
+<a class="ind1" href="#place">Place</a>
+<a class="ind1" href="#setvalue">setValue()</a>
+<a class="ind0" href="#code-types">Code Types</a>
+<a class="ind1" href="#func">Func</a>
+<a class="ind1" href="#builtinfunc">BuiltinFunc</a>
+<a class="ind1" href="#boundfunc">BoundFunc</a>
+<a class="ind1" href="#proc">Proc</a>
+<a class="ind1" href="#doccomment">docComment()</a>
+<a class="ind1" href="#builtinproc">BuiltinProc</a>
+<a class="ind0" href="#objects">Objects</a>
+<a class="ind1" href="#obj">Obj</a>
+<a class="ind1" href="#__invoke__"><code>__invoke__</code></a>
+<a class="ind1" href="#new">new</a>
+<a class="ind1" href="#__call__"><code>__call__</code></a>
+<a class="ind1" href="#__index__"><code>__index__</code></a>
+<a class="ind1" href="#__str__"><code>__str__</code></a>
+<a class="ind0" href="#reflection">Reflection</a>
+<a class="ind1" href="#command">Command</a>
+<a class="ind1" href="#sourcecode">sourceCode</a>
+<a class="ind1" href="#expr">Expr</a>
+<a class="ind1" href="#frame">Frame</a>
+<a class="ind1" href="#debugframe">DebugFrame</a>
+<a class="ind1" href="#tostring">toString()</a>
+<a class="ind1" href="#io">io</a>
+<a class="ind1" href="#stdin">stdin</a>
+<a class="ind1" href="#ioeval">io/eval()</a>
+<a class="ind1" href="#ioevalexpr">io/evalExpr()</a>
+<a class="ind1" href="#capturestdout">captureStdout()</a>
+<a class="ind1" href="#captureall">captureAll()</a>
+<a class="ind1" href="#promptval">promptVal()</a>
+<a class="ind1" href="#time">time()</a>
+<a class="ind1" href="#strftime">strftime()</a>
+<a class="ind1" href="#glob">glob()</a>
+<a class="ind1" href="#libcglob">libcGlob()</a>
+<a class="ind1" href="#vm">vm</a>
+<a class="ind1" href="#getframe">getFrame()</a>
+<a class="ind1" href="#getdebugstack">getDebugStack()</a>
+<a class="ind1" href="#id">id()</a>
+<div class="file-counts"> 1252 lines, 791 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>title</th>
+      <th>all_docs_url</th>
+      <th>body_css_class</th>
+      <th>default_highlighter</th>
+      <th>preserve_anchor_case</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>Types and Methods (Oils Reference)</td>
+    <td>..</td>
+    <td>width40</td>
+    <td>oils-sh</td>
+    <td>yes</td>
+  </tr>
+</table>
+<div class="doc-ref-header">
+<p><a href="index.html">Oils Reference</a> — Chapter <strong>Types and Methods</strong></p>
+</div>
+<p>This chapter describes YSH types and methods.  There are also two OSH types for
+bash compatibility.</p>
+<p><span class="in-progress">(in progress)</span></p>
+<div id="dense-toc">
+</div>
+<h2 id="osh">OSH</h2>
+<p>These two types are for OSH code only.</p>
+<h3 id="basharray">BashArray</h3>
+<p>A bash array holds a sequence of strings.  Some entries may be <strong>unset</strong> (not
+an empty string).</p>
+<p>See <a href="chap-osh-assign.html#sh-init-list">sh-init-list</a> and <a href="chap-osh-assign.html#sh-array">sh-array</a> for creation/mutation of BashArray.
+In YSH, prefer to use <a href="#List">List</a> instances.</p>
+<h3 id="bashassoc">BashAssoc</h3>
+<p>A bash associative array is a mapping from strings to strings.</p>
+<p>See <a href="chap-osh-assign.html#sh-init-list">sh-init-list</a> and <a href="chap-osh-assign.html#sh-assoc">sh-assoc</a> for creation/mutation of BashAssoc.  In
+YSH, prefer to use <a href="#Dict">Dict</a> instances.</p>
+<h2 id="atoms">Atoms</h2>
+
+<h3 id="null">Null</h3>
+<p>An <code>Obj</code> instance representing the <code>Null</code> type.</p>
+<p>The <code>Null</code> type has a single value spelled <code>null</code>.  (Related:
+<a href="chap-expr-lang.html#atom-literal">atom-literal</a>).</p>
+<h3 id="null-2">null</h3>
+<p>A value that's not equal to any other.  Values that aren't explicitly
+initialized are <code>null</code>, e.g.</p>
+<pre><code>var x
+= x  # =&gt; (Null)   null
+</code></pre>
+<p>Its type is <code>Null</code>.</p>
+<h3 id="bool">Bool</h3>
+<p>An <code>Obj</code> instance representing the boolean type.</p>
+<p>This type has 2 values: <code>true</code> and <code>false</code>.  (Related: <a href="chap-expr-lang.html#atom-literal">atom-literal</a>).</p>
+<h3 id="exprtrue">expr/true</h3>
+<p>A single value representing truth, e.g.</p>
+<pre><code>= 42 === 42  # =&gt; true
+</code></pre>
+<h3 id="exprfalse">expr/false</h3>
+<p>A single value representing the opposite of truth, e.g.</p>
+<pre><code>= 42 === 3  # =&gt; false
+</code></pre>
+<h2 id="numbers">Numbers</h2>
+<h3 id="int">Int</h3>
+<p>Integers are currently 64-bit signed integers (on all platforms).  TODO: they
+should be arbitrary precision.</p>
+<p>There are many way of writing integers; see <a href="chap-expr-lang.html#int-literal">int-literal</a>.</p>
+<p>In shell, ASCII strings like <code>'42'</code> are often used for calculations on
+integers.  But you can use a &quot;real&quot; integer type in YSH.</p>
+<h3 id="float">Float</h3>
+<p>YSH has 64-bit floating point numbers.  See <a href="chap-expr-lang.html#float-literal">float-literal</a> for how to denote
+them.</p>
+<h3 id="range">Range</h3>
+<p>A <code>Range</code> is a pair of two numbers, used for iteration.  See <a href="chap-expr-lang.html#range">range</a> for how
+to denote them.</p>
+<p>Ranges are used for iteration; see <a href="chap-cmd-lang.html#ysh-for">ysh-for</a>.</p>
+<h2 id="string">String</h2>
+<p>In Oils, strings may contains any sequence of bytes, which may be UTF-8
+encoded.</p>
+<p>Internal NUL bytes (<code>0x00</code>) are allowed.</p>
+<p>When passing such strings to say the <a href="chap-builtin-cmd.html#cd">cd</a> builtin, the string will be
+truncated before the NUL.  This is because most C functions like <code>chdir()</code> take
+NUL-terminated strings.</p>
+<h3 id="str">Str</h3>
+<p>An <code>Obj</code> instance representing the string type.  Let's use this definition:</p>
+<pre><code>var mystr = 'mystr'
+</code></pre>
+<h3 id="find">find()</h3>
+<p>Returns the index of the first occurrence of the substring found within
+the slice of string[start:end]. Optional named parameters 'start' and
+'end' are byte indices into the searched string.</p>
+<p>If the substring is empty, it's always immediately found (unless the sliced
+range points past the string).</p>
+<p>If the substring is not found, returns -1.</p>
+<pre><code class="language-raw">var i = mystr.find('y')
+var i = mystr.find('y', start=0, end=2)
+</code></pre>
+<h3 id="findlast">findLast()</h3>
+<p>Returns the index of the last occurrence of the substring found within
+the slice of string[start:end]. Optional named parameters 'start' and
+'end' are byte indices into the searched string.</p>
+<p>If the substring is empty, it's always immediately found (unless the sliced
+range points past the string).</p>
+<p>If the substring is not found, returns -1.</p>
+<pre><code class="language-raw">var i = mystr.findLast('y')
+var i = mystr.findLast('y', start=0, end=2)
+</code></pre>
+<h3 id="contains">contains()</h3>
+<p>Returns true if the substring occurs in the string, false otherwise.</p>
+<pre><code class="language-raw">= mystr.contains('y')
+</code></pre>
+<p>For functions performing a regex search, see <a href="#search"><code>search</code></a>.</p>
+
+<h3 id="replace">replace()</h3>
+<p>Replace substrings with a given string.</p>
+<pre><code>= mystr.replace('OSH', 'YSH')
+</code></pre>
+<p>Or replace an Eggex with a string or function.</p>
+<pre><code>= mystr.replace(/ d+ /, &quot;&lt;redacted&gt;&quot;)  # =&gt; &quot;code is &lt;redacted&gt;&quot;
+</code></pre>
+<p>Refer to Eggex captures with replacement expressions. Captured values can be
+referenced with <code>$1</code>, <code>$2</code>, etc.</p>
+<pre><code>var mystr = '1989-06-08'
+var pat = / &lt;capture d{4}&gt; '-' &lt;capture d{2}&gt; '-' &lt;capture d{2}&gt; /
+= mystr.replace(pat, ^&quot;Year: $1, Month: $2, Day: $3&quot;)
+</code></pre>
+<p>Captures can also be named.</p>
+<pre><code>= mystr.replace(/ &lt;capture digit{4} as year : int&gt; /, ^&quot;$[year + 1]&quot;)
+</code></pre>
+<p><code>$0</code> refers to the entire capture itself in a substitution string.</p>
+<pre><code>var mystr = &quot;replace with mystr.replace()&quot;
+= mystr.replace(/ alpha+ '.' alpha+ '()' /, ^&quot;&lt;code&gt;$0&lt;/code&gt;&quot;)
+# =&gt; &quot;replace with &lt;code&gt;mystr.replace()&lt;/code&gt;&quot;
+</code></pre>
+<p>In addition to captures, other variables can be referenced within a replacement
+expression.</p>
+<pre><code>var myvar = 'zz'
+= mystr.replace(/ &lt;capture alpha+&gt; /, ^&quot;$1 and $myvar&quot;)
+</code></pre>
+<p>To limit the number of replacements, pass in a named count argument. By default
+the count is <code>-1</code>. For any count in [0, <code>MAX_INT</code>], there will be at most count
+replacements. Any negative count means &quot;replace all&quot; (i.e. <code>count=-2</code> behaves
+exactly like <code>count=-1</code>).</p>
+<pre><code>var mystr = &quot;bob has a friend named bob&quot;
+= mystr.replace(&quot;bob&quot;, &quot;Bob&quot;, count=1)   # =&gt; &quot;Bob has a friend named bob&quot;
+= mystr.replace(&quot;bob&quot;, &quot;Bob&quot;, count=-1)  # =&gt; &quot;Bob has a friend named Bob&quot;
+</code></pre>
+<p>The following matrix of signatures are supported by <code>replace()</code>:</p>
+<pre><code class="language-raw">= mystr.replace(string_val, subst_str)
+= mystr.replace(string_val, subst_expr)
+= mystr.replace(eggex_val, subst_str)
+= mystr.replace(eggex_val, subst_expr)
+</code></pre>
+<p>Replacing by an <code>Eggex</code> has some limitations:</p>
+<ul>
+<li>If a <code>search()</code> results in an empty string match, eg.
+<code>'abc'.split(/ space* /)</code>, then we raise an error to avoid an infinite loop.</li>
+<li>The string to replace on cannot contain NUL bytes because we use the libc
+regex engine.</li>
+</ul>
+<h3 id="startswith">startsWith()</h3>
+<p>Checks if a string starts with a pattern, returning true if it does or false if
+it does not.</p>
+<pre><code>= b'YSH123'.startsWith(b'YSH')  # =&gt; true
+= b'123YSH'.startsWith(b'YSH')  # =&gt; false
+= b'123YSH'.startsWith(/ d+ /)  # =&gt; true
+= b'YSH123'.startsWith(/ d+ /)  # =&gt; false
+</code></pre>
+<p>Matching is done based on bytes, not runes.</p>
+<pre><code>= b'\yce\ya3'                 # =&gt; (Str)   &quot;Σ&quot;
+= 'Σ'.startsWith(b'\yce')     # =&gt; true
+= 'Σ'.endsWith(b'\ya3')       # =&gt; true
+</code></pre>
+<h3 id="endswith">endsWith()</h3>
+<p>Like <code>startsWith()</code> but returns true if the <em>end</em> of the string matches.</p>
+<pre><code>= b'123YSH'.endsWith('YSH')   # =&gt; true
+= b'YSH123'.endsWith(/ d+ /)  # =&gt; true
+</code></pre>
+<h3 id="trim">trim()</h3>
+<p>Removes text from the start and end of a <code>Str</code>.</p>
+<p>To specify what to remove, pass either a <code>Str</code> argument:</p>
+<pre><code>= 'xxxYSHxxx'.trim('xxx')      # =&gt; 'YSH'
+= 'xxxYSH   '.trim('xxx')      # =&gt; 'YSH   '
+= '   YSHxxx'.trim('xxx')      # =&gt; '   YSH'
+= '   YSH   '.trim('xxx')      # =&gt; '   YSH   '
+</code></pre>
+<p>Or an <code>Eggex</code> argument:</p>
+<pre><code>= '123YSH456'.trim(/ d+ /)     # =&gt; 'YSH'
+</code></pre>
+<p>If no arguments are passed, whitespace is removed:</p>
+<pre><code>= b' YSH\n'.trim()             # =&gt; 'YSH'
+</code></pre>
+<p>These code points are considered whitespace:</p>
+<ul>
+<li><code>U+0009</code> - Horizontal tab <code>\t</code></li>
+<li><code>U+000A</code> - Newline <code>\n</code></li>
+<li><code>U+000B</code> - Vertical tab <code>\u{b}</code></li>
+<li><code>U+000C</code> - Form feed <code>\f</code></li>
+<li><code>U+000D</code> - Carriage return <code>\r</code></li>
+<li><code>U+0020</code> - Normal space <code>' '</code></li>
+<li><code>U+00A0</code> - No-break space (NBSP) <code>\u{a0}</code></li>
+<li><code>U+FEFF</code> - Zero-width no-break space (ZWNBSP) <code>\u{feff}</code></li>
+</ul>
+<p>To obtain code points, Oils decodes the string as UTF-8.  Bytes that are not
+valid UTF-8 cause a fatal error.</p>
+<p>Other code points are considered whitespace in the Unicode standard, but we use
+only the ones above, so that these methods have a stable specification.</p>
+<hr />
+<p>Note that Eggex patterns compile to POSIX extended regular expressions (ERE),
+which have a different notion of whitespace:</p>
+<ul>
+<li><code>/blank/</code> - matches <code>\t</code>, normal space</li>
+<li><code>/space/</code> - matches <code>\t \n</code>, vertical tab, <code>\f \r</code>, normal space, and
+possibly Unicode separators <code>\p{Z}</code></li>
+</ul>
+
+<h3 id="trimstart">trimStart()</h3>
+<p>Like <code>trim()</code> but only removes characters from the <em>start</em> of the string.</p>
+<pre><code>= b' YSH\n'   .trimStart()        # =&gt; b'YSH\n'
+= b'xxxYSHxxx'.trimStart('xxx')   # =&gt;  'YSHxxx'
+= b'123YSH456'.trimStart(/ d+ /)  # =&gt;  'YSH456'
+</code></pre>
+<h3 id="trimend">trimEnd()</h3>
+<p>Like <code>trim()</code> but only removes characters from the <em>end</em> of the string.</p>
+<pre><code>= b' YSH\n'   .trimEnd()          # =&gt; ' YSH'
+= b'xxxYSHxxx'.trimEnd('xxx')     # =&gt; 'xxxYSH'
+= b'123YSH456'.trimEnd(/ d+ /)    # =&gt; '123YSH'
+</code></pre>
+<h3 id="upper">upper()</h3>
+<p>Respects unicode.</p>
+<h3 id="lower">lower()</h3>
+<p>Respects unicode.</p>
+<h3 id="search">search()</h3>
+<p>Search for a regex in the string.  Return a <a href="#Match">Match</a> value for the first
+occurrence, or <code>null</code> if no match is found.</p>
+<pre><code>var m = 'hi world'.search(/[a e i o u]/)  # search for vowels
+= m.start(0)  # =&gt; index 1, matching 'i'
+
+var m = 'hi world'.search(/'foo'/)
+= m           # =&gt; null
+</code></pre>
+<p>The <code>pos</code> parameter lets you start searching in the middle of the string:</p>
+<pre><code>var m = 'hi world'.search(/[a e i o u]/, pos=3)
+= m.start(0)  # =&gt; index 4, matching 'o'
+
+var m = 'hi world'.search(/[a e i o u]/, pos=5)
+= m           # =&gt; null, no more matches
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li><code>%start</code> aka <code>^</code> will match only when <code>pos === 0</code>.</li>
+<li>This method behaves like Python's <code>re.search()</code>.</li>
+</ul>
+<h3 id="leftmatch">leftMatch()</h3>
+<p>Test whether the regex matches the string at the given <code>pos</code>, which is <code>0</code> by
+default.  That is, it does <strong>not</strong> look ahead for matches, unlike the
+<code>search()</code> method.</p>
+<p>Returns a <a href="#Match">Match</a> value, or <code>null</code> if it doesn't match.</p>
+<pre><code>var m = 'ale'.leftMatch(/[a e i o u]/)
+= m.start(0)  # =&gt; index 0 for 'a'
+
+var m = 'hi world'.leftMatch(/[a e i o u]/)
+= m           # =&gt; null, because 'h' is not a vowel
+</code></pre>
+<p>The <code>pos</code> parameter lets you match in the middle of the string:</p>
+<pre><code>var m = 'hi world'.leftMatch(/[a e i o u]/, pos=1)
+= m.start(0)  # =&gt; index 1, matching 'i'
+
+var m = 'hi world'.leftMatch(/[a e i o u]/, pos=3)
+= m           # null, because 'w' is not a vowel
+</code></pre>
+<p><code>leftMatch()</code> and <code>pos</code> can be used to implement iterative lexers.  See <a href="../ysh-regex-api.html">YSH
+Regex API</a>.</p>
+<p>Notes:</p>
+<ul>
+<li>The difference between <code>leftMatch()</code> and <code>search()</code> is like Python's
+<code>re.match()</code> versus <code>re.search()</code>.</li>
+<li>Unlike <code>search()</code>, <code>%start</code> aka <code>^</code> may match when <code>pos !== 0</code>.
+<ul>
+<li>This is a quirk compared to Python: under the hood, <code>leftMatch()</code> is
+implemented with <code>^</code>.</li>
+</ul>
+</li>
+<li>The eggex flag <code>reg_newline</code> (libc <code>REG_NEWLINE</code>) affects the meaning of <code>^</code>.
+Generally speaking, avoid using <code>leftMatch()</code> with patterns with
+<code>reg_newline</code> set.</li>
+</ul>
+<h3 id="split">split()</h3>
+<p>Split a string by a <code>Str</code> separator <code>sep</code> into a <code>List</code> of chunks.</p>
+<pre><code>pp ('a;b;;c'.split(';'))       # =&gt; [&quot;a&quot;, &quot;b&quot;, &quot;&quot;, &quot;c&quot;]
+pp ('a&lt;&gt;b&lt;&gt;c&lt;d'.split('&lt;&gt;'))   # =&gt; [&quot;a&quot;, &quot;b&quot;, &quot;c&lt;d&quot;]
+pp ('🌞🌝🌞🌝🌞'.split('🌝'))  # =&gt; [&quot;🌞&quot;, &quot;🌞&quot;, &quot;🌞&quot;]
+</code></pre>
+<p>Or split using an <code>Eggex</code>.</p>
+<pre><code>pp ('a b  cd'.split(/ space+ /))   # =&gt; [&quot;a&quot;, &quot;b&quot;, &quot;cd&quot;]
+pp ('a,b;c'.split(/ ',' | ';' /))  # =&gt; [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]
+</code></pre>
+<p>Optionally, provide a <code>count</code> to split on <code>sep</code> at most <code>count</code> times. A
+negative <code>count</code> will split on all occurrences of <code>sep</code>.</p>
+<pre><code>pp ('a;b;;c'.split(';', count=2))   # =&gt; [&quot;a&quot;, &quot;b&quot;, &quot;;c&quot;]
+pp ('a;b;;c'.split(';', count=-1))  # =&gt; [&quot;a&quot;, &quot;b&quot;, &quot;&quot;, &quot;c&quot;]
+</code></pre>
+<p>Passing an empty <code>sep</code> will result in an error.</p>
+<pre><code class="language-raw">pp ('abc'.split(''))  # =&gt; Error: Sep cannot be &quot;&quot;
+</code></pre>
+<p>Splitting by an <code>Eggex</code> has some limitations:</p>
+<ul>
+<li>If a <code>search()</code> results in an empty string match, eg.
+<code>'abc'.split(/ space* /)</code>, then we raise an error to avoid an infinite loop.</li>
+<li>The string to split cannot contain NUL bytes because we use the libc regex
+engine.</li>
+</ul>
+<h3 id="lines">lines()</h3>
+<p>Split a string into lines N lines, where N is the number of newlines.</p>
+<pre><code>var s = u'foo\nbar\n'  # 2 lines
+= s.lines()            # =&gt; ['foo', 'bar']
+</code></pre>
+<p>Notice that the result has 2 lines, where as <code>s.split('\n')</code> would have 3.</p>
+<hr />
+<p>Pass <code>eol=</code> to override the default delimiter of <code>\n</code>:</p>
+<pre><code>var s = b'foo\y00bar\y00'  # 2 lines terminated by NUL
+= s.lines(eol=\y00)        # =&gt; ['foo', 'bar']
+</code></pre>
+<p>(This is useful for the output of <code>find . -print0</code>.)</p>
+<p>Notes:</p>
+<ul>
+<li>Use <code>read --all</code> and <code>_reply.lines()</code> to replace the bash builtin
+<a href="chap-builtin-cmd.html#readarray">readarray</a> aka <a href="chap-builtin-cmd.html#mapfile">mapfile</a>.</li>
+<li>There is no special handling of carriage returns (<code>\r</code>), although you can
+pass <code>eol=u'\r\n'</code>.</li>
+</ul>
+<h2 id="patterns">Patterns</h2>
+<h3 id="eggex">Eggex</h3>
+<p>An <code>Eggex</code> is a composable regular expression.  It can be spliced into other
+regular expressions.</p>
+<h3 id="match">Match</h3>
+<p>A <code>Match</code> is the result searching for an <code>Eggex</code> within a <code>Str</code>.</p>
+<h3 id="group">group()</h3>
+<p>Returns the string that matched a regex capture group.  Group 0 is the entire
+match.</p>
+<pre><code>var m = '10:59'.search(/ ':' &lt;capture d+&gt; /)
+echo $[m.group(0)]  # =&gt; ':59'
+echo $[m.group(1)]  # =&gt; '59'
+</code></pre>
+<p>Matches can be named with <code>as NAME</code>:</p>
+<pre><code>var m = '10:59'.search(/ ':' &lt;capture d+ as minute&gt; /)
+</code></pre>
+<p>And then accessed by the same name:</p>
+<pre><code>echo $[m.group('minute')]  # =&gt; '59'
+</code></pre>
+<h3 id="start">start()</h3>
+<p>Like <code>group()</code>, but returns the <strong>start</strong> position of a regex capture group,
+rather than its value.</p>
+<pre><code>var m = '10:59'.search(/ ':' &lt;capture d+ as minute&gt; /)
+echo $[m.start(0)]         # =&gt; position 2 for ':59'
+echo $[m.start(1)]         # =&gt; position 3 for '59'
+
+echo $[m.start('minute')]  # =&gt; position 3 for '59'
+</code></pre>
+<h3 id="end">end()</h3>
+<p>Like <code>group()</code>, but returns the <strong>end</strong> position of a regex capture group,
+rather than its value.</p>
+<pre><code>var m = '10:59'.search(/ ':' &lt;capture d+ as minute&gt; /)
+echo $[m.end(0)]         # =&gt; position 5 for ':59'
+echo $[m.end(1)]         # =&gt; position 5 for '59'
+
+echo $[m.end('minute')]  # =&gt; 5 for '59'
+</code></pre>
+<h2 id="containers">Containers</h2>
+<h3 id="list">List</h3>
+<p>An <code>Obj</code> instance representing the <code>List</code> type.</p>
+<p>A List contains an ordered sequence of values.</p>
+<h3 id="listappend">List/append()</h3>
+<p>Add an element to a list.</p>
+<pre><code>var fruits = :|apple banana pear|
+call fruits-&gt;append('orange')
+echo @fruits  # =&gt; apple banana pear orange
+</code></pre>
+<p>Similar names: <a href="chap-index.html#append">append</a></p>
+<h3 id="pop">pop()</h3>
+<p>remove an element from a list and return it.</p>
+<pre><code>var fruits = :|apple banana pear orange|
+var last = fruits-&gt;pop()  # 'orange' is removed AND returned
+echo $last                # =&gt; orange
+echo @fruits              # =&gt; apple banana pear
+</code></pre>
+<h3 id="extend">extend()</h3>
+<p>Extend an existing list with the elements of another list.</p>
+<pre><code>var foods = :|cheese chocolate|
+var fruits = :|apple banana|
+call foods-&gt;extend(fruits)
+echo @foods  # =&gt; cheese chocolate apple banana
+</code></pre>
+<h3 id="indexof">indexOf()</h3>
+<p>Returns the first index of the element in the list, or -1 if it's not present.</p>
+<pre><code>var names = :| Jane Peter Joana Sam |
+echo $[names.indexOf('Sam')]    # =&gt; 3
+echo $[names.indexOf('Simon')]  # =&gt; -1
+</code></pre>
+<h3 id="insert">insert()</h3>
+<p>Insert an element into the list at the given index.</p>
+<pre><code>var hills = :| pillar glaramara helvellyn |
+call hills-&gt;insert(1, 'raise')
+echo @hills  # =&gt; pillar raise glaramara helvellyn
+</code></pre>
+<ul>
+<li>If you pass an index greater than the list length, the item will be inserted
+at the end.</li>
+<li>If you pass a negative index, it's interpreted as relative to the end of the
+list, like slicing.
+<ul>
+<li>If the negative index is out of bounds, the item will be inserted at the
+beginning of the list.</li>
+</ul>
+</li>
+</ul>
+<h3 id="lastindexof">lastIndexOf()</h3>
+<p>Returns the index of the last occurring instance of the specified
+element in the list, or -1 if it's not present.</p>
+<pre><code>var names = :| Sam Alice Sam Sam |
+echo $[names.lastIndexOf('Sam')]    # =&gt; 3
+echo $[names.lastIndexOf('Simon')]  # =&gt; -1
+</code></pre>
+<h3 id="remove">remove()</h3>
+<p>Remove the first instance of the specified element from the list, if it exists.
+Returns <code>null</code>, even if the element did not exist.</p>
+<pre><code>var lakes = :| coniston derwent wast |
+call lakes-&gt;remove('wast')
+echo @lakes  # =&gt; coniston derwent
+</code></pre>
+<h3 id="reverse">reverse()</h3>
+<p>Reverses a list in place.</p>
+<pre><code>var fruits = :|apple banana pear|
+call fruits-&gt;reverse()
+echo @fruits  # =&gt; pear banana apple
+</code></pre>
+<h3 id="listclear">List/clear()</h3>
+<p>Remove all entries from the List:</p>
+<pre><code>var fruits = :|apple banana pear|
+call fruits-&gt;clear()
+echo $[len(fruits)]  # =&gt; 0
+</code></pre>
+<h3 id="dict">Dict</h3>
+<p>An <code>Obj</code> instance representing the <code>Dict</code> type.</p>
+<p>A Dict contains an ordered sequence of key-value pairs.  Given the key, the
+value can be retrieved efficiently.</p>
+<p>Let's use this definition:</p>
+<pre><code>var mydict = {}
+</code></pre>
+<h3 id="erase">erase()</h3>
+<p>Ensures that the given key does not exist in the dictionary.</p>
+<pre><code>var book = {
+  title: 'The Histories',
+  author: 'Herodotus',
+}
+= book
+# =&gt; (Dict)   {title: 'The Histories', author: 'Herodotus'}
+
+call book-&gt;erase('author')
+= book
+# =&gt; (Dict)   {title: 'The Histories'}
+
+# repeating the erase call does not cause an error
+call book-&gt;erase('author')
+= book
+# =&gt; (Dict)   {title: 'The Histories'}
+</code></pre>
+<h3 id="append">append()</h3>
+<p>Appends the given value to the list pointed to by the key:</p>
+<pre><code>var mydict = {a: [1]}
+= mydict
+# =&gt; (Dict)   {a: [1]}
+
+call mydict-&gt;append('a', 2)
+= mydict
+# =&gt; (Dict)   {a: [1, 2]}
+
+call mydict-&gt;append('a', 'b')
+= mydict
+# =&gt; (Dict)   {a: [1, 2, 'b']}
+</code></pre>
+<p>If the key doesn't have a binding, append() creates an empty list first:</p>
+<pre><code>call mydict-&gt;append('b', 1)
+= mydict
+# =&gt; (Dict)   {a: [1, 2, 'b'], b: [1]}
+
+call mydict-&gt;append('c', [1,2])
+= mydict
+# =&gt; (Dict)   {a: [1, 2, 'b'], b: [1], c: [[1,2]]}
+</code></pre>
+<h3 id="inc">inc()</h3>
+<p>Add a number to the value associated with a key:</p>
+<pre><code>var mydict = {
+  a: 1,
+  b: 3.14,
+}
+
+= mydict # =&gt; (Dict)   {a: 1, b: 3.14}
+
+call mydict-&gt;inc('a', 2)
+= mydict # =&gt; (Dict)   {a: 3, b: 3.14}
+
+call mydict-&gt;inc('b', -2)
+= mydict # =&gt; (Dict)   {a: 3, b: 1.14}
+</code></pre>
+<p>If the key doesn't exist, then its default value is zero:</p>
+<pre><code>call mydict-&gt;inc('c', 1.5)
+= mydict # =&gt; (Dict)   {a: 3, b: 1.14, c: 1.5}
+</code></pre>
+<p>In other words, it's like <code>setvar mydict.k += 3</code>, but you don't have to
+initialize each value to zero.</p>
+<h3 id="update">update()</h3>
+<p>Modifies the dictionary in place, merging the right operand into the left operand.
+If a key appears in both dictionaries, right-hand operand wins:</p>
+<pre><code>var d = {a: 2, b: 3}
+var other = {a: 42}
+call d-&gt;update(other)
+= d # =&gt; (Dict)   {a: 42, b:3}
+</code></pre>
+<p>Related: the <a href="chap-expr-lang.html#concat">concat</a> operator (++), which returns a new Dict instead of
+mutating the left operand:</p>
+<h3 id="dictclear">Dict/clear()</h3>
+<p>Remove all entries from the Dict:</p>
+<pre><code>var d = {key: 'val'}
+= len(d)  # =&gt; 1
+call d-&gt;clear()
+= len(d)  # =&gt; 0
+</code></pre>
+<h3 id="place">Place</h3>
+<h3 id="setvalue">setValue()</h3>
+<p>A Place is used as an &quot;out param&quot; by calling setValue():</p>
+<pre><code>proc p (; out) {
+  call out-&gt;setValue('hi')
+}
+
+var x
+p (&amp;x)
+echo x=$x  # =&gt; x=hi
+</code></pre>
+<h2 id="code-types">Code Types</h2>
+<h3 id="func">Func</h3>
+<p>The type of a user-defined function.</p>
+<p>A Func captures the stack frame it was defined in, making it a closure.  It
+also captures the frame of the module it was defined in.</p>
+<h3 id="builtinfunc">BuiltinFunc</h3>
+<p>A func that's part of Oils, like <code>len()</code>.</p>
+<h3 id="boundfunc">BoundFunc</h3>
+<p>The <a href="chap-expr-lang.html#thin-arrow">thin-arrow</a> creates a bound func:</p>
+<pre><code>var bound2 = [] -&gt; append
+</code></pre>
+<h3 id="proc">Proc</h3>
+<p>The type of a user-defined proc — i.e. a &quot;procedure&quot; or &quot;process&quot;.</p>
+<p>A Proc captures the stack frame it was defined in, making it a closure.  It
+also captures the frame of the module it was defined in.</p>
+<h3 id="doccomment">docComment()</h3>
+<p>Returns the <a href="chap-front-end.html#doc-comment">doc comment</a> associated with this proc or shell
+function.</p>
+<p>If there's no comment, it returns <code>null</code>.</p>
+<h3 id="builtinproc">BuiltinProc</h3>
+<p>A builtin proc, aka builtin command, like <code>module-invoke</code>.</p>
+<h2 id="objects">Objects</h2>
+<h3 id="obj">Obj</h3>
+<p>An instance of <code>Obj</code>, representing the <code>Obj</code> type.</p>
+<p>TODO: make it callable.</p>
+<h3 id="__invoke__"><code>__invoke__</code></h3>
+
+<p>The <code>__invoke__</code> meta-method makes an Object &quot;proc-like&quot;.</p>
+<p>First, define a proc, with the first typed arg named <code>self</code>:</p>
+<pre><code>proc myInvoke (word_param; self, int_param) {
+  echo &quot;sum = $[self.x + self.y + int_param]&quot;
+}
+</code></pre>
+<p>Make it the <code>__invoke__</code> method of an <code>Obj</code>:</p>
+<pre><code>var methods = Object(null, {__invoke__: myInvoke})
+var invokable_obj = Object(methods, {x: 1, y: 2})
+</code></pre>
+<p>Then invoke it like a proc:</p>
+<pre><code>invokable_obj myword (3)
+# sum =&gt; 6
+</code></pre>
+<h3 id="new">new</h3>
+<p>Create an object:</p>
+<pre><code>func mymethod(self) { 
+  return (42)
+}
+var methods = Obj.new({methodName: mymethod}, null)
+var instance = Obj.new({x: 3, y: 4}, methods)
+</code></pre>
+<p>TODO: This will become <code>Obj.__call__</code>, which means it's written <code>Obj</code>.</p>
+<h3 id="__call__"><code>__call__</code></h3>
+<p>TODO</p>
+<h3 id="__index__"><code>__index__</code></h3>
+<p>The <code>__index__</code> meta-method controls what happens when <code>obj[x]</code> is evaluated.</p>
+<p>It's currently used for type objects:</p>
+<pre><code>var t = Dict[Str, Int]
+assert [t is Dict[Str, Int]]  # always evaluates to the same instance
+</code></pre>
+<h3 id="__str__"><code>__str__</code></h3>
+<p>TODO</p>
+<h2 id="reflection">Reflection</h2>
+<p>Definitions used below:</p>
+<pre><code>proc my-cd (dest; ; ; block) {
+  pushd $dest
+  call io-&gt;eval(block, in_captured_frame=true)
+  popd
+}
+proc my-where (; predicate) {
+  for line in (io.stdin) {
+    # dummy implementation that doesn't use predicate
+    write -- $line
+  }
+}
+</code></pre>
+<h3 id="command">Command</h3>
+<p>A value of type <code>Command</code> represents an unevaluated command.  There are <strong>two</strong>
+syntaxes for such values:</p>
+<ol>
+<li>
+<p>In <a href="../command-vs-expression-mode.html">expression mode</a>, a <a href="chap-expr-lang.html#block-expr">block
+expression</a> looks like this:</p>
+<pre><code>var block = ^(echo $PWD; ls *.txt)
+</code></pre>
+<p>This is similar to <code>$(echo $PWD)</code> in shell.</p>
+</li>
+<li>
+<p>In <a href="../command-vs-expression-mode.html">command mode</a>, a YSH <a href="chap-cmd-lang.html#block-arg">block-arg</a> is
+also of type <code>Command</code>:</p>
+<pre><code>my-cd /tmp { 
+  echo $PWD
+}
+</code></pre>
+<p>This is similar to <code>{ echo $PWD; }</code> in shell ([sh-block][])</p>
+</li>
+</ol>
+<hr />
+<p>The <code>Command</code> value is bound to a stack frame.  This frame will be pushed as an
+&quot;enclosed frame&quot; when the command is evaluated.</p>
+<h3 id="sourcecode">sourceCode</h3>
+<p>The <code>Command.sourceCode()</code> method returns a <code>Dict</code> with the source code and
+location info for a literal block.</p>
+<pre><code># define a proc
+proc p ( ; ; ; block) {
+  = block.sourceCode()
+}
+
+# call it with a literal block, getting the source code
+p { echo hi }  # =&gt; { location_str:        &quot;[stdin]&quot;,
+               #      location_start_line: 1,
+               #      code_str:            &quot;echo hi\n&quot; }
+</code></pre>
+<p>The <code>location_str</code> and <code>location_start_line</code> fields can be passed back into the
+YSH interpreter, so that error messages blame the original location, not new
+locations from <code>code_str</code>:</p>
+<pre><code class="language-raw">... ysh 
+    --location-str        $[src.location_str]
+    --location-start-line $[src.location_start_line]
+    file_with_code_str.ysh
+    ;
+</code></pre>
+<p>Currently, you can't extract the source code of an <code>Command</code> expression.  The
+method returns <code>null</code>:</p>
+<pre><code>var cmd = ^(echo hi)
+= cmd.sourceCode()  # =&gt; null
+</code></pre>
+<p>Related topic: <a href="chap-front-end.html#shell-flags">shell-flags</a> documents the <code>--location-str</code> and
+<code>--location-start-line</code> flags.</p>
+<h3 id="expr">Expr</h3>
+<p>A value of type <code>Expr</code> represents an unevaluated expression.  There are <strong>three</strong>
+syntaxes for such values:</p>
+<ol>
+<li>
+<p>In <a href="../command-vs-expression-mode.html">expression mode</a>, an
+<a href="chap-expr-lang.html#expr-lit">expression literal</a> looks like this:</p>
+<pre><code>var expr = ^[42 + a[i]]
+</code></pre>
+</li>
+<li>
+<p>There's also a shortcut for string literals:</p>
+<pre><code>var s = &quot;foo&quot;.replace('o', ^&quot;-$0-&quot;)
+echo $s  # =&gt; f-o--o-
+</code></pre>
+<p>The syntax <code>^&quot;-$0-&quot;</code> is short for <code>^[&quot;-$0-&quot;]</code>.  You can omit the brackets.</p>
+</li>
+<li>
+<p>In <a href="../command-vs-expression-mode.html">command mode</a>, a YSH <a href="chap-cmd-lang.html#lazy-expr-arg">lazy-expr-arg</a> is
+also of type <code>Expr</code>:</p>
+<pre><code>ls | my-where [size &gt; 42]
+</code></pre>
+<p>This is a shortcut for:</p>
+<pre><code>ls | my-where (^[size &gt; 42])  # same as syntax 1
+</code></pre>
+</li>
+</ol>
+<hr />
+<p>The <code>Expr</code> value is bound to a stack frame.  This frame will be pushed as an
+&quot;enclosed frame&quot; when the expression is evaluated.</p>
+<h3 id="frame">Frame</h3>
+<p>A value that represents a stack frame.</p>
+<p>You can turn it into a Dict with <code>dict(myframe)</code>.</p>
+<h3 id="debugframe">DebugFrame</h3>
+<p>An opaque value returned by <a href="chap-type-method.html#getDebugStack">vm.getDebugStack()</a>, which has a <code>toString()</code>
+method.</p>
+<p>Logically, it represents one of:</p>
+<ol>
+<li>An invocation of a proc or shell function</li>
+<li>A YSH func call</li>
+<li>The OSH <a href="chap-builtin-cmd.html#source">source</a> builtin</li>
+<li>The YSH <a href="chap-builtin-cmd.html#use">use</a> builtin</li>
+</ol>
+<h3 id="tostring">toString()</h3>
+<p>Return a string representing the <code>DebugFrame</code> value.</p>
+<p>We recommend that you print each frame with a numeric prefix, like this:</p>
+
+<pre><code class="language-none">proc print-stack {
+  for i, frame in (vm.getDebugStack()) {
+    write --end '' -- &quot;  #$[i+1] $[frame.toString()]&quot;
+  }
+}
+</code></pre>
+<p>Then the output will look like:</p>
+<pre><code class="language-none">  #1 main.ysh
+    source lib.ysh
+    ^~~~~~
+  #2 lib.ysh
+    print-stack
+    ^~~~~~~~~~~
+</code></pre>
+<h3 id="io">io</h3>
+<h3 id="stdin">stdin</h3>
+<p>Returns the singleton <code>stdin</code> value, which you can iterate over:</p>
+<pre><code>seq 3 | for line in (io.stdin) {
+   echo &quot;+$line&quot;
+}
+# =&gt;
+# +1
+# +2
+# +3
+</code></pre>
+<p>This is buffered line-based I/O, as opposed to the unbuffered I/O of the <a href="chap-builtin-cmd.html#read">read</a>
+builtin.</p>
+<h3 id="ioeval">io/eval()</h3>
+<p>Given a <code>Command</code> value (e.g. a block argument), execute it, and return <code>null</code>.</p>
+<pre><code>var cmd = ^(echo hi)
+call io-&gt;eval(cmd)  # =&gt; hi
+</code></pre>
+<p>This method is more principled and flexible than shell's <a href="chap-builtin-cmd.html#cmd/eval">eval</a> builtin.
+It's especially useful in pure functions.</p>
+<p>It accepts optional args that let you control name binding:</p>
+<ul>
+<li><code>dollar0</code> for <code>$0</code></li>
+<li><code>pos_args</code> for <code>$1 $2 $3</code></li>
+<li><code>vars</code> for named variables</li>
+</ul>
+<p>Example:</p>
+<pre><code>var cmd = ^(echo &quot;zero $0, one $1, named $x&quot;)
+call io-&gt;eval(cmd, dollar0=&quot;z&quot;, pos_args=['one'], vars={x: &quot;x&quot;})
+# =&gt; zero z, one one, named x
+</code></pre>
+<p>Scoping rules:</p>
+<ul>
+<li>The frame that contains the <code>Command</code>, e.g.  <code>^(echo hi)</code> or <code>p { echo hi }</code>,
+is called the <em>captured</em> frame.</li>
+<li>Normally, a <code>Command</code> is evaluated in a new stack frame, which &quot;encloses&quot; the
+captured frame.  That is, a <code>Command</code> is a <em>closure</em>.</li>
+</ul>
+<p>The <code>in_captured_frame</code> argument changes this behavior:</p>
+<pre><code>call io-&gt;eval(cmd, pos_args=['one'], in_captured_frame=true)
+</code></pre>
+<p>In this case, the captured frame becomes the local frame.  It's useful for
+creating procs that behave like builtins:</p>
+<pre><code>my-cd /tmp {           # my-cd is a proc, which pushes a new stack frame
+  var listing = $(ls)  # This variable is created in the captured frame
+}
+echo $listing          # It's still visible after the proc returns
+</code></pre>
+<hr />
+<p>When the <code>eval()</code> method is passed <code>to_dict=true</code>, it returns a <code>Dict</code>
+corresponding to the stack frame that the <code>Command</code> is evaluated in.</p>
+<p>Example:</p>
+<pre><code>var x = 10  # captured
+var cmd = ^(var a = 42; var hidden_ = 'h'; var b = x + 1; )
+
+var d = io-&gt;eval(cmd, to_dict=true)
+
+pp (d)  # =&gt; {a: 42, b: 11}
+</code></pre>
+<p>Names that end with an underscore <code>_</code> are not copied, so <code>hidden_</code> is not in
+the <code>Dict</code>.</p>
+<hr />
+<p>To evaluate &quot;purely&quot;, use the <a href="chap-builtin-func.html#func/eval"><code>eval()</code></a> function.</p>
+<h3 id="ioevalexpr">io/evalExpr()</h3>
+<p>Given an <code>Expr</code> value, evaluate it and return its value:</p>
+<pre><code>var i = 42
+var expr = ^[i + 1] 
+
+= io-&gt;evalExpr(expr)  # =&gt; 43
+</code></pre>
+<p>It accepts optional args that let you control name binding:</p>
+<ul>
+<li><code>pos_args</code> for <code>$1 $2 $3</code></li>
+<li><code>dollar0</code> for <code>$0</code></li>
+<li><code>vars</code> for named variables</li>
+</ul>
+<p>Example:</p>
+<pre><code>var expr = ^[&quot;zero $0, one $1, named $x&quot;]
+var s = io-&gt;evalExpr(expr, dollar0=&quot;z&quot;, pos_args=['one'], vars={x: &quot;x&quot;})
+echo $s  # =&gt; zero z, one one, named x
+</code></pre>
+<p>Note that these expressions that have effects:</p>
+<ul>
+<li><code>^[ myplace-&gt;setValue(42) ]</code> - memory operation</li>
+<li><code>^[ $(echo 42 &gt; hi) ]</code> - I/O operation</li>
+</ul>
+<hr />
+<p>To evaluate &quot;purely&quot;, use the <a href="chap-builtin-func.html#func/evalExpr"><code>evalExpr()</code></a> function.</p>
+<h3 id="capturestdout">captureStdout()</h3>
+<p>Run a Command, and return its stdout as a astring.</p>
+<pre><code>var c = ^(echo hi)
+var stdout_str = io.captureStdout(c)  # =&gt; &quot;hi&quot;
+</code></pre>
+<p>It's like <code>$()</code> <a href="chap-word-lang.html#command-sub">command subs</a>, but can be used in pure functions
+that have access to <code>io</code>.</p>
+<p><code>NUL</code> bytes and any trailing newline <code>\n</code> is removed,</p>
+<p>If the command fails, <code>captureStdout()</code> raises an error, which can be caught
+with <code>try</code>.</p>
+<pre><code>try {
+  var s = io.captureStdout(c)
+}
+</code></pre>
+<h3 id="captureall">captureAll()</h3>
+<p>Run a Command, and return its <code>stdout</code> string, <code>stderr</code> string, and integer
+<code>status</code>.</p>
+<pre><code>var c = ^(echo out; echo err &gt;&amp;2)
+var r = io.captureAll(c)  # =&gt; {stdout: b'out\n', stderr: b'err\n', status: 0}
+</code></pre>
+<p>It's similar to <code>io.captureStdout</code>, but returns more info.</p>
+<ul>
+<li>
+<p>NUL bytes and trailing newlines <code>\n</code> are <strong>not</strong> removed.</p>
+</li>
+<li>
+<p>Because it captures the status, it doesn't fail when the status is non-zero.</p>
+<p>= io.captureAll(^(echo stdout; echo stderr &gt;&amp;2; exit 3))
+(Dict)
+{
+stdout: 'stdout\n',
+stderr: 'stderr\n',
+status: 3
+}</p>
+</li>
+</ul>
+<h3 id="promptval">promptVal()</h3>
+<p>An API the wraps the <code>$PS1</code> language.  For example, to simulate <code>PS1='\w\$ '</code>:</p>
+<pre><code>func renderPrompt(io) {
+  var parts = []
+  call parts-&gt;append(io.promptVal('w'))  # pass 'w' for \w
+  call parts-&gt;append(io.promptVal('$'))  # pass '$' for \$
+  call parts-&gt;append(' ')
+  return (join(parts))
+}
+</code></pre>
+<h3 id="time">time()</h3>
+<p>TODO: Depends on system clock.</p>
+<h3 id="strftime">strftime()</h3>
+<p>TODO: Like the awk function, this takes an timestamp directly.</p>
+<p>In other words, it calls C localtime() (which depends on the time zone
+database), and then C strftime().</p>
+<h3 id="glob">glob()</h3>
+<p>Return a list of of files that match a glob pattern:</p>
+<pre><code>= io.glob('*.py')  # =&gt; (List) ['__init__.py']
+</code></pre>
+<p>It respects these shell filters:</p>
+<ul>
+<li><a href="chap-special-var.html#GLOBIGNORE">GLOBIGNORE</a></li>
+<li><a href="chap-option.html#Globbing">Globbing options</a>
+<ul>
+<li><code>dotglob globskipdots</code> (from bash)</li>
+<li><code>no_dash_glob</code> (from Oils)</li>
+<li>(It doesn't respect options like <code>noglob</code> or <code>failglob</code>)</li>
+</ul>
+</li>
+</ul>
+<p>If the underlying libc <code>glob()</code> function returns an error, this function will
+raise an error.</p>
+<p>See <a href="chap-mini-lang.html#glob-pat">glob-pat</a> for the pattern syntax.</p>
+<h3 id="libcglob">libcGlob()</h3>
+<p>Return a list of of files that match a glob pattern.</p>
+<pre><code>= io.libcGlob('*.py')  # =&gt; (List) ['__init__.py']
+</code></pre>
+<p>Unlike <code>io.glob()</code>, it does <strong>not</strong> respect shell filters.</p>
+<p>If the underlying libc <code>glob()</code> function returns an error, this function will
+raise an error.</p>
+<p>See <a href="chap-mini-lang.html#glob-pat">glob-pat</a> for the pattern syntax.</p>
+<h3 id="vm">vm</h3>
+<p>An object with functions for introspecting the Oils VM.</p>
+<h3 id="getframe">getFrame()</h3>
+<p>Given an index, get a handle to a call stack frame.</p>
+<pre><code>proc p {
+  var frame
+  setvar frame = vm.getFrame(0)   # global frame
+  setvar frame = vm.getFrame(1)   # first frame pushed on the global frame
+
+  setvar frame = vm.getFrame(-1)  # the current frame, aka local frame
+  setvar frame = vm.getFrame(-2)  # the calling frame
+}
+p
+</code></pre>
+<p>If the index is out of range, an error is raised.</p>
+<h3 id="getdebugstack">getDebugStack()</h3>
+<p>Returns a list of <a href="#DebugFrame">DebugFrame</a> values, representing the current call stack.</p>
+<h3 id="id">id()</h3>
+<p>Returns an integer ID for mutable values like List, Dict, and Obj.</p>
+<pre><code>= vm.id({})  # =&gt; (Int)  123
+</code></pre>
+<p>You can use it to test if two names refer to the same instance.</p>
+<p><code>vm.id()</code> is undefined on immutable values like Bool, Int, Float, Str, etc.</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>title: Types and Methods (Oils Reference)
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: ..
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>body_css_class: width40
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>preserve_anchor_case: yes
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>---
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>&lt;div class="doc-ref-header"&gt;
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>[Oils Reference](index.html) &amp;mdash; Chapter **Types and Methods**
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>This chapter describes YSH types and methods.  There are also two OSH types for
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>bash compatibility.
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>&lt;span class="in-progress"&gt;(in progress)&lt;/span&gt;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>&lt;div id="dense-toc"&gt;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>## OSH
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>These two types are for OSH code only.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>### BashArray
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>A bash array holds a sequence of strings.  Some entries may be **unset** (not
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>an empty string).
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>See [sh-init-list][] and [sh-array][] for creation/mutation of BashArray.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>In YSH, prefer to use [List](#List) instances.
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>[sh-array]: chap-osh-assign.html#sh-array
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>[sh-init-list]: chap-osh-assign.html#sh-init-list
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>### BashAssoc
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>A bash associative array is a mapping from strings to strings.
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>See [sh-init-list][] and [sh-assoc][] for creation/mutation of BashAssoc.  In
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>YSH, prefer to use [Dict](#Dict) instances.
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>[sh-assoc]: chap-osh-assign.html#sh-assoc
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>## Atoms
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>&lt;!-- TODO:
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>true and false should be SINGLETONS
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>null is already a singleton
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>--&gt;
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>### Null
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>An `Obj` instance representing the `Null` type.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>The `Null` type has a single value spelled `null`.  (Related:
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>[atom-literal][]).
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>[atom-literal]: chap-expr-lang.html#atom-literal
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>### null
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>A value that's not equal to any other.  Values that aren't explicitly
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>initialized are `null`, e.g.
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>    var x
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    = x  # =&gt; (Null)   null
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>Its type is `Null`.
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>### Bool
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>An `Obj` instance representing the boolean type.
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>This type has 2 values: `true` and `false`.  (Related: [atom-literal][]).
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>### expr/true
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>A single value representing truth, e.g.
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>    = 42 === 42  # =&gt; true
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>### expr/false
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>A single value representing the opposite of truth, e.g.
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>    = 42 === 3  # =&gt; false
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>## Numbers
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>### Int
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>Integers are currently 64-bit signed integers (on all platforms).  TODO: they
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>should be arbitrary precision.
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>There are many way of writing integers; see [int-literal][].
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>In shell, ASCII strings like `'42'` are often used for calculations on
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>integers.  But you can use a "real" integer type in YSH.
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>[int-literal]: chap-expr-lang.html#int-literal
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>### Float
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>YSH has 64-bit floating point numbers.  See [float-literal][] for how to denote
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>them.
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>[float-literal]: chap-expr-lang.html#float-literal
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>### Range
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>  
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>A `Range` is a pair of two numbers, used for iteration.  See [range][] for how
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>to denote them.
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>Ranges are used for iteration; see [ysh-for][].
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>[range]: chap-expr-lang.html#range
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>[ysh-for]: chap-cmd-lang.html#ysh-for
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>## String
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>In Oils, strings may contains any sequence of bytes, which may be UTF-8
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>encoded.
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>Internal NUL bytes (`0x00`) are allowed.
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>When passing such strings to say the [cd][] builtin, the string will be
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>truncated before the NUL.  This is because most C functions like `chdir()` take
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>NUL-terminated strings.
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>[cd]: chap-builtin-cmd.html#cd
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>### Str
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>An `Obj` instance representing the string type.  Let's use this definition:
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>    var mystr = 'mystr'
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>### find()
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>Returns the index of the first occurrence of the substring found within
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>the slice of string[start:end]. Optional named parameters 'start' and
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>'end' are byte indices into the searched string.
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>If the substring is empty, it's always immediately found (unless the sliced
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>range points past the string).
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>If the substring is not found, returns -1.
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>```raw
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>var i = mystr.find('y')
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>var i = mystr.find('y', start=0, end=2)
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>```
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>### findLast()
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>Returns the index of the last occurrence of the substring found within
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>the slice of string[start:end]. Optional named parameters 'start' and
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>'end' are byte indices into the searched string.
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>If the substring is empty, it's always immediately found (unless the sliced
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>range points past the string).
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>If the substring is not found, returns -1.
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>```raw
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>var i = mystr.findLast('y')
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>var i = mystr.findLast('y', start=0, end=2)
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>```
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>### contains()
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>Returns true if the substring occurs in the string, false otherwise.
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>```raw
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>= mystr.contains('y')
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>```
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>For functions performing a regex search, see [`search`](#search).
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>&lt;!-- Note: Python also has start, end indices, to reduce allocations --&gt;
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>### replace()
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>Replace substrings with a given string.
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>    = mystr.replace('OSH', 'YSH')
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>Or replace an Eggex with a string or function.
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>    = mystr.replace(/ d+ /, "&lt;redacted&gt;")  # =&gt; "code is &lt;redacted&gt;"
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>Refer to Eggex captures with replacement expressions. Captured values can be
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>referenced with `$1`, `$2`, etc.
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>    var mystr = '1989-06-08'
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>    var pat = / &lt;capture d{4}&gt; '-' &lt;capture d{2}&gt; '-' &lt;capture d{2}&gt; /
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>    = mystr.replace(pat, ^"Year: $1, Month: $2, Day: $3")
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>Captures can also be named.
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>    = mystr.replace(/ &lt;capture digit{4} as year : int&gt; /, ^"$[year + 1]")
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>`$0` refers to the entire capture itself in a substitution string.
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>    var mystr = "replace with mystr.replace()"
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>    = mystr.replace(/ alpha+ '.' alpha+ '()' /, ^"&lt;code&gt;$0&lt;/code&gt;")
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>    # =&gt; "replace with &lt;code&gt;mystr.replace()&lt;/code&gt;"
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>In addition to captures, other variables can be referenced within a replacement
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>expression.
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>    var myvar = 'zz'
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>    = mystr.replace(/ &lt;capture alpha+&gt; /, ^"$1 and $myvar")
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>To limit the number of replacements, pass in a named count argument. By default
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>the count is `-1`. For any count in [0, `MAX_INT`], there will be at most count
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>replacements. Any negative count means "replace all" (i.e. `count=-2` behaves
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>exactly like `count=-1`).
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>    var mystr = "bob has a friend named bob"
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>    = mystr.replace("bob", "Bob", count=1)   # =&gt; "Bob has a friend named bob"
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>    = mystr.replace("bob", "Bob", count=-1)  # =&gt; "Bob has a friend named Bob"
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>The following matrix of signatures are supported by `replace()`:
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>```raw
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>= mystr.replace(string_val, subst_str)
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>= mystr.replace(string_val, subst_expr)
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>= mystr.replace(eggex_val, subst_str)
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>= mystr.replace(eggex_val, subst_expr)
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>```
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>Replacing by an `Eggex` has some limitations:
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>- If a `search()` results in an empty string match, eg.
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>  `'abc'.split(/ space* /)`, then we raise an error to avoid an infinite loop.
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>- The string to replace on cannot contain NUL bytes because we use the libc
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>  regex engine.
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>### startsWith()
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>Checks if a string starts with a pattern, returning true if it does or false if
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>it does not.
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>    = b'YSH123'.startsWith(b'YSH')  # =&gt; true
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>    = b'123YSH'.startsWith(b'YSH')  # =&gt; false
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>    = b'123YSH'.startsWith(/ d+ /)  # =&gt; true
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>    = b'YSH123'.startsWith(/ d+ /)  # =&gt; false
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>Matching is done based on bytes, not runes.
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>    = b'\yce\ya3'                 # =&gt; (Str)   "Σ"
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>    = 'Σ'.startsWith(b'\yce')     # =&gt; true
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>    = 'Σ'.endsWith(b'\ya3')       # =&gt; true
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>### endsWith()
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>Like `startsWith()` but returns true if the _end_ of the string matches.
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>    = b'123YSH'.endsWith('YSH')   # =&gt; true
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>    = b'YSH123'.endsWith(/ d+ /)  # =&gt; true
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>### trim()
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>Removes text from the start and end of a `Str`.
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>To specify what to remove, pass either a `Str` argument:
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>    = 'xxxYSHxxx'.trim('xxx')      # =&gt; 'YSH'
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>    = 'xxxYSH   '.trim('xxx')      # =&gt; 'YSH   '
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>    = '   YSHxxx'.trim('xxx')      # =&gt; '   YSH'
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>    = '   YSH   '.trim('xxx')      # =&gt; '   YSH   '
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>Or an `Eggex` argument:
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>    = '123YSH456'.trim(/ d+ /)     # =&gt; 'YSH'
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>If no arguments are passed, whitespace is removed:
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>    = b' YSH\n'.trim()             # =&gt; 'YSH'
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>These code points are considered whitespace:
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>- `U+0009` - Horizontal tab `\t`
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>- `U+000A` - Newline `\n`
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>- `U+000B` - Vertical tab `\u{b}`
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>- `U+000C` - Form feed `\f`
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>- `U+000D` - Carriage return `\r`
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>- `U+0020` - Normal space `' '`
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>- `U+00A0` - No-break space (NBSP) `\u{a0}`
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>- `U+FEFF` - Zero-width no-break space (ZWNBSP) `\u{feff}`
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>To obtain code points, Oils decodes the string as UTF-8.  Bytes that are not
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>valid UTF-8 cause a fatal error.
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>Other code points are considered whitespace in the Unicode standard, but we use
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>only the ones above, so that these methods have a stable specification.
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>---
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>Note that Eggex patterns compile to POSIX extended regular expressions (ERE),
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>which have a different notion of whitespace:
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>- `/blank/` - matches `\t`, normal space
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>- `/space/` - matches `\t \n`, vertical tab, `\f \r`, normal space, and
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>  possibly Unicode separators `\p{Z}`
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>&lt;!-- TODO: link to a section on POSIX ERE and Unicode --&gt;
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>### trimStart()
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>Like `trim()` but only removes characters from the _start_ of the string.
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>    = b' YSH\n'   .trimStart()        # =&gt; b'YSH\n'
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>    = b'xxxYSHxxx'.trimStart('xxx')   # =&gt;  'YSHxxx'
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>    = b'123YSH456'.trimStart(/ d+ /)  # =&gt;  'YSH456'
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>### trimEnd()
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>Like `trim()` but only removes characters from the _end_ of the string.
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>    = b' YSH\n'   .trimEnd()          # =&gt; ' YSH'
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>    = b'xxxYSHxxx'.trimEnd('xxx')     # =&gt; 'xxxYSH'
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>    = b'123YSH456'.trimEnd(/ d+ /)    # =&gt; '123YSH'
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>### upper()
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>Respects unicode.
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>### lower()
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>Respects unicode.
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>### search()
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>Search for a regex in the string.  Return a [Match](#Match) value for the first
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>occurrence, or `null` if no match is found.
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>    var m = 'hi world'.search(/[a e i o u]/)  # search for vowels
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>    = m.start(0)  # =&gt; index 1, matching 'i'
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>    var m = 'hi world'.search(/'foo'/)
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>    = m           # =&gt; null
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>The `pos` parameter lets you start searching in the middle of the string:
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>    var m = 'hi world'.search(/[a e i o u]/, pos=3)
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>    = m.start(0)  # =&gt; index 4, matching 'o'
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>    var m = 'hi world'.search(/[a e i o u]/, pos=5)
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>    = m           # =&gt; null, no more matches
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>Notes:
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>- `%start` aka `^` will match only when `pos === 0`.
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>- This method behaves like Python's `re.search()`.
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>### leftMatch()
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>Test whether the regex matches the string at the given `pos`, which is `0` by
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>default.  That is, it does **not** look ahead for matches, unlike the
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>`search()` method.
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>Returns a [Match](#Match) value, or `null` if it doesn't match.
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>    var m = 'ale'.leftMatch(/[a e i o u]/)
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>    = m.start(0)  # =&gt; index 0 for 'a'
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>    var m = 'hi world'.leftMatch(/[a e i o u]/)
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>    = m           # =&gt; null, because 'h' is not a vowel
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>The `pos` parameter lets you match in the middle of the string:
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>    var m = 'hi world'.leftMatch(/[a e i o u]/, pos=1)
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>    = m.start(0)  # =&gt; index 1, matching 'i'
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>    var m = 'hi world'.leftMatch(/[a e i o u]/, pos=3)
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>    = m           # null, because 'w' is not a vowel
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>`leftMatch()` and `pos` can be used to implement iterative lexers.  See [YSH
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>Regex API](../ysh-regex-api.html).
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>Notes:
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>- The difference between `leftMatch()` and `search()` is like Python's
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>  `re.match()` versus `re.search()`.
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>- Unlike `search()`, `%start` aka `^` may match when `pos !== 0`.
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>  - This is a quirk compared to Python: under the hood, `leftMatch()` is
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>    implemented with `^`.
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>- The eggex flag `reg_newline` (libc `REG_NEWLINE`) affects the meaning of `^`.
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>  Generally speaking, avoid using `leftMatch()` with patterns with
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>  `reg_newline` set.
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>### split()
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>Split a string by a `Str` separator `sep` into a `List` of chunks.
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>    pp ('a;b;;c'.split(';'))       # =&gt; ["a", "b", "", "c"]
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>    pp ('a&lt;&gt;b&lt;&gt;c&lt;d'.split('&lt;&gt;'))   # =&gt; ["a", "b", "c&lt;d"]
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>    pp ('🌞🌝🌞🌝🌞'.split('🌝'))  # =&gt; ["🌞", "🌞", "🌞"]
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>Or split using an `Eggex`.
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>    pp ('a b  cd'.split(/ space+ /))   # =&gt; ["a", "b", "cd"]
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>    pp ('a,b;c'.split(/ ',' | ';' /))  # =&gt; ["a", "b", "c"]
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>Optionally, provide a `count` to split on `sep` at most `count` times. A
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>negative `count` will split on all occurrences of `sep`.
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>    pp ('a;b;;c'.split(';', count=2))   # =&gt; ["a", "b", ";c"]
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>    pp ('a;b;;c'.split(';', count=-1))  # =&gt; ["a", "b", "", "c"]
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>Passing an empty `sep` will result in an error.
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>```raw
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>pp ('abc'.split(''))  # =&gt; Error: Sep cannot be ""
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>```
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>Splitting by an `Eggex` has some limitations:
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>- If a `search()` results in an empty string match, eg.
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>  `'abc'.split(/ space* /)`, then we raise an error to avoid an infinite loop.
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>- The string to split cannot contain NUL bytes because we use the libc regex
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>  engine.
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>### lines()
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>Split a string into lines N lines, where N is the number of newlines.
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>    var s = u'foo\nbar\n'  # 2 lines
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>    = s.lines()            # =&gt; ['foo', 'bar']
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>Notice that the result has 2 lines, where as `s.split('\n')` would have 3.
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>---
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>Pass `eol=` to override the default delimiter of `\n`:
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>    var s = b'foo\y00bar\y00'  # 2 lines terminated by NUL
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>    = s.lines(eol=\y00)        # =&gt; ['foo', 'bar']
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>(This is useful for the output of `find . -print0`.)
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>Notes:
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>- Use `read --all` and `_reply.lines()` to replace the bash builtin
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>  [readarray][] aka [mapfile][].
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>- There is no special handling of carriage returns (`\r`), although you can
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>  pass `eol=u'\r\n'`.
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>[readarray]: chap-builtin-cmd.html#readarray
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>[mapfile]: chap-builtin-cmd.html#mapfile
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>## Patterns
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>### Eggex
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>An `Eggex` is a composable regular expression.  It can be spliced into other
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>regular expressions.
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>### Match
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>A `Match` is the result searching for an `Eggex` within a `Str`.
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>### group()
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>Returns the string that matched a regex capture group.  Group 0 is the entire
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>match.
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>    var m = '10:59'.search(/ ':' &lt;capture d+&gt; /)
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>    echo $[m.group(0)]  # =&gt; ':59'
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>    echo $[m.group(1)]  # =&gt; '59'
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>Matches can be named with `as NAME`:
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>    var m = '10:59'.search(/ ':' &lt;capture d+ as minute&gt; /)
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>And then accessed by the same name:
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>    echo $[m.group('minute')]  # =&gt; '59'
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>### start()
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>Like `group()`, but returns the **start** position of a regex capture group,
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>rather than its value.
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>    var m = '10:59'.search(/ ':' &lt;capture d+ as minute&gt; /)
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>    echo $[m.start(0)]         # =&gt; position 2 for ':59'
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>    echo $[m.start(1)]         # =&gt; position 3 for '59'
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>    echo $[m.start('minute')]  # =&gt; position 3 for '59'
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>### end()
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>Like `group()`, but returns the **end** position of a regex capture group,
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>rather than its value.
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>    var m = '10:59'.search(/ ':' &lt;capture d+ as minute&gt; /)
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>    echo $[m.end(0)]         # =&gt; position 5 for ':59'
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>    echo $[m.end(1)]         # =&gt; position 5 for '59'
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>    echo $[m.end('minute')]  # =&gt; 5 for '59'
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>## Containers
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>### List
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>An `Obj` instance representing the `List` type.
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>A List contains an ordered sequence of values.
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>### List/append()
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>Add an element to a list.
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>    var fruits = :|apple banana pear|
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>    call fruits-&gt;append('orange')
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>    echo @fruits  # =&gt; apple banana pear orange
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>Similar names: [append][]
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>[append]: chap-index.html#append
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>### pop()
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>remove an element from a list and return it.
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>    var fruits = :|apple banana pear orange|
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>    var last = fruits-&gt;pop()  # 'orange' is removed AND returned
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>    echo $last                # =&gt; orange
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>    echo @fruits              # =&gt; apple banana pear
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>### extend()
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>Extend an existing list with the elements of another list.
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>    var foods = :|cheese chocolate|
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>    var fruits = :|apple banana|
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>    call foods-&gt;extend(fruits)
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>    echo @foods  # =&gt; cheese chocolate apple banana
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>### indexOf()
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>Returns the first index of the element in the list, or -1 if it's not present.
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>    var names = :| Jane Peter Joana Sam |
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>    echo $[names.indexOf('Sam')]    # =&gt; 3
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>    echo $[names.indexOf('Simon')]  # =&gt; -1
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>### insert()
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>Insert an element into the list at the given index.
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>    var hills = :| pillar glaramara helvellyn |
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>    call hills-&gt;insert(1, 'raise')
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>    echo @hills  # =&gt; pillar raise glaramara helvellyn
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>- If you pass an index greater than the list length, the item will be inserted
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>  at the end.
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>- If you pass a negative index, it's interpreted as relative to the end of the
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>  list, like slicing.
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>  - If the negative index is out of bounds, the item will be inserted at the
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>    beginning of the list.
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>### lastIndexOf()
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>Returns the index of the last occurring instance of the specified
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>element in the list, or -1 if it's not present.
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>    var names = :| Sam Alice Sam Sam |
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>    echo $[names.lastIndexOf('Sam')]    # =&gt; 3
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>    echo $[names.lastIndexOf('Simon')]  # =&gt; -1
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>### remove()
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>Remove the first instance of the specified element from the list, if it exists.
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>Returns `null`, even if the element did not exist.
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>    var lakes = :| coniston derwent wast |
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>    call lakes-&gt;remove('wast')
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>    echo @lakes  # =&gt; coniston derwent
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>### reverse()
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>Reverses a list in place.
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>    var fruits = :|apple banana pear|
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>    call fruits-&gt;reverse()
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>    echo @fruits  # =&gt; pear banana apple
+</td></tr><tr><td class=num>596</td><td id=L596 class=line>
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>### List/clear()
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>Remove all entries from the List:
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>    var fruits = :|apple banana pear|
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>    call fruits-&gt;clear()
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>    echo $[len(fruits)]  # =&gt; 0
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>### Dict
+</td></tr><tr><td class=num>606</td><td id=L606 class=line>
+</td></tr><tr><td class=num>607</td><td id=L607 class=line>An `Obj` instance representing the `Dict` type.
+</td></tr><tr><td class=num>608</td><td id=L608 class=line>
+</td></tr><tr><td class=num>609</td><td id=L609 class=line>A Dict contains an ordered sequence of key-value pairs.  Given the key, the
+</td></tr><tr><td class=num>610</td><td id=L610 class=line>value can be retrieved efficiently.
+</td></tr><tr><td class=num>611</td><td id=L611 class=line>
+</td></tr><tr><td class=num>612</td><td id=L612 class=line>Let's use this definition:
+</td></tr><tr><td class=num>613</td><td id=L613 class=line>
+</td></tr><tr><td class=num>614</td><td id=L614 class=line>    var mydict = {}
+</td></tr><tr><td class=num>615</td><td id=L615 class=line>
+</td></tr><tr><td class=num>616</td><td id=L616 class=line>### erase()
+</td></tr><tr><td class=num>617</td><td id=L617 class=line>
+</td></tr><tr><td class=num>618</td><td id=L618 class=line>Ensures that the given key does not exist in the dictionary.
+</td></tr><tr><td class=num>619</td><td id=L619 class=line>
+</td></tr><tr><td class=num>620</td><td id=L620 class=line>    var book = {
+</td></tr><tr><td class=num>621</td><td id=L621 class=line>      title: 'The Histories',
+</td></tr><tr><td class=num>622</td><td id=L622 class=line>      author: 'Herodotus',
+</td></tr><tr><td class=num>623</td><td id=L623 class=line>    }
+</td></tr><tr><td class=num>624</td><td id=L624 class=line>    = book
+</td></tr><tr><td class=num>625</td><td id=L625 class=line>    # =&gt; (Dict)   {title: 'The Histories', author: 'Herodotus'}
+</td></tr><tr><td class=num>626</td><td id=L626 class=line>
+</td></tr><tr><td class=num>627</td><td id=L627 class=line>    call book-&gt;erase('author')
+</td></tr><tr><td class=num>628</td><td id=L628 class=line>    = book
+</td></tr><tr><td class=num>629</td><td id=L629 class=line>    # =&gt; (Dict)   {title: 'The Histories'}
+</td></tr><tr><td class=num>630</td><td id=L630 class=line>
+</td></tr><tr><td class=num>631</td><td id=L631 class=line>    # repeating the erase call does not cause an error
+</td></tr><tr><td class=num>632</td><td id=L632 class=line>    call book-&gt;erase('author')
+</td></tr><tr><td class=num>633</td><td id=L633 class=line>    = book
+</td></tr><tr><td class=num>634</td><td id=L634 class=line>    # =&gt; (Dict)   {title: 'The Histories'}
+</td></tr><tr><td class=num>635</td><td id=L635 class=line>
+</td></tr><tr><td class=num>636</td><td id=L636 class=line>### append()
+</td></tr><tr><td class=num>637</td><td id=L637 class=line>
+</td></tr><tr><td class=num>638</td><td id=L638 class=line>Appends the given value to the list pointed to by the key:
+</td></tr><tr><td class=num>639</td><td id=L639 class=line>
+</td></tr><tr><td class=num>640</td><td id=L640 class=line>    var mydict = {a: [1]}
+</td></tr><tr><td class=num>641</td><td id=L641 class=line>    = mydict
+</td></tr><tr><td class=num>642</td><td id=L642 class=line>    # =&gt; (Dict)   {a: [1]}
+</td></tr><tr><td class=num>643</td><td id=L643 class=line>
+</td></tr><tr><td class=num>644</td><td id=L644 class=line>    call mydict-&gt;append('a', 2)
+</td></tr><tr><td class=num>645</td><td id=L645 class=line>    = mydict
+</td></tr><tr><td class=num>646</td><td id=L646 class=line>    # =&gt; (Dict)   {a: [1, 2]}
+</td></tr><tr><td class=num>647</td><td id=L647 class=line>
+</td></tr><tr><td class=num>648</td><td id=L648 class=line>    call mydict-&gt;append('a', 'b')
+</td></tr><tr><td class=num>649</td><td id=L649 class=line>    = mydict
+</td></tr><tr><td class=num>650</td><td id=L650 class=line>    # =&gt; (Dict)   {a: [1, 2, 'b']}
+</td></tr><tr><td class=num>651</td><td id=L651 class=line>
+</td></tr><tr><td class=num>652</td><td id=L652 class=line>If the key doesn't have a binding, append() creates an empty list first:
+</td></tr><tr><td class=num>653</td><td id=L653 class=line>
+</td></tr><tr><td class=num>654</td><td id=L654 class=line>    call mydict-&gt;append('b', 1)
+</td></tr><tr><td class=num>655</td><td id=L655 class=line>    = mydict
+</td></tr><tr><td class=num>656</td><td id=L656 class=line>    # =&gt; (Dict)   {a: [1, 2, 'b'], b: [1]}
+</td></tr><tr><td class=num>657</td><td id=L657 class=line>
+</td></tr><tr><td class=num>658</td><td id=L658 class=line>    call mydict-&gt;append('c', [1,2])
+</td></tr><tr><td class=num>659</td><td id=L659 class=line>    = mydict
+</td></tr><tr><td class=num>660</td><td id=L660 class=line>    # =&gt; (Dict)   {a: [1, 2, 'b'], b: [1], c: [[1,2]]}
+</td></tr><tr><td class=num>661</td><td id=L661 class=line>
+</td></tr><tr><td class=num>662</td><td id=L662 class=line>### inc()
+</td></tr><tr><td class=num>663</td><td id=L663 class=line>
+</td></tr><tr><td class=num>664</td><td id=L664 class=line>Add a number to the value associated with a key:
+</td></tr><tr><td class=num>665</td><td id=L665 class=line>
+</td></tr><tr><td class=num>666</td><td id=L666 class=line>    var mydict = {
+</td></tr><tr><td class=num>667</td><td id=L667 class=line>      a: 1,
+</td></tr><tr><td class=num>668</td><td id=L668 class=line>      b: 3.14,
+</td></tr><tr><td class=num>669</td><td id=L669 class=line>    }
+</td></tr><tr><td class=num>670</td><td id=L670 class=line>
+</td></tr><tr><td class=num>671</td><td id=L671 class=line>    = mydict # =&gt; (Dict)   {a: 1, b: 3.14}
+</td></tr><tr><td class=num>672</td><td id=L672 class=line>
+</td></tr><tr><td class=num>673</td><td id=L673 class=line>    call mydict-&gt;inc('a', 2)
+</td></tr><tr><td class=num>674</td><td id=L674 class=line>    = mydict # =&gt; (Dict)   {a: 3, b: 3.14}
+</td></tr><tr><td class=num>675</td><td id=L675 class=line>
+</td></tr><tr><td class=num>676</td><td id=L676 class=line>    call mydict-&gt;inc('b', -2)
+</td></tr><tr><td class=num>677</td><td id=L677 class=line>    = mydict # =&gt; (Dict)   {a: 3, b: 1.14}
+</td></tr><tr><td class=num>678</td><td id=L678 class=line>
+</td></tr><tr><td class=num>679</td><td id=L679 class=line>If the key doesn't exist, then its default value is zero:
+</td></tr><tr><td class=num>680</td><td id=L680 class=line>
+</td></tr><tr><td class=num>681</td><td id=L681 class=line>    call mydict-&gt;inc('c', 1.5)
+</td></tr><tr><td class=num>682</td><td id=L682 class=line>    = mydict # =&gt; (Dict)   {a: 3, b: 1.14, c: 1.5}
+</td></tr><tr><td class=num>683</td><td id=L683 class=line>
+</td></tr><tr><td class=num>684</td><td id=L684 class=line>In other words, it's like `setvar mydict.k += 3`, but you don't have to
+</td></tr><tr><td class=num>685</td><td id=L685 class=line>initialize each value to zero.
+</td></tr><tr><td class=num>686</td><td id=L686 class=line>
+</td></tr><tr><td class=num>687</td><td id=L687 class=line>### update()
+</td></tr><tr><td class=num>688</td><td id=L688 class=line>
+</td></tr><tr><td class=num>689</td><td id=L689 class=line>Modifies the dictionary in place, merging the right operand into the left operand.
+</td></tr><tr><td class=num>690</td><td id=L690 class=line>If a key appears in both dictionaries, right-hand operand wins:
+</td></tr><tr><td class=num>691</td><td id=L691 class=line>
+</td></tr><tr><td class=num>692</td><td id=L692 class=line>    var d = {a: 2, b: 3}
+</td></tr><tr><td class=num>693</td><td id=L693 class=line>    var other = {a: 42}
+</td></tr><tr><td class=num>694</td><td id=L694 class=line>    call d-&gt;update(other)
+</td></tr><tr><td class=num>695</td><td id=L695 class=line>    = d # =&gt; (Dict)   {a: 42, b:3}
+</td></tr><tr><td class=num>696</td><td id=L696 class=line>
+</td></tr><tr><td class=num>697</td><td id=L697 class=line>Related: the [concat][] operator (++), which returns a new Dict instead of
+</td></tr><tr><td class=num>698</td><td id=L698 class=line>mutating the left operand:
+</td></tr><tr><td class=num>699</td><td id=L699 class=line>
+</td></tr><tr><td class=num>700</td><td id=L700 class=line>[concat]: chap-expr-lang.html#concat
+</td></tr><tr><td class=num>701</td><td id=L701 class=line>
+</td></tr><tr><td class=num>702</td><td id=L702 class=line>### Dict/clear()
+</td></tr><tr><td class=num>703</td><td id=L703 class=line>
+</td></tr><tr><td class=num>704</td><td id=L704 class=line>Remove all entries from the Dict:
+</td></tr><tr><td class=num>705</td><td id=L705 class=line>
+</td></tr><tr><td class=num>706</td><td id=L706 class=line>    var d = {key: 'val'}
+</td></tr><tr><td class=num>707</td><td id=L707 class=line>    = len(d)  # =&gt; 1
+</td></tr><tr><td class=num>708</td><td id=L708 class=line>    call d-&gt;clear()
+</td></tr><tr><td class=num>709</td><td id=L709 class=line>    = len(d)  # =&gt; 0
+</td></tr><tr><td class=num>710</td><td id=L710 class=line>
+</td></tr><tr><td class=num>711</td><td id=L711 class=line>### Place
+</td></tr><tr><td class=num>712</td><td id=L712 class=line>
+</td></tr><tr><td class=num>713</td><td id=L713 class=line>### setValue()
+</td></tr><tr><td class=num>714</td><td id=L714 class=line>
+</td></tr><tr><td class=num>715</td><td id=L715 class=line>A Place is used as an "out param" by calling setValue():
+</td></tr><tr><td class=num>716</td><td id=L716 class=line>
+</td></tr><tr><td class=num>717</td><td id=L717 class=line>    proc p (; out) {
+</td></tr><tr><td class=num>718</td><td id=L718 class=line>      call out-&gt;setValue('hi')
+</td></tr><tr><td class=num>719</td><td id=L719 class=line>    }
+</td></tr><tr><td class=num>720</td><td id=L720 class=line>
+</td></tr><tr><td class=num>721</td><td id=L721 class=line>    var x
+</td></tr><tr><td class=num>722</td><td id=L722 class=line>    p (&amp;x)
+</td></tr><tr><td class=num>723</td><td id=L723 class=line>    echo x=$x  # =&gt; x=hi
+</td></tr><tr><td class=num>724</td><td id=L724 class=line>
+</td></tr><tr><td class=num>725</td><td id=L725 class=line>## Code Types
+</td></tr><tr><td class=num>726</td><td id=L726 class=line>
+</td></tr><tr><td class=num>727</td><td id=L727 class=line>### Func
+</td></tr><tr><td class=num>728</td><td id=L728 class=line>
+</td></tr><tr><td class=num>729</td><td id=L729 class=line>The type of a user-defined function.
+</td></tr><tr><td class=num>730</td><td id=L730 class=line>
+</td></tr><tr><td class=num>731</td><td id=L731 class=line>A Func captures the stack frame it was defined in, making it a closure.  It
+</td></tr><tr><td class=num>732</td><td id=L732 class=line>also captures the frame of the module it was defined in.
+</td></tr><tr><td class=num>733</td><td id=L733 class=line>
+</td></tr><tr><td class=num>734</td><td id=L734 class=line>### BuiltinFunc
+</td></tr><tr><td class=num>735</td><td id=L735 class=line>
+</td></tr><tr><td class=num>736</td><td id=L736 class=line>A func that's part of Oils, like `len()`.
+</td></tr><tr><td class=num>737</td><td id=L737 class=line>
+</td></tr><tr><td class=num>738</td><td id=L738 class=line>### BoundFunc
+</td></tr><tr><td class=num>739</td><td id=L739 class=line>
+</td></tr><tr><td class=num>740</td><td id=L740 class=line>The [thin-arrow][] creates a bound func:
+</td></tr><tr><td class=num>741</td><td id=L741 class=line>
+</td></tr><tr><td class=num>742</td><td id=L742 class=line>    var bound2 = [] -&gt; append
+</td></tr><tr><td class=num>743</td><td id=L743 class=line>
+</td></tr><tr><td class=num>744</td><td id=L744 class=line>[thin-arrow]: chap-expr-lang.html#thin-arrow
+</td></tr><tr><td class=num>745</td><td id=L745 class=line>[fat-arrow]: chap-expr-lang.html#thin-arrow
+</td></tr><tr><td class=num>746</td><td id=L746 class=line>
+</td></tr><tr><td class=num>747</td><td id=L747 class=line>### Proc
+</td></tr><tr><td class=num>748</td><td id=L748 class=line>
+</td></tr><tr><td class=num>749</td><td id=L749 class=line>The type of a user-defined proc &amp;mdash; i.e. a "procedure" or "process".
+</td></tr><tr><td class=num>750</td><td id=L750 class=line>
+</td></tr><tr><td class=num>751</td><td id=L751 class=line>A Proc captures the stack frame it was defined in, making it a closure.  It
+</td></tr><tr><td class=num>752</td><td id=L752 class=line>also captures the frame of the module it was defined in.
+</td></tr><tr><td class=num>753</td><td id=L753 class=line>
+</td></tr><tr><td class=num>754</td><td id=L754 class=line>### docComment()
+</td></tr><tr><td class=num>755</td><td id=L755 class=line>
+</td></tr><tr><td class=num>756</td><td id=L756 class=line>Returns the [doc comment][doc-comment] associated with this proc or shell
+</td></tr><tr><td class=num>757</td><td id=L757 class=line>function.
+</td></tr><tr><td class=num>758</td><td id=L758 class=line>
+</td></tr><tr><td class=num>759</td><td id=L759 class=line>If there's no comment, it returns `null`.
+</td></tr><tr><td class=num>760</td><td id=L760 class=line>
+</td></tr><tr><td class=num>761</td><td id=L761 class=line>[doc-comment]: chap-front-end.html#doc-comment
+</td></tr><tr><td class=num>762</td><td id=L762 class=line>
+</td></tr><tr><td class=num>763</td><td id=L763 class=line>### BuiltinProc
+</td></tr><tr><td class=num>764</td><td id=L764 class=line>
+</td></tr><tr><td class=num>765</td><td id=L765 class=line>A builtin proc, aka builtin command, like `module-invoke`.
+</td></tr><tr><td class=num>766</td><td id=L766 class=line>
+</td></tr><tr><td class=num>767</td><td id=L767 class=line>## Objects
+</td></tr><tr><td class=num>768</td><td id=L768 class=line>
+</td></tr><tr><td class=num>769</td><td id=L769 class=line>### Obj
+</td></tr><tr><td class=num>770</td><td id=L770 class=line>
+</td></tr><tr><td class=num>771</td><td id=L771 class=line>An instance of `Obj`, representing the `Obj` type.
+</td></tr><tr><td class=num>772</td><td id=L772 class=line>
+</td></tr><tr><td class=num>773</td><td id=L773 class=line>TODO: make it callable.
+</td></tr><tr><td class=num>774</td><td id=L774 class=line>
+</td></tr><tr><td class=num>775</td><td id=L775 class=line>### `__invoke__`
+</td></tr><tr><td class=num>776</td><td id=L776 class=line>
+</td></tr><tr><td class=num>777</td><td id=L777 class=line>&lt;!-- copied from doc/proc-func-md --&gt;
+</td></tr><tr><td class=num>778</td><td id=L778 class=line>
+</td></tr><tr><td class=num>779</td><td id=L779 class=line>The `__invoke__` meta-method makes an Object "proc-like".
+</td></tr><tr><td class=num>780</td><td id=L780 class=line>
+</td></tr><tr><td class=num>781</td><td id=L781 class=line>First, define a proc, with the first typed arg named `self`:
+</td></tr><tr><td class=num>782</td><td id=L782 class=line>
+</td></tr><tr><td class=num>783</td><td id=L783 class=line>    proc myInvoke (word_param; self, int_param) {
+</td></tr><tr><td class=num>784</td><td id=L784 class=line>      echo "sum = $[self.x + self.y + int_param]"
+</td></tr><tr><td class=num>785</td><td id=L785 class=line>    }
+</td></tr><tr><td class=num>786</td><td id=L786 class=line>
+</td></tr><tr><td class=num>787</td><td id=L787 class=line>Make it the `__invoke__` method of an `Obj`:
+</td></tr><tr><td class=num>788</td><td id=L788 class=line>
+</td></tr><tr><td class=num>789</td><td id=L789 class=line>    var methods = Object(null, {__invoke__: myInvoke})
+</td></tr><tr><td class=num>790</td><td id=L790 class=line>    var invokable_obj = Object(methods, {x: 1, y: 2})
+</td></tr><tr><td class=num>791</td><td id=L791 class=line>
+</td></tr><tr><td class=num>792</td><td id=L792 class=line>Then invoke it like a proc:
+</td></tr><tr><td class=num>793</td><td id=L793 class=line>
+</td></tr><tr><td class=num>794</td><td id=L794 class=line>    invokable_obj myword (3)
+</td></tr><tr><td class=num>795</td><td id=L795 class=line>    # sum =&gt; 6
+</td></tr><tr><td class=num>796</td><td id=L796 class=line>
+</td></tr><tr><td class=num>797</td><td id=L797 class=line>### new
+</td></tr><tr><td class=num>798</td><td id=L798 class=line>
+</td></tr><tr><td class=num>799</td><td id=L799 class=line>Create an object:
+</td></tr><tr><td class=num>800</td><td id=L800 class=line>
+</td></tr><tr><td class=num>801</td><td id=L801 class=line>    func mymethod(self) { 
+</td></tr><tr><td class=num>802</td><td id=L802 class=line>      return (42)
+</td></tr><tr><td class=num>803</td><td id=L803 class=line>    }
+</td></tr><tr><td class=num>804</td><td id=L804 class=line>    var methods = Obj.new({methodName: mymethod}, null)
+</td></tr><tr><td class=num>805</td><td id=L805 class=line>    var instance = Obj.new({x: 3, y: 4}, methods)
+</td></tr><tr><td class=num>806</td><td id=L806 class=line>
+</td></tr><tr><td class=num>807</td><td id=L807 class=line>TODO: This will become `Obj.__call__`, which means it's written `Obj`.
+</td></tr><tr><td class=num>808</td><td id=L808 class=line>
+</td></tr><tr><td class=num>809</td><td id=L809 class=line>### `__call__`
+</td></tr><tr><td class=num>810</td><td id=L810 class=line>
+</td></tr><tr><td class=num>811</td><td id=L811 class=line>TODO
+</td></tr><tr><td class=num>812</td><td id=L812 class=line>
+</td></tr><tr><td class=num>813</td><td id=L813 class=line>### `__index__`
+</td></tr><tr><td class=num>814</td><td id=L814 class=line>
+</td></tr><tr><td class=num>815</td><td id=L815 class=line>The `__index__` meta-method controls what happens when `obj[x]` is evaluated.
+</td></tr><tr><td class=num>816</td><td id=L816 class=line>
+</td></tr><tr><td class=num>817</td><td id=L817 class=line>It's currently used for type objects:
+</td></tr><tr><td class=num>818</td><td id=L818 class=line>
+</td></tr><tr><td class=num>819</td><td id=L819 class=line>    var t = Dict[Str, Int]
+</td></tr><tr><td class=num>820</td><td id=L820 class=line>    assert [t is Dict[Str, Int]]  # always evaluates to the same instance
+</td></tr><tr><td class=num>821</td><td id=L821 class=line>
+</td></tr><tr><td class=num>822</td><td id=L822 class=line>### `__str__`
+</td></tr><tr><td class=num>823</td><td id=L823 class=line>
+</td></tr><tr><td class=num>824</td><td id=L824 class=line>TODO
+</td></tr><tr><td class=num>825</td><td id=L825 class=line>
+</td></tr><tr><td class=num>826</td><td id=L826 class=line>## Reflection
+</td></tr><tr><td class=num>827</td><td id=L827 class=line>
+</td></tr><tr><td class=num>828</td><td id=L828 class=line>Definitions used below:
+</td></tr><tr><td class=num>829</td><td id=L829 class=line>
+</td></tr><tr><td class=num>830</td><td id=L830 class=line>    proc my-cd (dest; ; ; block) {
+</td></tr><tr><td class=num>831</td><td id=L831 class=line>      pushd $dest
+</td></tr><tr><td class=num>832</td><td id=L832 class=line>      call io-&gt;eval(block, in_captured_frame=true)
+</td></tr><tr><td class=num>833</td><td id=L833 class=line>      popd
+</td></tr><tr><td class=num>834</td><td id=L834 class=line>    }
+</td></tr><tr><td class=num>835</td><td id=L835 class=line>    proc my-where (; predicate) {
+</td></tr><tr><td class=num>836</td><td id=L836 class=line>      for line in (io.stdin) {
+</td></tr><tr><td class=num>837</td><td id=L837 class=line>        # dummy implementation that doesn't use predicate
+</td></tr><tr><td class=num>838</td><td id=L838 class=line>        write -- $line
+</td></tr><tr><td class=num>839</td><td id=L839 class=line>      }
+</td></tr><tr><td class=num>840</td><td id=L840 class=line>    }
+</td></tr><tr><td class=num>841</td><td id=L841 class=line>
+</td></tr><tr><td class=num>842</td><td id=L842 class=line>### Command
+</td></tr><tr><td class=num>843</td><td id=L843 class=line>
+</td></tr><tr><td class=num>844</td><td id=L844 class=line>A value of type `Command` represents an unevaluated command.  There are **two**
+</td></tr><tr><td class=num>845</td><td id=L845 class=line>syntaxes for such values:
+</td></tr><tr><td class=num>846</td><td id=L846 class=line>
+</td></tr><tr><td class=num>847</td><td id=L847 class=line>1. In [expression mode][command-vs-expression-mode], a [block
+</td></tr><tr><td class=num>848</td><td id=L848 class=line>   expression][block-expr] looks like this:
+</td></tr><tr><td class=num>849</td><td id=L849 class=line>
+</td></tr><tr><td class=num>850</td><td id=L850 class=line>       var block = ^(echo $PWD; ls *.txt)
+</td></tr><tr><td class=num>851</td><td id=L851 class=line>
+</td></tr><tr><td class=num>852</td><td id=L852 class=line>   This is similar to `$(echo $PWD)` in shell.
+</td></tr><tr><td class=num>853</td><td id=L853 class=line>
+</td></tr><tr><td class=num>854</td><td id=L854 class=line>2. In [command mode][command-vs-expression-mode], a YSH [block-arg][] is 
+</td></tr><tr><td class=num>855</td><td id=L855 class=line>   also of type `Command`:
+</td></tr><tr><td class=num>856</td><td id=L856 class=line>
+</td></tr><tr><td class=num>857</td><td id=L857 class=line>       my-cd /tmp { 
+</td></tr><tr><td class=num>858</td><td id=L858 class=line>         echo $PWD
+</td></tr><tr><td class=num>859</td><td id=L859 class=line>       }
+</td></tr><tr><td class=num>860</td><td id=L860 class=line>
+</td></tr><tr><td class=num>861</td><td id=L861 class=line>   This is similar to `{ echo $PWD; }` in shell ([sh-block][])
+</td></tr><tr><td class=num>862</td><td id=L862 class=line>
+</td></tr><tr><td class=num>863</td><td id=L863 class=line>[brace-group]: chap-cmd-lang.html#sh-block
+</td></tr><tr><td class=num>864</td><td id=L864 class=line>
+</td></tr><tr><td class=num>865</td><td id=L865 class=line>---
+</td></tr><tr><td class=num>866</td><td id=L866 class=line>
+</td></tr><tr><td class=num>867</td><td id=L867 class=line>The `Command` value is bound to a stack frame.  This frame will be pushed as an
+</td></tr><tr><td class=num>868</td><td id=L868 class=line>"enclosed frame" when the command is evaluated.
+</td></tr><tr><td class=num>869</td><td id=L869 class=line>
+</td></tr><tr><td class=num>870</td><td id=L870 class=line>[block-expr]: chap-expr-lang.html#block-expr
+</td></tr><tr><td class=num>871</td><td id=L871 class=line>[block-arg]: chap-cmd-lang.html#block-arg
+</td></tr><tr><td class=num>872</td><td id=L872 class=line>
+</td></tr><tr><td class=num>873</td><td id=L873 class=line>[command-vs-expression-mode]: ../command-vs-expression-mode.html
+</td></tr><tr><td class=num>874</td><td id=L874 class=line>
+</td></tr><tr><td class=num>875</td><td id=L875 class=line>### sourceCode
+</td></tr><tr><td class=num>876</td><td id=L876 class=line>
+</td></tr><tr><td class=num>877</td><td id=L877 class=line>The `Command.sourceCode()` method returns a `Dict` with the source code and
+</td></tr><tr><td class=num>878</td><td id=L878 class=line>location info for a literal block.
+</td></tr><tr><td class=num>879</td><td id=L879 class=line>
+</td></tr><tr><td class=num>880</td><td id=L880 class=line>    # define a proc
+</td></tr><tr><td class=num>881</td><td id=L881 class=line>    proc p ( ; ; ; block) {
+</td></tr><tr><td class=num>882</td><td id=L882 class=line>      = block.sourceCode()
+</td></tr><tr><td class=num>883</td><td id=L883 class=line>    }
+</td></tr><tr><td class=num>884</td><td id=L884 class=line>
+</td></tr><tr><td class=num>885</td><td id=L885 class=line>    # call it with a literal block, getting the source code
+</td></tr><tr><td class=num>886</td><td id=L886 class=line>    p { echo hi }  # =&gt; { location_str:        "[stdin]",
+</td></tr><tr><td class=num>887</td><td id=L887 class=line>                   #      location_start_line: 1,
+</td></tr><tr><td class=num>888</td><td id=L888 class=line>                   #      code_str:            "echo hi\n" }
+</td></tr><tr><td class=num>889</td><td id=L889 class=line>
+</td></tr><tr><td class=num>890</td><td id=L890 class=line>The `location_str` and `location_start_line` fields can be passed back into the
+</td></tr><tr><td class=num>891</td><td id=L891 class=line>YSH interpreter, so that error messages blame the original location, not new
+</td></tr><tr><td class=num>892</td><td id=L892 class=line>locations from `code_str`:
+</td></tr><tr><td class=num>893</td><td id=L893 class=line>
+</td></tr><tr><td class=num>894</td><td id=L894 class=line>```raw 
+</td></tr><tr><td class=num>895</td><td id=L895 class=line>... ysh 
+</td></tr><tr><td class=num>896</td><td id=L896 class=line>    --location-str        $[src.location_str]
+</td></tr><tr><td class=num>897</td><td id=L897 class=line>    --location-start-line $[src.location_start_line]
+</td></tr><tr><td class=num>898</td><td id=L898 class=line>    file_with_code_str.ysh
+</td></tr><tr><td class=num>899</td><td id=L899 class=line>    ;
+</td></tr><tr><td class=num>900</td><td id=L900 class=line>```
+</td></tr><tr><td class=num>901</td><td id=L901 class=line>
+</td></tr><tr><td class=num>902</td><td id=L902 class=line>Currently, you can't extract the source code of an `Command` expression.  The
+</td></tr><tr><td class=num>903</td><td id=L903 class=line>method returns `null`:
+</td></tr><tr><td class=num>904</td><td id=L904 class=line>
+</td></tr><tr><td class=num>905</td><td id=L905 class=line>    var cmd = ^(echo hi)
+</td></tr><tr><td class=num>906</td><td id=L906 class=line>    = cmd.sourceCode()  # =&gt; null
+</td></tr><tr><td class=num>907</td><td id=L907 class=line>
+</td></tr><tr><td class=num>908</td><td id=L908 class=line>Related topic: [shell-flags][] documents the `--location-str` and
+</td></tr><tr><td class=num>909</td><td id=L909 class=line>`--location-start-line` flags.
+</td></tr><tr><td class=num>910</td><td id=L910 class=line>
+</td></tr><tr><td class=num>911</td><td id=L911 class=line>[shell-flags]: chap-front-end.html#shell-flags
+</td></tr><tr><td class=num>912</td><td id=L912 class=line>
+</td></tr><tr><td class=num>913</td><td id=L913 class=line>### Expr
+</td></tr><tr><td class=num>914</td><td id=L914 class=line>
+</td></tr><tr><td class=num>915</td><td id=L915 class=line>A value of type `Expr` represents an unevaluated expression.  There are **three**
+</td></tr><tr><td class=num>916</td><td id=L916 class=line>syntaxes for such values:
+</td></tr><tr><td class=num>917</td><td id=L917 class=line>
+</td></tr><tr><td class=num>918</td><td id=L918 class=line>1. In [expression mode][command-vs-expression-mode], an
+</td></tr><tr><td class=num>919</td><td id=L919 class=line>   [expression literal][expr-literal] looks like this:
+</td></tr><tr><td class=num>920</td><td id=L920 class=line>
+</td></tr><tr><td class=num>921</td><td id=L921 class=line>       var expr = ^[42 + a[i]]
+</td></tr><tr><td class=num>922</td><td id=L922 class=line>
+</td></tr><tr><td class=num>923</td><td id=L923 class=line>1. There's also a shortcut for string literals:
+</td></tr><tr><td class=num>924</td><td id=L924 class=line>
+</td></tr><tr><td class=num>925</td><td id=L925 class=line>       var s = "foo".replace('o', ^"-$0-")
+</td></tr><tr><td class=num>926</td><td id=L926 class=line>       echo $s  # =&gt; f-o--o-
+</td></tr><tr><td class=num>927</td><td id=L927 class=line>
+</td></tr><tr><td class=num>928</td><td id=L928 class=line>   The syntax `^"-$0-"` is short for `^["-$0-"]`.  You can omit the brackets.
+</td></tr><tr><td class=num>929</td><td id=L929 class=line>
+</td></tr><tr><td class=num>930</td><td id=L930 class=line>1. In [command mode][command-vs-expression-mode], a YSH [lazy-expr-arg][] is
+</td></tr><tr><td class=num>931</td><td id=L931 class=line>   also of type `Expr`:
+</td></tr><tr><td class=num>932</td><td id=L932 class=line>
+</td></tr><tr><td class=num>933</td><td id=L933 class=line>       ls | my-where [size &gt; 42]
+</td></tr><tr><td class=num>934</td><td id=L934 class=line>
+</td></tr><tr><td class=num>935</td><td id=L935 class=line>   This is a shortcut for:
+</td></tr><tr><td class=num>936</td><td id=L936 class=line>
+</td></tr><tr><td class=num>937</td><td id=L937 class=line>       ls | my-where (^[size &gt; 42])  # same as syntax 1
+</td></tr><tr><td class=num>938</td><td id=L938 class=line>
+</td></tr><tr><td class=num>939</td><td id=L939 class=line>[lazy-expr-arg]: chap-cmd-lang.html#lazy-expr-arg
+</td></tr><tr><td class=num>940</td><td id=L940 class=line>
+</td></tr><tr><td class=num>941</td><td id=L941 class=line>---
+</td></tr><tr><td class=num>942</td><td id=L942 class=line>
+</td></tr><tr><td class=num>943</td><td id=L943 class=line>The `Expr` value is bound to a stack frame.  This frame will be pushed as an
+</td></tr><tr><td class=num>944</td><td id=L944 class=line>"enclosed frame" when the expression is evaluated.
+</td></tr><tr><td class=num>945</td><td id=L945 class=line>
+</td></tr><tr><td class=num>946</td><td id=L946 class=line>[expr-literal]: chap-expr-lang.html#expr-lit
+</td></tr><tr><td class=num>947</td><td id=L947 class=line>
+</td></tr><tr><td class=num>948</td><td id=L948 class=line>### Frame
+</td></tr><tr><td class=num>949</td><td id=L949 class=line>
+</td></tr><tr><td class=num>950</td><td id=L950 class=line>A value that represents a stack frame.
+</td></tr><tr><td class=num>951</td><td id=L951 class=line>
+</td></tr><tr><td class=num>952</td><td id=L952 class=line>You can turn it into a Dict with `dict(myframe)`.
+</td></tr><tr><td class=num>953</td><td id=L953 class=line>
+</td></tr><tr><td class=num>954</td><td id=L954 class=line>### DebugFrame
+</td></tr><tr><td class=num>955</td><td id=L955 class=line>
+</td></tr><tr><td class=num>956</td><td id=L956 class=line>An opaque value returned by [vm.getDebugStack()][], which has a `toString()`
+</td></tr><tr><td class=num>957</td><td id=L957 class=line>method.
+</td></tr><tr><td class=num>958</td><td id=L958 class=line>
+</td></tr><tr><td class=num>959</td><td id=L959 class=line>[vm.getDebugStack()]: chap-type-method.html#getDebugStack
+</td></tr><tr><td class=num>960</td><td id=L960 class=line>
+</td></tr><tr><td class=num>961</td><td id=L961 class=line>Logically, it represents one of:
+</td></tr><tr><td class=num>962</td><td id=L962 class=line>
+</td></tr><tr><td class=num>963</td><td id=L963 class=line>1. An invocation of a proc or shell function 
+</td></tr><tr><td class=num>964</td><td id=L964 class=line>1. A YSH func call
+</td></tr><tr><td class=num>965</td><td id=L965 class=line>1. The OSH [source][] builtin
+</td></tr><tr><td class=num>966</td><td id=L966 class=line>1. The YSH [use][] builtin
+</td></tr><tr><td class=num>967</td><td id=L967 class=line>
+</td></tr><tr><td class=num>968</td><td id=L968 class=line>[source]: chap-builtin-cmd.html#source
+</td></tr><tr><td class=num>969</td><td id=L969 class=line>[use]: chap-builtin-cmd.html#use
+</td></tr><tr><td class=num>970</td><td id=L970 class=line>
+</td></tr><tr><td class=num>971</td><td id=L971 class=line>### toString()
+</td></tr><tr><td class=num>972</td><td id=L972 class=line>
+</td></tr><tr><td class=num>973</td><td id=L973 class=line>Return a string representing the `DebugFrame` value.
+</td></tr><tr><td class=num>974</td><td id=L974 class=line>
+</td></tr><tr><td class=num>975</td><td id=L975 class=line>We recommend that you print each frame with a numeric prefix, like this:
+</td></tr><tr><td class=num>976</td><td id=L976 class=line>
+</td></tr><tr><td class=num>977</td><td id=L977 class=line>&lt;!-- bug: highlighting finds # within "" --&gt;
+</td></tr><tr><td class=num>978</td><td id=L978 class=line>
+</td></tr><tr><td class=num>979</td><td id=L979 class=line>```none
+</td></tr><tr><td class=num>980</td><td id=L980 class=line>proc print-stack {
+</td></tr><tr><td class=num>981</td><td id=L981 class=line>  for i, frame in (vm.getDebugStack()) {
+</td></tr><tr><td class=num>982</td><td id=L982 class=line>    write --end '' -- "  #$[i+1] $[frame.toString()]"
+</td></tr><tr><td class=num>983</td><td id=L983 class=line>  }
+</td></tr><tr><td class=num>984</td><td id=L984 class=line>}
+</td></tr><tr><td class=num>985</td><td id=L985 class=line>```
+</td></tr><tr><td class=num>986</td><td id=L986 class=line>
+</td></tr><tr><td class=num>987</td><td id=L987 class=line>Then the output will look like:
+</td></tr><tr><td class=num>988</td><td id=L988 class=line>
+</td></tr><tr><td class=num>989</td><td id=L989 class=line>```none
+</td></tr><tr><td class=num>990</td><td id=L990 class=line>  #1 main.ysh
+</td></tr><tr><td class=num>991</td><td id=L991 class=line>    source lib.ysh
+</td></tr><tr><td class=num>992</td><td id=L992 class=line>    ^~~~~~
+</td></tr><tr><td class=num>993</td><td id=L993 class=line>  #2 lib.ysh
+</td></tr><tr><td class=num>994</td><td id=L994 class=line>    print-stack
+</td></tr><tr><td class=num>995</td><td id=L995 class=line>    ^~~~~~~~~~~
+</td></tr><tr><td class=num>996</td><td id=L996 class=line>``` 
+</td></tr><tr><td class=num>997</td><td id=L997 class=line>
+</td></tr><tr><td class=num>998</td><td id=L998 class=line>### io
+</td></tr><tr><td class=num>999</td><td id=L999 class=line>
+</td></tr><tr><td class=num>1000</td><td id=L1000 class=line>### stdin
+</td></tr><tr><td class=num>1001</td><td id=L1001 class=line>
+</td></tr><tr><td class=num>1002</td><td id=L1002 class=line>Returns the singleton `stdin` value, which you can iterate over:
+</td></tr><tr><td class=num>1003</td><td id=L1003 class=line>
+</td></tr><tr><td class=num>1004</td><td id=L1004 class=line>    seq 3 | for line in (io.stdin) {
+</td></tr><tr><td class=num>1005</td><td id=L1005 class=line>       echo "+$line"
+</td></tr><tr><td class=num>1006</td><td id=L1006 class=line>    }
+</td></tr><tr><td class=num>1007</td><td id=L1007 class=line>    # =&gt;
+</td></tr><tr><td class=num>1008</td><td id=L1008 class=line>    # +1
+</td></tr><tr><td class=num>1009</td><td id=L1009 class=line>    # +2
+</td></tr><tr><td class=num>1010</td><td id=L1010 class=line>    # +3
+</td></tr><tr><td class=num>1011</td><td id=L1011 class=line>
+</td></tr><tr><td class=num>1012</td><td id=L1012 class=line>This is buffered line-based I/O, as opposed to the unbuffered I/O of the [read][]
+</td></tr><tr><td class=num>1013</td><td id=L1013 class=line>builtin.
+</td></tr><tr><td class=num>1014</td><td id=L1014 class=line>
+</td></tr><tr><td class=num>1015</td><td id=L1015 class=line>[read]: chap-builtin-cmd.html#read
+</td></tr><tr><td class=num>1016</td><td id=L1016 class=line>
+</td></tr><tr><td class=num>1017</td><td id=L1017 class=line>### io/eval()
+</td></tr><tr><td class=num>1018</td><td id=L1018 class=line>
+</td></tr><tr><td class=num>1019</td><td id=L1019 class=line>Given a `Command` value (e.g. a block argument), execute it, and return `null`.
+</td></tr><tr><td class=num>1020</td><td id=L1020 class=line>
+</td></tr><tr><td class=num>1021</td><td id=L1021 class=line>    var cmd = ^(echo hi)
+</td></tr><tr><td class=num>1022</td><td id=L1022 class=line>    call io-&gt;eval(cmd)  # =&gt; hi
+</td></tr><tr><td class=num>1023</td><td id=L1023 class=line>
+</td></tr><tr><td class=num>1024</td><td id=L1024 class=line>This method is more principled and flexible than shell's [eval][] builtin.
+</td></tr><tr><td class=num>1025</td><td id=L1025 class=line>It's especially useful in pure functions.
+</td></tr><tr><td class=num>1026</td><td id=L1026 class=line>
+</td></tr><tr><td class=num>1027</td><td id=L1027 class=line>[eval]: chap-builtin-cmd.html#cmd/eval
+</td></tr><tr><td class=num>1028</td><td id=L1028 class=line>
+</td></tr><tr><td class=num>1029</td><td id=L1029 class=line>It accepts optional args that let you control name binding:
+</td></tr><tr><td class=num>1030</td><td id=L1030 class=line>
+</td></tr><tr><td class=num>1031</td><td id=L1031 class=line>- `dollar0` for `$0`
+</td></tr><tr><td class=num>1032</td><td id=L1032 class=line>- `pos_args` for `$1 $2 $3`
+</td></tr><tr><td class=num>1033</td><td id=L1033 class=line>- `vars` for named variables
+</td></tr><tr><td class=num>1034</td><td id=L1034 class=line>
+</td></tr><tr><td class=num>1035</td><td id=L1035 class=line>Example:
+</td></tr><tr><td class=num>1036</td><td id=L1036 class=line>
+</td></tr><tr><td class=num>1037</td><td id=L1037 class=line>    var cmd = ^(echo "zero $0, one $1, named $x")
+</td></tr><tr><td class=num>1038</td><td id=L1038 class=line>    call io-&gt;eval(cmd, dollar0="z", pos_args=['one'], vars={x: "x"})
+</td></tr><tr><td class=num>1039</td><td id=L1039 class=line>    # =&gt; zero z, one one, named x
+</td></tr><tr><td class=num>1040</td><td id=L1040 class=line>
+</td></tr><tr><td class=num>1041</td><td id=L1041 class=line>Scoping rules:
+</td></tr><tr><td class=num>1042</td><td id=L1042 class=line>
+</td></tr><tr><td class=num>1043</td><td id=L1043 class=line>- The frame that contains the `Command`, e.g.  `^(echo hi)` or `p { echo hi }`,
+</td></tr><tr><td class=num>1044</td><td id=L1044 class=line>  is called the *captured* frame.
+</td></tr><tr><td class=num>1045</td><td id=L1045 class=line>- Normally, a `Command` is evaluated in a new stack frame, which "encloses" the
+</td></tr><tr><td class=num>1046</td><td id=L1046 class=line>  captured frame.  That is, a `Command` is a *closure*.
+</td></tr><tr><td class=num>1047</td><td id=L1047 class=line>
+</td></tr><tr><td class=num>1048</td><td id=L1048 class=line>The `in_captured_frame` argument changes this behavior:
+</td></tr><tr><td class=num>1049</td><td id=L1049 class=line>
+</td></tr><tr><td class=num>1050</td><td id=L1050 class=line>    call io-&gt;eval(cmd, pos_args=['one'], in_captured_frame=true)
+</td></tr><tr><td class=num>1051</td><td id=L1051 class=line>
+</td></tr><tr><td class=num>1052</td><td id=L1052 class=line>In this case, the captured frame becomes the local frame.  It's useful for
+</td></tr><tr><td class=num>1053</td><td id=L1053 class=line>creating procs that behave like builtins:
+</td></tr><tr><td class=num>1054</td><td id=L1054 class=line>
+</td></tr><tr><td class=num>1055</td><td id=L1055 class=line>    my-cd /tmp {           # my-cd is a proc, which pushes a new stack frame
+</td></tr><tr><td class=num>1056</td><td id=L1056 class=line>      var listing = $(ls)  # This variable is created in the captured frame
+</td></tr><tr><td class=num>1057</td><td id=L1057 class=line>    }
+</td></tr><tr><td class=num>1058</td><td id=L1058 class=line>    echo $listing          # It's still visible after the proc returns
+</td></tr><tr><td class=num>1059</td><td id=L1059 class=line>
+</td></tr><tr><td class=num>1060</td><td id=L1060 class=line>---
+</td></tr><tr><td class=num>1061</td><td id=L1061 class=line>
+</td></tr><tr><td class=num>1062</td><td id=L1062 class=line>When the `eval()` method is passed `to_dict=true`, it returns a `Dict`
+</td></tr><tr><td class=num>1063</td><td id=L1063 class=line>corresponding to the stack frame that the `Command` is evaluated in.
+</td></tr><tr><td class=num>1064</td><td id=L1064 class=line>
+</td></tr><tr><td class=num>1065</td><td id=L1065 class=line>Example:
+</td></tr><tr><td class=num>1066</td><td id=L1066 class=line>
+</td></tr><tr><td class=num>1067</td><td id=L1067 class=line>    var x = 10  # captured
+</td></tr><tr><td class=num>1068</td><td id=L1068 class=line>    var cmd = ^(var a = 42; var hidden_ = 'h'; var b = x + 1; )
+</td></tr><tr><td class=num>1069</td><td id=L1069 class=line>
+</td></tr><tr><td class=num>1070</td><td id=L1070 class=line>    var d = io-&gt;eval(cmd, to_dict=true)
+</td></tr><tr><td class=num>1071</td><td id=L1071 class=line>
+</td></tr><tr><td class=num>1072</td><td id=L1072 class=line>    pp (d)  # =&gt; {a: 42, b: 11}
+</td></tr><tr><td class=num>1073</td><td id=L1073 class=line>
+</td></tr><tr><td class=num>1074</td><td id=L1074 class=line>Names that end with an underscore `_` are not copied, so `hidden_` is not in
+</td></tr><tr><td class=num>1075</td><td id=L1075 class=line>the `Dict`.
+</td></tr><tr><td class=num>1076</td><td id=L1076 class=line>
+</td></tr><tr><td class=num>1077</td><td id=L1077 class=line>---
+</td></tr><tr><td class=num>1078</td><td id=L1078 class=line>
+</td></tr><tr><td class=num>1079</td><td id=L1079 class=line>To evaluate "purely", use the [`eval()`][func/eval] function.
+</td></tr><tr><td class=num>1080</td><td id=L1080 class=line>
+</td></tr><tr><td class=num>1081</td><td id=L1081 class=line>[func/eval]: chap-builtin-func.html#func/eval
+</td></tr><tr><td class=num>1082</td><td id=L1082 class=line>
+</td></tr><tr><td class=num>1083</td><td id=L1083 class=line>### io/evalExpr()
+</td></tr><tr><td class=num>1084</td><td id=L1084 class=line>
+</td></tr><tr><td class=num>1085</td><td id=L1085 class=line>Given an `Expr` value, evaluate it and return its value:
+</td></tr><tr><td class=num>1086</td><td id=L1086 class=line>
+</td></tr><tr><td class=num>1087</td><td id=L1087 class=line>    var i = 42
+</td></tr><tr><td class=num>1088</td><td id=L1088 class=line>    var expr = ^[i + 1] 
+</td></tr><tr><td class=num>1089</td><td id=L1089 class=line>
+</td></tr><tr><td class=num>1090</td><td id=L1090 class=line>    = io-&gt;evalExpr(expr)  # =&gt; 43
+</td></tr><tr><td class=num>1091</td><td id=L1091 class=line>
+</td></tr><tr><td class=num>1092</td><td id=L1092 class=line>It accepts optional args that let you control name binding:
+</td></tr><tr><td class=num>1093</td><td id=L1093 class=line>
+</td></tr><tr><td class=num>1094</td><td id=L1094 class=line>- `pos_args` for `$1 $2 $3`
+</td></tr><tr><td class=num>1095</td><td id=L1095 class=line>- `dollar0` for `$0`
+</td></tr><tr><td class=num>1096</td><td id=L1096 class=line>- `vars` for named variables
+</td></tr><tr><td class=num>1097</td><td id=L1097 class=line>
+</td></tr><tr><td class=num>1098</td><td id=L1098 class=line>Example:
+</td></tr><tr><td class=num>1099</td><td id=L1099 class=line>
+</td></tr><tr><td class=num>1100</td><td id=L1100 class=line>    var expr = ^["zero $0, one $1, named $x"]
+</td></tr><tr><td class=num>1101</td><td id=L1101 class=line>    var s = io-&gt;evalExpr(expr, dollar0="z", pos_args=['one'], vars={x: "x"})
+</td></tr><tr><td class=num>1102</td><td id=L1102 class=line>    echo $s  # =&gt; zero z, one one, named x
+</td></tr><tr><td class=num>1103</td><td id=L1103 class=line>
+</td></tr><tr><td class=num>1104</td><td id=L1104 class=line>Note that these expressions that have effects:
+</td></tr><tr><td class=num>1105</td><td id=L1105 class=line>
+</td></tr><tr><td class=num>1106</td><td id=L1106 class=line>- `^[ myplace-&gt;setValue(42) ]` - memory operation
+</td></tr><tr><td class=num>1107</td><td id=L1107 class=line>- `^[ $(echo 42 &gt; hi) ]` - I/O operation
+</td></tr><tr><td class=num>1108</td><td id=L1108 class=line>
+</td></tr><tr><td class=num>1109</td><td id=L1109 class=line>---
+</td></tr><tr><td class=num>1110</td><td id=L1110 class=line>
+</td></tr><tr><td class=num>1111</td><td id=L1111 class=line>To evaluate "purely", use the [`evalExpr()`][func/evalExpr] function.
+</td></tr><tr><td class=num>1112</td><td id=L1112 class=line>
+</td></tr><tr><td class=num>1113</td><td id=L1113 class=line>[func/evalExpr]: chap-builtin-func.html#func/evalExpr
+</td></tr><tr><td class=num>1114</td><td id=L1114 class=line>
+</td></tr><tr><td class=num>1115</td><td id=L1115 class=line>### captureStdout()
+</td></tr><tr><td class=num>1116</td><td id=L1116 class=line>
+</td></tr><tr><td class=num>1117</td><td id=L1117 class=line>Run a Command, and return its stdout as a astring.
+</td></tr><tr><td class=num>1118</td><td id=L1118 class=line>
+</td></tr><tr><td class=num>1119</td><td id=L1119 class=line>    var c = ^(echo hi)
+</td></tr><tr><td class=num>1120</td><td id=L1120 class=line>    var stdout_str = io.captureStdout(c)  # =&gt; "hi"
+</td></tr><tr><td class=num>1121</td><td id=L1121 class=line>
+</td></tr><tr><td class=num>1122</td><td id=L1122 class=line>It's like `$()` [command subs][command-sub], but can be used in pure functions
+</td></tr><tr><td class=num>1123</td><td id=L1123 class=line>that have access to `io`.
+</td></tr><tr><td class=num>1124</td><td id=L1124 class=line>
+</td></tr><tr><td class=num>1125</td><td id=L1125 class=line>[command-sub]: chap-word-lang.html#command-sub
+</td></tr><tr><td class=num>1126</td><td id=L1126 class=line>
+</td></tr><tr><td class=num>1127</td><td id=L1127 class=line>`NUL` bytes and any trailing newline `\n` is removed,
+</td></tr><tr><td class=num>1128</td><td id=L1128 class=line>
+</td></tr><tr><td class=num>1129</td><td id=L1129 class=line>If the command fails, `captureStdout()` raises an error, which can be caught
+</td></tr><tr><td class=num>1130</td><td id=L1130 class=line>with `try`.
+</td></tr><tr><td class=num>1131</td><td id=L1131 class=line>
+</td></tr><tr><td class=num>1132</td><td id=L1132 class=line>    try {
+</td></tr><tr><td class=num>1133</td><td id=L1133 class=line>      var s = io.captureStdout(c)
+</td></tr><tr><td class=num>1134</td><td id=L1134 class=line>    }
+</td></tr><tr><td class=num>1135</td><td id=L1135 class=line>
+</td></tr><tr><td class=num>1136</td><td id=L1136 class=line>### captureAll()
+</td></tr><tr><td class=num>1137</td><td id=L1137 class=line>
+</td></tr><tr><td class=num>1138</td><td id=L1138 class=line>Run a Command, and return its `stdout` string, `stderr` string, and integer
+</td></tr><tr><td class=num>1139</td><td id=L1139 class=line>`status`.
+</td></tr><tr><td class=num>1140</td><td id=L1140 class=line>
+</td></tr><tr><td class=num>1141</td><td id=L1141 class=line>    var c = ^(echo out; echo err &gt;&amp;2)
+</td></tr><tr><td class=num>1142</td><td id=L1142 class=line>    var r = io.captureAll(c)  # =&gt; {stdout: b'out\n', stderr: b'err\n', status: 0}
+</td></tr><tr><td class=num>1143</td><td id=L1143 class=line>
+</td></tr><tr><td class=num>1144</td><td id=L1144 class=line>It's similar to `io.captureStdout`, but returns more info.
+</td></tr><tr><td class=num>1145</td><td id=L1145 class=line>
+</td></tr><tr><td class=num>1146</td><td id=L1146 class=line>- NUL bytes and trailing newlines `\n` are **not** removed.
+</td></tr><tr><td class=num>1147</td><td id=L1147 class=line>- Because it captures the status, it doesn't fail when the status is non-zero.
+</td></tr><tr><td class=num>1148</td><td id=L1148 class=line>
+</td></tr><tr><td class=num>1149</td><td id=L1149 class=line>    = io.captureAll(^(echo stdout; echo stderr &gt;&amp;2; exit 3))
+</td></tr><tr><td class=num>1150</td><td id=L1150 class=line>    (Dict)
+</td></tr><tr><td class=num>1151</td><td id=L1151 class=line>    {
+</td></tr><tr><td class=num>1152</td><td id=L1152 class=line>        stdout: 'stdout\n',
+</td></tr><tr><td class=num>1153</td><td id=L1153 class=line>        stderr: 'stderr\n',
+</td></tr><tr><td class=num>1154</td><td id=L1154 class=line>        status: 3
+</td></tr><tr><td class=num>1155</td><td id=L1155 class=line>    }
+</td></tr><tr><td class=num>1156</td><td id=L1156 class=line>
+</td></tr><tr><td class=num>1157</td><td id=L1157 class=line>### promptVal()
+</td></tr><tr><td class=num>1158</td><td id=L1158 class=line>
+</td></tr><tr><td class=num>1159</td><td id=L1159 class=line>An API the wraps the `$PS1` language.  For example, to simulate `PS1='\w\$ '`:
+</td></tr><tr><td class=num>1160</td><td id=L1160 class=line>
+</td></tr><tr><td class=num>1161</td><td id=L1161 class=line>    func renderPrompt(io) {
+</td></tr><tr><td class=num>1162</td><td id=L1162 class=line>      var parts = []
+</td></tr><tr><td class=num>1163</td><td id=L1163 class=line>      call parts-&gt;append(io.promptVal('w'))  # pass 'w' for \w
+</td></tr><tr><td class=num>1164</td><td id=L1164 class=line>      call parts-&gt;append(io.promptVal('$'))  # pass '$' for \$
+</td></tr><tr><td class=num>1165</td><td id=L1165 class=line>      call parts-&gt;append(' ')
+</td></tr><tr><td class=num>1166</td><td id=L1166 class=line>      return (join(parts))
+</td></tr><tr><td class=num>1167</td><td id=L1167 class=line>    }
+</td></tr><tr><td class=num>1168</td><td id=L1168 class=line>
+</td></tr><tr><td class=num>1169</td><td id=L1169 class=line>### time()
+</td></tr><tr><td class=num>1170</td><td id=L1170 class=line>
+</td></tr><tr><td class=num>1171</td><td id=L1171 class=line>TODO: Depends on system clock.
+</td></tr><tr><td class=num>1172</td><td id=L1172 class=line>
+</td></tr><tr><td class=num>1173</td><td id=L1173 class=line>### strftime()
+</td></tr><tr><td class=num>1174</td><td id=L1174 class=line>
+</td></tr><tr><td class=num>1175</td><td id=L1175 class=line>TODO: Like the awk function, this takes an timestamp directly.
+</td></tr><tr><td class=num>1176</td><td id=L1176 class=line>
+</td></tr><tr><td class=num>1177</td><td id=L1177 class=line>In other words, it calls C localtime() (which depends on the time zone
+</td></tr><tr><td class=num>1178</td><td id=L1178 class=line>database), and then C strftime().
+</td></tr><tr><td class=num>1179</td><td id=L1179 class=line>
+</td></tr><tr><td class=num>1180</td><td id=L1180 class=line>### glob()
+</td></tr><tr><td class=num>1181</td><td id=L1181 class=line>
+</td></tr><tr><td class=num>1182</td><td id=L1182 class=line>Return a list of of files that match a glob pattern:
+</td></tr><tr><td class=num>1183</td><td id=L1183 class=line>
+</td></tr><tr><td class=num>1184</td><td id=L1184 class=line>    = io.glob('*.py')  # =&gt; (List) ['__init__.py']
+</td></tr><tr><td class=num>1185</td><td id=L1185 class=line>
+</td></tr><tr><td class=num>1186</td><td id=L1186 class=line>It respects these shell filters:
+</td></tr><tr><td class=num>1187</td><td id=L1187 class=line>
+</td></tr><tr><td class=num>1188</td><td id=L1188 class=line>- [GLOBIGNORE][]
+</td></tr><tr><td class=num>1189</td><td id=L1189 class=line>- [Globbing options][]
+</td></tr><tr><td class=num>1190</td><td id=L1190 class=line>  - `dotglob globskipdots` (from bash)
+</td></tr><tr><td class=num>1191</td><td id=L1191 class=line>  - `no_dash_glob` (from Oils)
+</td></tr><tr><td class=num>1192</td><td id=L1192 class=line>  - (It doesn't respect options like `noglob` or `failglob`)
+</td></tr><tr><td class=num>1193</td><td id=L1193 class=line>
+</td></tr><tr><td class=num>1194</td><td id=L1194 class=line>[GLOBIGNORE]: chap-special-var.html#GLOBIGNORE
+</td></tr><tr><td class=num>1195</td><td id=L1195 class=line>[Globbing options]: chap-option.html#Globbing
+</td></tr><tr><td class=num>1196</td><td id=L1196 class=line>
+</td></tr><tr><td class=num>1197</td><td id=L1197 class=line>If the underlying libc `glob()` function returns an error, this function will
+</td></tr><tr><td class=num>1198</td><td id=L1198 class=line>raise an error.
+</td></tr><tr><td class=num>1199</td><td id=L1199 class=line>
+</td></tr><tr><td class=num>1200</td><td id=L1200 class=line>See [glob-pat][] for the pattern syntax.
+</td></tr><tr><td class=num>1201</td><td id=L1201 class=line>
+</td></tr><tr><td class=num>1202</td><td id=L1202 class=line>[glob-pat]: chap-mini-lang.html#glob-pat
+</td></tr><tr><td class=num>1203</td><td id=L1203 class=line>
+</td></tr><tr><td class=num>1204</td><td id=L1204 class=line>### libcGlob()
+</td></tr><tr><td class=num>1205</td><td id=L1205 class=line>
+</td></tr><tr><td class=num>1206</td><td id=L1206 class=line>Return a list of of files that match a glob pattern.
+</td></tr><tr><td class=num>1207</td><td id=L1207 class=line>
+</td></tr><tr><td class=num>1208</td><td id=L1208 class=line>    = io.libcGlob('*.py')  # =&gt; (List) ['__init__.py']
+</td></tr><tr><td class=num>1209</td><td id=L1209 class=line>
+</td></tr><tr><td class=num>1210</td><td id=L1210 class=line>Unlike `io.glob()`, it does **not** respect shell filters.
+</td></tr><tr><td class=num>1211</td><td id=L1211 class=line>
+</td></tr><tr><td class=num>1212</td><td id=L1212 class=line>If the underlying libc `glob()` function returns an error, this function will
+</td></tr><tr><td class=num>1213</td><td id=L1213 class=line>raise an error.
+</td></tr><tr><td class=num>1214</td><td id=L1214 class=line>
+</td></tr><tr><td class=num>1215</td><td id=L1215 class=line>See [glob-pat][] for the pattern syntax.
+</td></tr><tr><td class=num>1216</td><td id=L1216 class=line>
+</td></tr><tr><td class=num>1217</td><td id=L1217 class=line>### vm
+</td></tr><tr><td class=num>1218</td><td id=L1218 class=line>
+</td></tr><tr><td class=num>1219</td><td id=L1219 class=line>An object with functions for introspecting the Oils VM.
+</td></tr><tr><td class=num>1220</td><td id=L1220 class=line>
+</td></tr><tr><td class=num>1221</td><td id=L1221 class=line>### getFrame()
+</td></tr><tr><td class=num>1222</td><td id=L1222 class=line>
+</td></tr><tr><td class=num>1223</td><td id=L1223 class=line>Given an index, get a handle to a call stack frame.
+</td></tr><tr><td class=num>1224</td><td id=L1224 class=line>
+</td></tr><tr><td class=num>1225</td><td id=L1225 class=line>    proc p {
+</td></tr><tr><td class=num>1226</td><td id=L1226 class=line>      var frame
+</td></tr><tr><td class=num>1227</td><td id=L1227 class=line>      setvar frame = vm.getFrame(0)   # global frame
+</td></tr><tr><td class=num>1228</td><td id=L1228 class=line>      setvar frame = vm.getFrame(1)   # first frame pushed on the global frame
+</td></tr><tr><td class=num>1229</td><td id=L1229 class=line>
+</td></tr><tr><td class=num>1230</td><td id=L1230 class=line>      setvar frame = vm.getFrame(-1)  # the current frame, aka local frame
+</td></tr><tr><td class=num>1231</td><td id=L1231 class=line>      setvar frame = vm.getFrame(-2)  # the calling frame
+</td></tr><tr><td class=num>1232</td><td id=L1232 class=line>    }
+</td></tr><tr><td class=num>1233</td><td id=L1233 class=line>    p
+</td></tr><tr><td class=num>1234</td><td id=L1234 class=line>
+</td></tr><tr><td class=num>1235</td><td id=L1235 class=line>If the index is out of range, an error is raised.
+</td></tr><tr><td class=num>1236</td><td id=L1236 class=line>
+</td></tr><tr><td class=num>1237</td><td id=L1237 class=line>### getDebugStack()
+</td></tr><tr><td class=num>1238</td><td id=L1238 class=line>
+</td></tr><tr><td class=num>1239</td><td id=L1239 class=line>Returns a list of [DebugFrame][] values, representing the current call stack.
+</td></tr><tr><td class=num>1240</td><td id=L1240 class=line>
+</td></tr><tr><td class=num>1241</td><td id=L1241 class=line>[DebugFrame]: #DebugFrame
+</td></tr><tr><td class=num>1242</td><td id=L1242 class=line>
+</td></tr><tr><td class=num>1243</td><td id=L1243 class=line>### id()
+</td></tr><tr><td class=num>1244</td><td id=L1244 class=line>
+</td></tr><tr><td class=num>1245</td><td id=L1245 class=line>Returns an integer ID for mutable values like List, Dict, and Obj.
+</td></tr><tr><td class=num>1246</td><td id=L1246 class=line>
+</td></tr><tr><td class=num>1247</td><td id=L1247 class=line>    = vm.id({})  # =&gt; (Int)  123
+</td></tr><tr><td class=num>1248</td><td id=L1248 class=line>
+</td></tr><tr><td class=num>1249</td><td id=L1249 class=line>You can use it to test if two names refer to the same instance.
+</td></tr><tr><td class=num>1250</td><td id=L1250 class=line>
+</td></tr><tr><td class=num>1251</td><td id=L1251 class=line>`vm.id()` is undefined on immutable values like Bool, Int, Float, Str, etc.
+</td></tr><tr><td class=num>1252</td><td id=L1252 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#osh">OSH</a>
+<a class="ind1" href="#basharray">BashArray</a>
+<a class="ind1" href="#bashassoc">BashAssoc</a>
+<a class="ind0" href="#atoms">Atoms</a>
+<a class="ind1" href="#null">Null</a>
+<a class="ind1" href="#null-2">null</a>
+<a class="ind1" href="#bool">Bool</a>
+<a class="ind1" href="#exprtrue">expr/true</a>
+<a class="ind1" href="#exprfalse">expr/false</a>
+<a class="ind0" href="#numbers">Numbers</a>
+<a class="ind1" href="#int">Int</a>
+<a class="ind1" href="#float">Float</a>
+<a class="ind1" href="#range">Range</a>
+<a class="ind0" href="#string">String</a>
+<a class="ind1" href="#str">Str</a>
+<a class="ind1" href="#find">find()</a>
+<a class="ind1" href="#findlast">findLast()</a>
+<a class="ind1" href="#contains">contains()</a>
+<a class="ind1" href="#replace">replace()</a>
+<a class="ind1" href="#startswith">startsWith()</a>
+<a class="ind1" href="#endswith">endsWith()</a>
+<a class="ind1" href="#trim">trim()</a>
+<a class="ind1" href="#trimstart">trimStart()</a>
+<a class="ind1" href="#trimend">trimEnd()</a>
+<a class="ind1" href="#upper">upper()</a>
+<a class="ind1" href="#lower">lower()</a>
+<a class="ind1" href="#search">search()</a>
+<a class="ind1" href="#leftmatch">leftMatch()</a>
+<a class="ind1" href="#split">split()</a>
+<a class="ind1" href="#lines">lines()</a>
+<a class="ind0" href="#patterns">Patterns</a>
+<a class="ind1" href="#eggex">Eggex</a>
+<a class="ind1" href="#match">Match</a>
+<a class="ind1" href="#group">group()</a>
+<a class="ind1" href="#start">start()</a>
+<a class="ind1" href="#end">end()</a>
+<a class="ind0" href="#containers">Containers</a>
+<a class="ind1" href="#list">List</a>
+<a class="ind1" href="#listappend">List/append()</a>
+<a class="ind1" href="#pop">pop()</a>
+<a class="ind1" href="#extend">extend()</a>
+<a class="ind1" href="#indexof">indexOf()</a>
+<a class="ind1" href="#insert">insert()</a>
+<a class="ind1" href="#lastindexof">lastIndexOf()</a>
+<a class="ind1" href="#remove">remove()</a>
+<a class="ind1" href="#reverse">reverse()</a>
+<a class="ind1" href="#listclear">List/clear()</a>
+<a class="ind1" href="#dict">Dict</a>
+<a class="ind1" href="#erase">erase()</a>
+<a class="ind1" href="#append">append()</a>
+<a class="ind1" href="#inc">inc()</a>
+<a class="ind1" href="#update">update()</a>
+<a class="ind1" href="#dictclear">Dict/clear()</a>
+<a class="ind1" href="#place">Place</a>
+<a class="ind1" href="#setvalue">setValue()</a>
+<a class="ind0" href="#code-types">Code Types</a>
+<a class="ind1" href="#func">Func</a>
+<a class="ind1" href="#builtinfunc">BuiltinFunc</a>
+<a class="ind1" href="#boundfunc">BoundFunc</a>
+<a class="ind1" href="#proc">Proc</a>
+<a class="ind1" href="#doccomment">docComment()</a>
+<a class="ind1" href="#builtinproc">BuiltinProc</a>
+<a class="ind0" href="#objects">Objects</a>
+<a class="ind1" href="#obj">Obj</a>
+<a class="ind1" href="#__invoke__"><code>__invoke__</code></a>
+<a class="ind1" href="#new">new</a>
+<a class="ind1" href="#__call__"><code>__call__</code></a>
+<a class="ind1" href="#__index__"><code>__index__</code></a>
+<a class="ind1" href="#__str__"><code>__str__</code></a>
+<a class="ind0" href="#reflection">Reflection</a>
+<a class="ind1" href="#command">Command</a>
+<a class="ind1" href="#sourcecode">sourceCode</a>
+<a class="ind1" href="#expr">Expr</a>
+<a class="ind1" href="#frame">Frame</a>
+<a class="ind1" href="#debugframe">DebugFrame</a>
+<a class="ind1" href="#tostring">toString()</a>
+<a class="ind1" href="#io">io</a>
+<a class="ind1" href="#stdin">stdin</a>
+<a class="ind1" href="#ioeval">io/eval()</a>
+<a class="ind1" href="#ioevalexpr">io/evalExpr()</a>
+<a class="ind1" href="#capturestdout">captureStdout()</a>
+<a class="ind1" href="#captureall">captureAll()</a>
+<a class="ind1" href="#promptval">promptVal()</a>
+<a class="ind1" href="#time">time()</a>
+<a class="ind1" href="#strftime">strftime()</a>
+<a class="ind1" href="#glob">glob()</a>
+<a class="ind1" href="#libcglob">libcGlob()</a>
+<a class="ind1" href="#vm">vm</a>
+<a class="ind1" href="#getframe">getFrame()</a>
+<a class="ind1" href="#getdebugstack">getDebugStack()</a>
+<a class="ind1" href="#id">id()</a>
+<div class="file-counts"> 1252 lines, 791 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

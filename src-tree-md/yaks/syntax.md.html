@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>yaks/syntax.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">yaks</a>
+  /
+    syntax.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/yaks/syntax.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#cst-like-ir">CST-Like IR</a>
+<a class="ind0" href="#abandoned-ysh-like-syntax-too-much-work">Abandoned YSH-like syntax -- too much work</a>
+<div class="file-counts"> 110 lines, 84 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Yaks Syntax</h1>
+<h2 id="cst-like-ir">CST-Like IR</h2>
+<pre><code>(class ParseHay vm._Callable  # we have limited infix . for readability
+                              # WASM also has this?
+  (var fd_state process.FdState)
+  (var parse_ctx parse_lib.ParseContext)
+
+  (func _init [this.fd_state, this.parse_ctx, this.errfmt]
+  )
+
+  (func _Call [path Str] value_t
+    (var call_loc loc.Missing)
+
+    # https://stackoverflow.com/questions/16493079/how-to-implement-a-try-catch-block-in-scheme
+
+    (try  # extra level of indent is annoying
+      (var f (this.fd_state.Open path))
+      (except [IOError_OSError] [e] 
+        (var msg (posix.sterror e.errno))
+        (throw error.Expr (fmt &quot;Couldn't open &quot;%r: %s&quot; path msg) call_loc))
+      (except ...
+        )
+    )
+  )
+)
+
+(class ctx_Try []
+  (var mutable_opts MutableOpts)
+
+  (func _init [this.fd_state, this.parse_ctx, this.errfmt]
+    (mutableOpts.Push option_i.errexit True)
+  )
+  (func _destroy []
+    (this.mutable_ops.Pop option_i.errexit)
+  )
+)
+</code></pre>
+<p>OK this is actually not bad.  And it saves us from reusing YSH syntax.  Hm.
+think we just need the infix dot sugar in the reader?</p>
+<p>Note that the bootstrap compiler won't have <code>class try with</code>.</p>
+<ul>
+<li>It will only have <code>func data enum</code>, <code>global var setvar</code>, <code>for while</code>, <code>if switch</code>.
+<ul>
+<li>Globals are always constants, and incur no startup time.</li>
+</ul>
+</li>
+</ul>
+<h2 id="abandoned-ysh-like-syntax-too-much-work">Abandoned YSH-like syntax -- too much work</h2>
+<p>Example of better syntax which we already support:</p>
+<pre><code>func f(a List[Int], b Dict[Str, Int]) {
+  case (node-&gt;tag()) {
+    (command_e.Simple) {
+    }
+    (command_e.ShAssignment) {
+    }
+  }
+
+  # We would need to add something like this?
+  with (dev.ctx_Tracer(this.tracer, 'source', cmd_val.argv)) {
+    var source_argv = arg_r.Rest()  # C++ needs type inference here?
+  }
+  return (x)
+}
+</code></pre>
+<p>Example of class support:</p>
+<pre><code>class ParseHay : vm._Callable {
+  var fd_state: process.FdState
+  var parse_ctx: parse_lib.ParseContext
+  var errfmt: ui.ErrorFormatter
+
+  # auto-assign members, infer types
+  func init(this.fd_state, this.parse_ctx, this.errfmt) {
+  }
+
+  func _Call(path Str) -&gt; value_t {
+    var call_loc = loc.Missing
+    try {
+      var f = this.fd_state.Open(path)
+    } except (IOError, OSError) as e {  # can paper over IOError
+      var msg = posix.strerror(e.errno)
+      throw error.Expr(&quot;Couldn't open %r: %s&quot; % (path, msg), call_loc)
+    }
+  }
+}
+
+class ctx_Try {
+  var mutable_opts: MutableOpts
+
+  # would we have 'fn' that gets rid of :: ?  Perhaps
+  func _init(this.mutable_opts) {
+    :: mutable_opts.Push(option_i.errexit, true)
+  }
+
+  func _destroy() {
+    this.mutable_opts.Pop(option_i.errexit)
+  }
+}
+</code></pre>
+<ul>
+<li>static stuff which I added in ysh/grammar.pgen2, now yaks/old/tea.pgen2
+<ul>
+<li>virtual override abstract - this isn't horrible</li>
+</ul>
+</li>
+</ul>
+<p>Problem: this would break INTERPRETER flow, unless you generate Python!  which
+is possible, though possibly ugly.</p>
+<p>This is another reason not to use it.</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Yaks Syntax
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>===========
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>## CST-Like IR
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>    (class ParseHay vm._Callable  # we have limited infix . for readability
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>                                  # WASM also has this?
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>      (var fd_state process.FdState)
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>      (var parse_ctx parse_lib.ParseContext)
+</td></tr><tr><td class=num>10</td><td id=L10 class=line> 
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>      (func _init [this.fd_state, this.parse_ctx, this.errfmt]
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>      )
+</td></tr><tr><td class=num>13</td><td id=L13 class=line> 
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>      (func _Call [path Str] value_t
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>        (var call_loc loc.Missing)
+</td></tr><tr><td class=num>16</td><td id=L16 class=line> 
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>        # https://stackoverflow.com/questions/16493079/how-to-implement-a-try-catch-block-in-scheme
+</td></tr><tr><td class=num>18</td><td id=L18 class=line> 
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>        (try  # extra level of indent is annoying
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>          (var f (this.fd_state.Open path))
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>          (except [IOError_OSError] [e] 
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>            (var msg (posix.sterror e.errno))
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>            (throw error.Expr (fmt "Couldn't open "%r: %s" path msg) call_loc))
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>          (except ...
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>            )
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>        )
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>      )
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>    )
+</td></tr><tr><td class=num>29</td><td id=L29 class=line> 
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    (class ctx_Try []
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>      (var mutable_opts MutableOpts)
+</td></tr><tr><td class=num>32</td><td id=L32 class=line> 
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>      (func _init [this.fd_state, this.parse_ctx, this.errfmt]
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>        (mutableOpts.Push option_i.errexit True)
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>      )
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>      (func _destroy []
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>        (this.mutable_ops.Pop option_i.errexit)
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>      )
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>    )
+</td></tr><tr><td class=num>40</td><td id=L40 class=line> 
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>OK this is actually not bad.  And it saves us from reusing YSH syntax.  Hm.
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>think we just need the infix dot sugar in the reader?
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>Note that the bootstrap compiler won't have `class try with`.
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>- It will only have `func data enum`, `global var setvar`, `for while`, `if switch`.
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>  - Globals are always constants, and incur no startup time.
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>## Abandoned YSH-like syntax -- too much work
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>Example of better syntax which we already support:
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    func f(a List[Int], b Dict[Str, Int]) {
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>      case (node-&gt;tag()) {
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>        (command_e.Simple) {
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>        }
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>        (command_e.ShAssignment) {
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>        }
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>      }
+</td></tr><tr><td class=num>60</td><td id=L60 class=line> 
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>      # We would need to add something like this?
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>      with (dev.ctx_Tracer(this.tracer, 'source', cmd_val.argv)) {
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>        var source_argv = arg_r.Rest()  # C++ needs type inference here?
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>      }
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>      return (x)
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>    }
+</td></tr><tr><td class=num>67</td><td id=L67 class=line> 
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>Example of class support:
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>    class ParseHay : vm._Callable {
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>      var fd_state: process.FdState
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>      var parse_ctx: parse_lib.ParseContext
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>      var errfmt: ui.ErrorFormatter
+</td></tr><tr><td class=num>74</td><td id=L74 class=line> 
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>      # auto-assign members, infer types
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>      func init(this.fd_state, this.parse_ctx, this.errfmt) {
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>      }
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>  
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>      func _Call(path Str) -&gt; value_t {
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>        var call_loc = loc.Missing
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>        try {
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>          var f = this.fd_state.Open(path)
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>        } except (IOError, OSError) as e {  # can paper over IOError
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>          var msg = posix.strerror(e.errno)
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>          throw error.Expr("Couldn't open %r: %s" % (path, msg), call_loc)
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>        }
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>      }
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>    }
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>    class ctx_Try {
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>      var mutable_opts: MutableOpts
+</td></tr><tr><td class=num>92</td><td id=L92 class=line> 
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>      # would we have 'fn' that gets rid of :: ?  Perhaps
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>      func _init(this.mutable_opts) {
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>        :: mutable_opts.Push(option_i.errexit, true)
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>      }
+</td></tr><tr><td class=num>97</td><td id=L97 class=line> 
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>      func _destroy() {
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>        this.mutable_opts.Pop(option_i.errexit)
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>      }
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>    }
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>- static stuff which I added in ysh/grammar.pgen2, now yaks/old/tea.pgen2
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>  - virtual override abstract - this isn't horrible
+</td></tr><tr><td class=num>105</td><td id=L105 class=line> 
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>Problem: this would break INTERPRETER flow, unless you generate Python!  which
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>is possible, though possibly ugly.
+</td></tr><tr><td class=num>108</td><td id=L108 class=line> 
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>This is another reason not to use it.
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#cst-like-ir">CST-Like IR</a>
+<a class="ind0" href="#abandoned-ysh-like-syntax-too-much-work">Abandoned YSH-like syntax -- too much work</a>
+<div class="file-counts"> 110 lines, 84 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

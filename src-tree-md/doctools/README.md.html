@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doctools/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doctools</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doctools/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#micro-syntax">Micro Syntax</a>
+<a class="ind0" href="#todo">TODO</a>
+<div class="file-counts"> 112 lines, 86 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Doctools</h1>
+<p>Tools we use to generate the <a href="../doc/index.html">Oils documentation</a>.  Some of this code
+is used to build the <a href="//www.oilshell.org/blog/">the blog</a> as well.</p>
+<p>See <a href="../doc/doc-toolchain.md.html">doc/doc-toolchain.md</a> for details.</p>
+<p>Tools shared with the blog:</p>
+<ul>
+<li><code>cmark.py</code>: Our wrapper around CommonMark.</li>
+<li><code>spelling.py</code>: spell checker</li>
+<li><code>split_doc.py</code>: Split &quot;front matter&quot; from Markdown.</li>
+</ul>
+<p>More tools:</p>
+<ul>
+<li><code>html_head.py</code>: Common HTML fragments.</li>
+<li><code>oil_doc.py</code>: HTML filters.</li>
+<li><code>help_gen.py</code>: For <code>doc/ref/index-{osh,ysh}.md</code>.</li>
+</ul>
+<h2 id="micro-syntax">Micro Syntax</h2>
+<ul>
+<li><code>src_tree.py</code> is a fast and minimal source viewer.</li>
+<li>It uses polyglot syntax analysis called &quot;micro syntax&quot;.  See
+<a href="micro-syntax.md.html">micro-syntax.md</a>.</li>
+</ul>
+<h2 id="todo">TODO</h2>
+<p>Immediate:</p>
+<ul>
+<li>
+<p>iPhone CSS</p>
+<ul>
+<li>font sizes are wrong when the line wraps</li>
+<li>need to debug this directly</li>
+</ul>
+</li>
+<li>
+<p>Experiment with shared library -- narrow waist that eliminates process overhead</p>
+<ul>
+<li>main(argv)</li>
+<li>stdin / stdout are buffers?
+<ul>
+<li>for the coprocess protocol, I wanted file descriptors.  But this is a
+portable interface</li>
+</ul>
+</li>
+<li>returns status code</li>
+<li>what about errors?
+<ul>
+<li>I think they can go to stderr to start</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>Ninja makes it faster</p>
+</li>
+<li>
+<p>CLI syntax</p>
+<ul>
+<li>modes: wc and cat</li>
+<li><code>--col</code> and <code>--omit-col</code></li>
+<li><code>mtax cat --no-comments --no-strs</code> or <code>--empty-strs</code>
+<ul>
+<li>replace with spaces</li>
+<li>reminds me of &quot;garfield minus garfield&quot;</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>output: 4 columns</p>
+<ul>
+<li>which I guess are selectable</li>
+<li>should tokens be binary data though?</li>
+</ul>
+</li>
+<li>
+<p>Detect UTF-8</p>
+<ul>
+<li>lexing doesn't work without UTF-8</li>
+</ul>
+</li>
+<li>
+<p>Analyze TSV for function names in Python parser combinators</p>
+<ul>
+<li>add () {} -- this is all you need really
+<ul>
+<li>oh and : for Python</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>C++ multi-line</p>
+<ul>
+<li>comes up in <code>_gen/bin/text_files.cc</code></li>
+<li>this is an architecture issues, will allow Rust/Lua as well</li>
+</ul>
+</li>
+<li>
+<p>Max color mode for debugging?</p>
+<ul>
+<li>detail: blank lines in re2c blocks shouldn't be significant
+<ul>
+<li>I guess you detect whitespace in re2c blocks then</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>SLOC</p>
+<ul>
+<li>add to index.html, with attrs
+<ul>
+<li>light grey monospace?</li>
+</ul>
+</li>
+<li>Subsumes these tools:
+<ul>
+<li><a href="https://github.com/AlDanial/cloc">https://github.com/AlDanial/cloc</a> - this is a 17K line Perl script!</li>
+<li><a href="https://dwheeler.com/sloccount/">https://dwheeler.com/sloccount/</a> - no release since 2004 ?</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>Maybe add language for <code>*.test.sh</code></p>
+<ul>
+<li>the <code>####</code> and <code>##</code> lines are special</li>
+</ul>
+</li>
+</ul>
+<p>src-tree:</p>
+<ul>
+<li>should README.md be inserted in index.html ?
+<ul>
+<li>probably, sourcehut has this too</li>
+<li>use cmark
+<ul>
+<li>also use our TOC plugin</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>line counts in metrics/source-code.sh could link to src-tree
+<ul>
+<li>combine the CI jobs</li>
+<li>should use <code>micro_syntax --wc</code> to count SLOC
+<ul>
+<li>Also <code>micro_syntax</code> --print --format ansi
+<ul>
+<li>this is the default?</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p>Later:</p>
+<ul>
+<li>
+<p>Recast as TSV-Netstring, which is different than TSV8</p>
+<ul>
+<li>select one of these cols:
+<ul>
+<li>Path, HTML, <code>num_lines</code>, <code>num_sig_lines</code>, and I guess ANSI?
+<ul>
+<li>line/tokens binary?  You have line number and so forth</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>3:foo\t 5:foo\n  # last cell has to end with newline ?
+<ul>
+<li>preserves wc -l when data has no newlines?</li>
+<li>or is this too easily confused with TSV8 itself?  You don't want it to be valid TSV8?</li>
+<li>it can start out as text</li>
+<li>!tsv8 Str</li>
+<li>!type</li>
+<li>!nets-row ?</li>
+</ul>
+</li>
+<li>another thing you can do is have a prefix of cells
+<ul>
+<li>netstring is 3:foo,</li>
+<li>prefix is 5; 3:foo,
+<ul>
+<li>that's a command to read 5 net strings I guess?</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>Parsing, jump to definition</p>
+</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Doctools
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>========
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>Tools we use to generate the [Oils documentation](../doc/).  Some of this code
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>is used to build the [the blog](//www.oilshell.org/blog/) as well.
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>See [doc/doc-toolchain.md](../doc/doc-toolchain.md) for details.
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>Tools shared with the blog:
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>- `cmark.py`: Our wrapper around CommonMark.
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>- `spelling.py`: spell checker
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>- `split_doc.py`: Split "front matter" from Markdown.
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>More tools:
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>- `html_head.py`: Common HTML fragments.
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>- `oil_doc.py`: HTML filters.
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>- `help_gen.py`: For `doc/ref/index-{osh,ysh}.md`.
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>## Micro Syntax
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>- `src_tree.py` is a fast and minimal source viewer.
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>- It uses polyglot syntax analysis called "micro syntax".  See
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>  [micro-syntax.md](micro-syntax.md).
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>## TODO
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>Immediate:
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>- iPhone CSS
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>  - font sizes are wrong when the line wraps
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>  - need to debug this directly
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>- Experiment with shared library -- narrow waist that eliminates process overhead
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>  - main(argv)
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>  - stdin / stdout are buffers?
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>    - for the coprocess protocol, I wanted file descriptors.  But this is a
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>      portable interface
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>  - returns status code
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>  - what about errors?
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>    - I think they can go to stderr to start
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>- Ninja makes it faster
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>- CLI syntax
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>  - modes: wc and cat
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>  - `--col` and `--omit-col`
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>  - `mtax cat --no-comments --no-strs` or `--empty-strs`
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>    - replace with spaces
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>    - reminds me of "garfield minus garfield"
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>- output: 4 columns
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>  - which I guess are selectable
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>  - should tokens be binary data though?
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>- Detect UTF-8
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>  - lexing doesn't work without UTF-8
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>- Analyze TSV for function names in Python parser combinators
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>  - add () {} -- this is all you need really
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    - oh and : for Python
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>- C++ multi-line
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>  - comes up in `_gen/bin/text_files.cc`
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>  - this is an architecture issues, will allow Rust/Lua as well
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>- Max color mode for debugging?
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>  - detail: blank lines in re2c blocks shouldn't be significant
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    - I guess you detect whitespace in re2c blocks then
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>- SLOC
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>  - add to index.html, with attrs
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>    - light grey monospace?
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>  - Subsumes these tools:
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>    - &lt;https://github.com/AlDanial/cloc&gt; - this is a 17K line Perl script!
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>    - &lt;https://dwheeler.com/sloccount/&gt; - no release since 2004 ?
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>- Maybe add language for `*.test.sh`
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>  - the `####` and `##` lines are special
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>src-tree:
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>- should README.md be inserted in index.html ?
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>  - probably, sourcehut has this too
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>  - use cmark
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>    - also use our TOC plugin
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>- line counts in metrics/source-code.sh could link to src-tree
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>  - combine the CI jobs
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>  - should use `micro_syntax --wc` to count SLOC
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>    - Also `micro_syntax` --print --format ansi
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>      - this is the default?
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>Later:
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>- Recast as TSV-Netstring, which is different than TSV8
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>  - select one of these cols:
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>    - Path, HTML, `num_lines`, `num_sig_lines`, and I guess ANSI?
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>      - line/tokens binary?  You have line number and so forth
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>  - 3:foo\t 5:foo\n  # last cell has to end with newline ?
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>    - preserves wc -l when data has no newlines?
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>    - or is this too easily confused with TSV8 itself?  You don't want it to be valid TSV8?
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>    - it can start out as text
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>    - !tsv8 Str
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>    - !type
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>    - !nets-row ?
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>  - another thing you can do is have a prefix of cells
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>    - netstring is 3:foo,
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    - prefix is 5; 3:foo,
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>      - that's a command to read 5 net strings I guess?
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>- Parsing, jump to definition
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#micro-syntax">Micro Syntax</a>
+<a class="ind0" href="#todo">TODO</a>
+<div class="file-counts"> 112 lines, 86 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

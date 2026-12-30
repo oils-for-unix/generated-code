@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ul-table.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    ul-table.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ul-table.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#simple-example">Simple Example</a>
+<a class="ind0" href="#design">Design</a>
+<a class="ind1" href="#goals">Goals</a>
+<a class="ind1" href="#comparison">Comparison</a>
+<a class="ind0" href="#details">Details</a>
+<a class="ind1" href="#ul-table-grammar">ul-table &quot;Grammar&quot;</a>
+<a class="ind1" href="#stylesheet">Stylesheet</a>
+<a class="ind0" href="#adding-html-attributes">Adding HTML Attributes</a>
+<a class="ind1" href="#cells">Cells</a>
+<a class="ind1" href="#columns">Columns</a>
+<a class="ind1" href="#rows">Rows</a>
+<a class="ind0" href="#more-complex-example">More Complex Example</a>
+<a class="ind0" href="#quirks-and-tips">Quirks and Tips</a>
+<a class="ind0" href="#conclusion">Conclusion</a>
+<a class="ind1" href="#related-docs">Related Docs</a>
+<a class="ind0" href="#appendix-implemention">Appendix: Implemention</a>
+<a class="ind1" href="#notes-on-the-algorithm">Notes on the Algorithm</a>
+<a class="ind0" href="#appendix-real-examples">Appendix: Real Examples</a>
+<a class="ind0" href="#html-quirks">HTML Quirks</a>
+<a class="ind0" href="#ideas-for-features">Ideas for Features</a>
+<div class="file-counts"> 606 lines, 457 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>ul-table: Markdown Tables Without New Syntax</h1>
+<p><code>ul-table</code> is an HTML processor that lets you write <strong>tables</strong> as bulleted
+<strong>lists</strong>, in Markdown.</p>
+<p>It's a short program I wrote because I got tired of reading and writing <code>&lt;tr&gt;</code>
+and <code>&lt;td&gt;</code> and <code>&lt;/td&gt;</code> and <code>&lt;/tr&gt;</code>.  And I got tired of aligning numbers by
+writing <code>&lt;td class=&quot;num&quot;&gt;</code> for every cell.</p>
+<div id="toc">
+</div>
+<h2 id="simple-example">Simple Example</h2>
+<p>Let's see how it works.  How do you make this table?</p>
+<style>
+table {
+  margin: 0 auto;
+}
+td {
+  padding-left: 1em;
+  padding-right: 1em;
+}
+</style>
+<table>
+<thead>
+<tr>
+  <th>Shell</th>
+  <th>Version</th>
+</tr>
+</thead>
+<tr>
+  <td><a href="https://www.gnu.org/software/bash/">bash</a></td>
+  <td>5.2</td>
+</tr>
+<tr>
+  <td><a href="https://oils.pub/">OSH</a></td>
+  <td>0.25.0</td>
+</tr>
+</table>
+<p>With <code>ul-table</code>, you create a <strong>two-level</strong> Markdown list, inside <code>&lt;table&gt;</code>
+tags:</p>
+
+<pre><code>&lt;table&gt;
+
+- thead
+  - Shell
+  - Version
+- tr
+  - [bash](https://www.gnu.org/software/bash/)
+  - 5.2
+- tr
+  - [OSH](https://oils.pub/)
+  - 0.25.0
+
+&lt;/table&gt;
+</code></pre>
+<p>The header and data rows are at the top level, and the cells are indented under
+them.</p>
+<hr />
+<p>The conversion takes <strong>2 steps</strong>: it's Markdown → HTML → HTML.</p>
+<p>First, any Markdown processor will produce this list structure, with <code>&lt;ul&gt;</code> and
+<code>&lt;li&gt;</code>:</p>
+<ul>
+<li>thead
+<ul>
+<li>Shell</li>
+<li>Version</li>
+</ul>
+</li>
+<li>tr
+<ul>
+<li><a href="https://www.gnu.org/software/bash/">bash</a></li>
+<li>5.2</li>
+</ul>
+</li>
+<li>tr
+<ul>
+<li><a href="https://oils.pub/">OSH</a></li>
+<li>0.25.0</li>
+</ul>
+</li>
+</ul>
+<p>Second, <strong>our</strong> <code>ul-table</code> plugin parses and transforms that into a table, with
+<code>&lt;tr&gt;</code> and <code>&lt;td&gt;</code>:</p>
+<table>
+<thead>
+<tr>
+  <th>Shell</th>
+  <th>Version</th>
+</tr>
+</thead>
+<tr>
+  <td><a href="https://www.gnu.org/software/bash/">bash</a></td>
+  <td>5.2</td>
+</tr>
+<tr>
+  <td><a href="https://oils.pub/">OSH</a></td>
+  <td>0.25.0</td>
+</tr>
+</table>
+<p>So <code>ul-table</code> is an HTML processor, <strong>not</strong> a Markdown processor.  But it's
+meant to be used with Markdown.</p>
+<h2 id="design">Design</h2>
+<h3 id="goals">Goals</h3>
+
+<ul>
+<li>Don't invent any new syntax.
+<ul>
+<li>It reuses your knowledge of Markdown — e.g. hyperlinks.</li>
+<li>It reuses your knowledge of HTML — e.g. attributes on tags.</li>
+</ul>
+</li>
+<li>Large, complex tables should be maintainable.</li>
+<li>The user should have the <strong>full</strong> power of HTML.  We don't hide it under
+another language, like MediaWiki does.</li>
+<li>Degrade gracefully.  Because it's just Markdown, you <strong>won't break</strong> docs by
+adding it.
+<ul>
+<li>The intermediate list form is what sourcehut or Github will show.</li>
+</ul>
+</li>
+</ul>
+<h3 id="comparison">Comparison</h3>
+<p>Compared to other table markup formats, <code>ul-table</code> is shorter, less noisy, and
+easier to edit:</p>
+<ul>
+<li><a href="ul-table-compare.html">ul-table Comparison: Github, Wikipedia, reStructuredText, AsciiDoc</a></li>
+</ul>
+<h2 id="details">Details</h2>
+<h3 id="ul-table-grammar">ul-table &quot;Grammar&quot;</h3>
+<p>Recall that a <code>ul-table</code> is a <strong>two-level Markdown list</strong>, between <code>&lt;table&gt;</code>
+tags.  The top level list contains either:</p>
+<table>
+<tr>
+  <td><code>thead</code></td>
+  <td>zero or one, at the beginning</td>
+</tr>
+<tr>
+  <td><code>tr</code></td>
+  <td>zero or more, after <code>thead</code></td>
+</tr>
+</table>
+<p>The second level contains the contents of cells, but you <strong>don't</strong> write <code>td</code>
+or <code>&lt;td&gt;</code>.</p>
+<h3 id="stylesheet">Stylesheet</h3>
+<p>To make the table look nice, I add a <code>&lt;style&gt;</code> tag, inside Markdown:</p>
+<pre><code>&lt;style&gt;
+table {
+  margin: 0 auto;
+}
+td {
+  padding-left: 1em;
+  padding-right: 1em;
+}
+&lt;/style&gt;
+</code></pre>
+<h2 id="adding-html-attributes">Adding HTML Attributes</h2>
+<p>HTML attributes like <code>&lt;tr class=foo&gt;</code> and <code>&lt;td id=bar&gt;</code> let you format and
+style your table.</p>
+<p>You can add attributes to cells, columns, and rows.</p>
+<h3 id="cells">Cells</h3>
+<style>
+.hi { background-color: thistle }
+</style>
+<table>
+<thead>
+<tr>
+  <th>Name</th>
+  <th>Age</th>
+</tr>
+</thead>
+<tr>
+  <td>Alice</td>
+  <td class="hi">42 </td>
+</tr>
+<tr>
+  <td>Bob</td>
+  <td>9</td>
+</tr>
+</table>
+<p>Add cell attributes with a <code>cell-attrs</code> tag after the cell contents:</p>
+<pre><code>- thead
+  - Name
+  - Age
+- tr
+  - Alice
+  - 42 &lt;cell-attrs class=hi /&gt;
+- tr
+  - Bob
+  - 9
+</code></pre>
+<p>You must use a <strong>self-closing</strong> tag:</p>
+<pre><code>&lt;cell-attrs /&gt;  # Yes
+&lt;cell-attrs&gt;    # No: this is an opening tag
+</code></pre>
+<p>Notice that <code>ul-table</code> takes the attributes from the <code>&lt;cell-attrs /&gt;</code> tag, and
+puts it on the generated <code>&lt;td&gt;</code> tag.</p>
+<h3 id="columns">Columns</h3>
+<style>
+.num {
+  text-align: right;
+}
+</style>
+<table>
+<thead>
+<tr>
+  <th>Name</th>
+  <th>Age </th>
+</tr>
+</thead>
+<tr>
+  <td>Alice</td>
+  <td class="num">42</td>
+</tr>
+<tr>
+  <td>Bob</td>
+  <td class="num">9</td>
+</tr>
+</table>
+<p>To add attributes to <strong>every cell in a column</strong>, put <code>&lt;cell-attrs /&gt;</code> in the
+<code>thead</code> section:</p>
+<style>
+.num {
+  background-color: bisque;
+  align: right;
+}
+</style>
+<pre><code>- thead
+  - Name
+  - Age &lt;cell-attrs class=num /&gt; 
+- tr
+  - Alice
+  - 42     &lt;!-- this cell gets class=num --&gt;
+- tr
+  - Bob
+  - 9      &lt;!-- this cells gets class=num --&gt;
+</code></pre>
+<p>Then every <code>&lt;td&gt;</code> in the column will &quot;inherit&quot; those attributes.  This is
+useful for aligning numbers to the right:</p>
+<pre><code>&lt;style&gt;
+.num {
+  align: right;
+}
+&lt;/style&gt;
+</code></pre>
+<p>If the same attribute appears in a column in both <code>thead</code> and <code>tr</code>, the values
+are <strong>concatenated</strong>, with a space.  Example:</p>
+<pre><code>&lt;td class=&quot;from-thead from-tr&quot;&gt;
+</code></pre>
+<h3 id="rows">Rows</h3>
+<style>
+.special-row {
+  background-color: powderblue;
+}
+</style>
+<table>
+<thead>
+<tr>
+  <th>Name</th>
+  <th>Age</th>
+</tr>
+</thead>
+<tr>
+  <td>Alice</td>
+  <td>42</td>
+</tr>
+<tr class="special-row ">
+  <td>Bob</td>
+  <td>9</td>
+</tr>
+</table>
+<p>To add row attributes, put <code>&lt;row-attrs /&gt;</code> after the <code>- tr</code>:</p>
+<pre><code>- thead
+  - Name
+  - Age
+- tr
+  - Alice
+  - 42
+- tr &lt;row-attrs class=&quot;special-row&quot; /&gt;
+  - Bob
+  - 9
+</code></pre>
+<h2 id="more-complex-example">More Complex Example</h2>
+<p>This example uses more features, like Markdown and HTML inside cells.  You may
+want to view the source text for this table: <a href="https://github.com/oils-for-unix/oils/blob/master/doc/ul-table.md">doc/ul-table.md</a>.</p>
+<table id="foo">
+<thead>
+<tr>
+  <th>Shell</th>
+  <th>Version</th>
+  <th>Example Code</th>
+</tr>
+</thead>
+<tr>
+  <td><a href="/cross-ref.html?tag=bash#bash">bash</a></td>
+  <td>5.2</td>
+  <td>
+<pre><code>echo sh=$bash
+ls /tmp | wc -l
+echo
+</code></pre>
+</td>
+</tr>
+<tr>
+  <td><a href="/cross-ref.html?tag=dash#dash">dash</a></td>
+  <td>1.5</td>
+  <td><em>Inline HTML</em></td>
+</tr>
+<tr>
+  <td><a href="/cross-ref.html?tag=mksh#mksh">mksh</a></td>
+  <td>4.0</td>
+  <td>
+<table>
+  <tr>
+    <td>HTML table</td>
+    <td>inside</td>
+  </tr>
+  <tr>
+    <td>this table</td>
+    <td>no way to re-enter inline markdown though?</td>
+  </tr>
+</table>
+</td>
+</tr>
+<tr>
+  <td><a href="/cross-ref.html?tag=zsh#zsh">zsh</a></td>
+  <td>3.6</td>
+  <td>Unordered List
+<ul>
+<li>one</li>
+<li>two</li>
+</ul>
+</td>
+</tr>
+<tr>
+  <td><a href="/cross-ref.html?tag=yash#yash">yash</a></td>
+  <td>1.0</td>
+  <td>Ordered List
+<ol>
+<li>one</li>
+<li>two</li>
+</ol>
+</td>
+</tr>
+<tr>
+  <td>
+<p><a href="/cross-ref.html?tag=ksh#ksh">ksh</a></p>
+</td>
+  <td>
+<p>This is
+paragraph one.</p>
+<p>This is
+paragraph two</p>
+</td>
+  <td>
+<p>Another cell with ...</p>
+<p>... multiple paragraphs.</p>
+</td>
+</tr>
+</table>
+<p> </p>
+<p>Another table:</p>
+<style>
+.osh-code { color: darkred }
+.ysh-code { color: darkblue }
+</style>
+<table>
+<thead>
+<tr>
+  <th>OSH</th>
+  <th>YSH</th>
+</tr>
+</thead>
+<tr>
+  <td class="osh-code">
+<pre><code>my-copy() {
+  cp --verbose &quot;$@&quot;
+}
+</code></pre>
+ 
+</td>
+  <td class="ysh-code">
+<pre><code>proc my-copy {
+  cp --verbose @ARGV
+}
+</code></pre>
+
+</td>
+</tr>
+<tr>
+  <td>x</td>
+  <td>y</td>
+</tr>
+</table>
+<h2 id="quirks-and-tips">Quirks and Tips</h2>
+<p>Here are some quirks I ran into when using <code>ul-table</code>.</p>
+<p>(1) CommonMark doesn't allow empty list items:</p>
+<pre><code>- thead
+  -
+  - above is not rendered as a list item
+</code></pre>
+<p>You can work around this by using a comment, or invisible character:</p>
+<pre><code>- tr
+  - &lt;!-- empty --&gt;
+  - above is OK
+- tr
+  - &amp;nbsp;
+  - also OK
+</code></pre>
+<ul>
+<li><a href="https://talk.commonmark.org/t/clarify-following-empty-list-items-in-0-31-2/4599">Related CommonMark thread</a></li>
+</ul>
+<p>(2) Similarly, a cell with a literal hyphen may need a comment or space in
+front of it:</p>
+<pre><code>- tr
+  - &lt;!-- hyphen --&gt; -
+  - &amp;nbsp; -
+</code></pre>
+<p>(3) If you want to put an unordered list directly in <code>ul-table</code> cell, without
+any paragraphs, wrap the list in a <code>&lt;div&gt;</code>:</p>
+<pre><code>- tr
+  - Cell One
+  - &lt;div&gt;
+    
+    - bullet A
+    - bullet B
+
+    &lt;/div&gt;
+  - Cell Three
+</code></pre>
+<h2 id="conclusion">Conclusion</h2>
+<p><code>ul-table</code> is a nice way of writing and maintaining HTML tables.  The appendix
+has links and details.</p>
+<h3 id="related-docs">Related Docs</h3>
+<ul>
+<li><a href="ul-table-compare.html">ul-table Comparison: Github, Wikipedia, reStructuredText, AsciiDoc</a></li>
+<li><a href="doc-toolchain.html">How We Build Oils Documentation</a></li>
+<li><a href="doc-plugins.html">Examples of HTML Plugins</a></li>
+</ul>
+<h2 id="appendix-implemention">Appendix: Implemention</h2>
+<ul>
+<li><a href="https://github.com/oils-for-unix/oils/blob/master/doctools/ul_table.py">doctools/ul_table.py</a> - about 500 lines</li>
+<li><a href="https://github.com/oils-for-unix/oils/blob/master/lazylex/html.py">lazylex/html.py</a> - about 500 lines</li>
+</ul>
+<h3 id="notes-on-the-algorithm">Notes on the Algorithm</h3>
+<ul>
+<li>lazy lexing</li>
+<li>recursive descent parser
+<ul>
+<li>TODO: show grammar</li>
+</ul>
+</li>
+</ul>
+<p>TODO: I would like someone to produce a <strong>DOM</strong>-based implementation!</p>
+<p>Our implementation is pretty low-level.  It's meant to avoid the &quot;big load
+anti-pattern&quot; (allocating too much), so it's a necessarily more verbose.</p>
+<p>A DOM-based implementation should be much less than 1000 lines.</p>
+<h2 id="appendix-real-examples">Appendix: Real Examples</h2>
+<ul>
+<li>Docs
+<ul>
+<li><a href="proc-func.html">Guide to Procs and Funcs</a> has a big <code>ul-table</code>.
+Source: <a href="https://github.com/oils-for-unix/oils/blob/master/doc/proc-func.md">doc/proc-func.md</a></li>
+</ul>
+</li>
+<li>Oils Reference
+<ul>
+<li><a href="ref/chap-word-lang.html#op-format">Chapter: Word Language</a> has
+tables to document <code>${x@a}</code></li>
+</ul>
+</li>
+<li>Site
+<ul>
+<li><a href="/">oils.pub Home Page</a></li>
+<li><a href="/blog/">Blog Index</a></li>
+</ul>
+</li>
+</ul>
+<p>I converted the tables in these September posts to <code>ul-table</code>:</p>
+<ul>
+<li><a href="https://www.oilshell.org/blog/2024/09/project-overview.html">What Oils Looks Like in 2024</a></li>
+<li><a href="https://www.oilshell.org/blog/2024/09/line-counts.html">After 8 Years, Oils Is Still Small and Flexible</a></li>
+<li><a href="https://www.oilshell.org/blog/2024/09/gc.html">Garbage Collection Makes YSH Different</a></li>
+<li><a href="https://www.oilshell.org/blog/2024/09/retrospective.html">A Retrospective on the Oils Project</a></li>
+<li><a href="https://www.oilshell.org/blog/2024/06/release-0.22.0.html#data-languages">Oils 0.22.0 Announcement</a> - table of multi-line string literals</li>
+</ul>
+<p>The markup was much shorter and simpler after conversion!</p>
+<p>TODO:</p>
+<ul>
+<li>More tables to Make
+<ul>
+<li>Interior/Exterior</li>
+<li>Narrow Waist</li>
+</ul>
+</li>
+<li>Wiki pages could use conversion
+<ul>
+<li><a href="https://github.com/oilshell/oil/wiki/Alternative-Shells">Alternative Shells</a></li>
+<li><a href="https://github.com/oilshell/oil/wiki/Alternative-Regex-Syntax">Alternative Regex Syntax</a></li>
+<li><a href="https://github.com/oilshell/oil/wiki/Survey-of-Config-Languages">Survey of Config Languages</a></li>
+<li><a href="https://github.com/oilshell/oil/wiki/Polyglot-Language-Understanding">Polyglot Language Understanding</a></li>
+<li><a href="https://github.com/oilshell/oil/wiki/The-Biggest-Shell-Programs-in-the-World">The Biggest Shell Programs in the World</a></li>
+</ul>
+</li>
+</ul>
+<h2 id="html-quirks">HTML Quirks</h2>
+<ul>
+<li><code>&lt;th&gt;</code> is like <code>&lt;td&gt;</code>, but it belongs in <code>&lt;thead&gt;&lt;tr&gt;</code>.  Browsers make it
+bold and centered.</li>
+<li><code>&lt;colgroup&gt;</code> and <code>&lt;col&gt;</code> often do do what I want.
+<ul>
+<li>As mentioned above, you can't put <code>class=</code> columns and align them to the
+right or left.  You have to put <code>class=</code> on <em>every</em> <code>&lt;td&gt;</code> cell instead.</li>
+</ul>
+</li>
+</ul>
+
+<h2 id="ideas-for-features">Ideas for Features</h2>
+<ul>
+<li>Support <code>tfoot</code>?</li>
+<li>Emit <code>tbody</code>?</li>
+</ul>
+<hr />
+<p>We could help users edit well-formed tables with enforced column names:</p>
+<pre><code>- thead
+  - &lt;cell-attrs ult-name=name /&gt; Name
+  - &lt;cell-attrs ult-name=age /&gt; Age
+- tr 
+  - &lt;cell-attrs ult-name=name /&gt; Hi
+  - &lt;cell-attrs ult-name=age /&gt; 5
+</code></pre>
+<p>This is a bit verbose, but may be worth it for large tables.</p>
+<p>Less verbose syntax idea:</p>
+<pre><code>- thead
+  - &lt;ult col=NAME /&gt; &lt;cell-attrs class=foo /&gt; Name
+  - &lt;ult col=AGE /&gt; Age
+- tr 
+  - &lt;ult col=NAME /&gt; Hi
+  - &lt;ult col=AGE /&gt; 5
+</code></pre>
+<p>Even less verbose:</p>
+<pre><code>- thead
+  - {NAME} Name
+  - {AGE} Age
+- tr 
+  - {NAME} Hi
+  - {AGE} 5
+</code></pre>
+<p>The obvious problem is that we might want the literal text <code>{NAME}</code> in the
+header.  It's unlikely, but possible.</p>
+
+
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>ul-table: Markdown Tables Without New Syntax
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>================================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>`ul-table` is an HTML processor that lets you write **tables** as bulleted
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>**lists**, in Markdown.
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>It's a short program I wrote because I got tired of reading and writing `&lt;tr&gt;`
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>and `&lt;td&gt;` and `&lt;/td&gt;` and `&lt;/tr&gt;`.  And I got tired of aligning numbers by
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>writing `&lt;td class="num"&gt;` for every cell.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>## Simple Example
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>Let's see how it works.  How do you make this table?
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>table {
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>  margin: 0 auto;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>}
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>td {
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>  padding-left: 1em;
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  padding-right: 1em;
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>}
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>- thead
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>  - Shell
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>  - Version
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>- tr
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>  - [bash](https://www.gnu.org/software/bash/)
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>  - 5.2
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>- tr
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>  - [OSH](https://oils.pub/)
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>  - 0.25.0
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>With `ul-table`, you create a **two-level** Markdown list, inside `&lt;table&gt;`
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>tags:
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>&lt;!-- TODO: Add pygments highlighting --&gt;
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>```
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>- thead
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>  - Shell
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>  - Version
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>- tr
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>  - [bash](https://www.gnu.org/software/bash/)
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>  - 5.2
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>- tr
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>  - [OSH](https://oils.pub/)
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>  - 0.25.0
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>```
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>The header and data rows are at the top level, and the cells are indented under
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>them.
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>---
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>The conversion takes **2 steps**: it's Markdown &amp;rarr; HTML &amp;rarr; HTML.
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>First, any Markdown processor will produce this list structure, with `&lt;ul&gt;` and
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>`&lt;li&gt;`:
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>- thead
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>  - Shell
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>  - Version
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>- tr
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>  - [bash](https://www.gnu.org/software/bash/)
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>  - 5.2
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>- tr
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>  - [OSH](https://oils.pub/)
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  - 0.25.0
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>Second, **our** `ul-table` plugin parses and transforms that into a table, with
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>`&lt;tr&gt;` and `&lt;td&gt;`:
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>- thead
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>  - Shell
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>  - Version
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>- tr
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>  - [bash](https://www.gnu.org/software/bash/)
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>  - 5.2
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>- tr
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>  - [OSH](https://oils.pub/)
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>  - 0.25.0
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>So `ul-table` is an HTML processor, **not** a Markdown processor.  But it's
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>meant to be used with Markdown.
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>## Design 
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>### Goals
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>&lt;!--
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>This means your docs are still readable without it, e.g. on sourcehut or
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>Github.  It degrades gracefully.
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>--&gt;
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>- Don't invent any new syntax.
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>  - It reuses your knowledge of Markdown &amp;mdash; e.g. hyperlinks.
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>  - It reuses your knowledge of HTML &amp;mdash; e.g. attributes on tags.
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>- Large, complex tables should be maintainable.
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>- The user should have the **full** power of HTML.  We don't hide it under
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>  another language, like MediaWiki does.
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>- Degrade gracefully.  Because it's just Markdown, you **won't break** docs by
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>  adding it.
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>  - The intermediate list form is what sourcehut or Github will show.
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>### Comparison
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>Compared to other table markup formats, `ul-table` is shorter, less noisy, and
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>easier to edit:
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>- [ul-table Comparison: Github, Wikipedia, reStructuredText, AsciiDoc](ul-table-compare.html)
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>## Details
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>### ul-table "Grammar"
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>Recall that a `ul-table` is a **two-level Markdown list**, between `&lt;table&gt;`
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>tags.  The top level list contains either:
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>- tr
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>  - `thead`
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>  - zero or one, at the beginning
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>- tr
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>  - `tr` 
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>  - zero or more, after `thead`
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>The second level contains the contents of cells, but you **don't** write `td`
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>or `&lt;td&gt;`.
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>### Stylesheet
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>To make the table look nice, I add a `&lt;style&gt;` tag, inside Markdown:
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>    &lt;style&gt;
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>    table {
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>      margin: 0 auto;
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>    }
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>    td {
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>      padding-left: 1em;
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>      padding-right: 1em;
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>    }
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>    &lt;/style&gt;
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>## Adding HTML Attributes
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>HTML attributes like `&lt;tr class=foo&gt;` and `&lt;td id=bar&gt;` let you format and
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>style your table.
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>You can add attributes to cells, columns, and rows.
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>### Cells
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>.hi { background-color: thistle }
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>- thead
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>  - Name
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>  - Age
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>- tr
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>  - Alice
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>  - 42 &lt;cell-attrs class=hi /&gt;
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>- tr
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>  - Bob
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>  - 9
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>Add cell attributes with a `cell-attrs` tag after the cell contents:
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>```
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>- thead
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>  - Name
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>  - Age
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>- tr
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>  - Alice
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>  - 42 &lt;cell-attrs class=hi /&gt;
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>- tr
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>  - Bob
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>  - 9
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>```
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>You must use a **self-closing** tag:
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>    &lt;cell-attrs /&gt;  # Yes
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>    &lt;cell-attrs&gt;    # No: this is an opening tag
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>Notice that `ul-table` takes the attributes from the `&lt;cell-attrs /&gt;` tag, and
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>puts it on the generated `&lt;td&gt;` tag.
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>### Columns
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>.num {
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>  text-align: right;
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>}
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>- thead
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>  - Name
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>  - Age &lt;cell-attrs class=num /&gt; 
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>- tr
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>  - Alice
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>  - 42
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>- tr
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>  - Bob
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>  - 9
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>To add attributes to **every cell in a column**, put `&lt;cell-attrs /&gt;` in the
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>`thead` section:
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>.num {
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>  background-color: bisque;
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>  align: right;
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>}
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>```
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>- thead
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>  - Name
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>  - Age &lt;cell-attrs class=num /&gt; 
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>- tr
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>  - Alice
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>  - 42     &lt;!-- this cell gets class=num --&gt;
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>- tr
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>  - Bob
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>  - 9      &lt;!-- this cells gets class=num --&gt;
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>```
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>Then every `&lt;td&gt;` in the column will "inherit" those attributes.  This is
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>useful for aligning numbers to the right:
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>    &lt;style&gt;
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>    .num {
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>      align: right;
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>    }
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>    &lt;/style&gt;
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>If the same attribute appears in a column in both `thead` and `tr`, the values
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>are **concatenated**, with a space.  Example:
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>    &lt;td class="from-thead from-tr"&gt;
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>### Rows
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>.special-row {
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>  background-color: powderblue;
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>}
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>- thead
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>  - Name
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>  - Age
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>- tr
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>  - Alice
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>  - 42
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>- tr &lt;row-attrs class="special-row "/&gt;
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>  - Bob
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>  - 9
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>To add row attributes, put `&lt;row-attrs /&gt;` after the `- tr`:
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>    - thead
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>      - Name
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>      - Age
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>    - tr
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>      - Alice
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>      - 42
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>    - tr &lt;row-attrs class="special-row" /&gt;
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>      - Bob
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>      - 9
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>## More Complex Example
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>This example uses more features, like Markdown and HTML inside cells.  You may
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>want to view the source text for this table: [doc/ul-table.md]($oils-src).
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>[bash]: $xref
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>&lt;table id="foo"&gt;
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>- thead
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>  - Shell
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>  - Version
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>  - Example Code
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>- tr
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>  - [bash][]
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>  - 5.2
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>  - ```
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>    echo sh=$bash
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>    ls /tmp | wc -l
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>    echo
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>    ```
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>- tr
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>  - [dash]($xref)
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>  - 1.5
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>  - &lt;em&gt;Inline HTML&lt;/em&gt;
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>- tr
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>  - [mksh]($xref)
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>  - 4.0
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>  - &lt;table&gt;
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>      &lt;tr&gt;
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>        &lt;td&gt;HTML table&lt;/td&gt;
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>        &lt;td&gt;inside&lt;/td&gt;
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>      &lt;/tr&gt;
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>      &lt;tr&gt;
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>        &lt;td&gt;this table&lt;/td&gt;
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>        &lt;td&gt;no way to re-enter inline markdown though?&lt;/td&gt;
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>      &lt;/tr&gt;
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>    &lt;/table&gt;
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>- tr
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>  - [zsh]($xref)
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>  - 3.6
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>  - Unordered List
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>    - one
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>    - two
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>- tr
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>  - [yash]($xref)
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>  - 1.0
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>  - Ordered List
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>    1. one
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>    1. two
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>- tr
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>  - [ksh]($xref)
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>  - This is
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>    paragraph one.
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>    This is
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>    paragraph two
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>  - Another cell with ...
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>    ... multiple paragraphs.
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>&amp;nbsp;
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>Another table:
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>.osh-code { color: darkred }
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>.ysh-code { color: darkblue }
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>- thead
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>  - OSH
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>  - YSH
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>- tr
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>  - ```
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>    my-copy() {
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>      cp --verbose "$@"
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>    }
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>    ```
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>    &lt;cell-attrs class=osh-code /&gt; 
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>  - ```
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>    proc my-copy {
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>      cp --verbose @ARGV
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>    }
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>    ```
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>    &lt;cell-attrs class=ysh-code /&gt;
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>- tr
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>  - x
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>  - y
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>## Quirks and Tips
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>Here are some quirks I ran into when using `ul-table`.
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>(1) CommonMark doesn't allow empty list items:
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>    - thead
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>      -
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>      - above is not rendered as a list item
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>You can work around this by using a comment, or invisible character:
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>    - tr
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>      - &lt;!-- empty --&gt;
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>      - above is OK
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>    - tr
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>      - &amp;nbsp;
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>      - also OK
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>- [Related CommonMark thread](https://talk.commonmark.org/t/clarify-following-empty-list-items-in-0-31-2/4599)
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>(2) Similarly, a cell with a literal hyphen may need a comment or space in
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>front of it:
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>    - tr
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>      - &lt;!-- hyphen --&gt; -
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>      - &amp;nbsp; -
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>(3) If you want to put an unordered list directly in `ul-table` cell, without
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>any paragraphs, wrap the list in a `&lt;div&gt;`:
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>    - tr
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>      - Cell One
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>      - &lt;div&gt;
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>        
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>        - bullet A
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>        - bullet B
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>        &lt;/div&gt;
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>      - Cell Three
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>## Conclusion
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>`ul-table` is a nice way of writing and maintaining HTML tables.  The appendix
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>has links and details.
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>### Related Docs
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>- [ul-table Comparison: Github, Wikipedia, reStructuredText, AsciiDoc](ul-table-compare.html)
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>- [How We Build Oils Documentation](doc-toolchain.html)
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>- [Examples of HTML Plugins](doc-plugins.html)
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>## Appendix: Implemention
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>- [doctools/ul_table.py]($oils-src) - about 500 lines
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>- [lazylex/html.py]($oils-src) - about 500 lines
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>### Notes on the Algorithm
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>- lazy lexing
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>- recursive descent parser
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>  - TODO: show grammar
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>TODO: I would like someone to produce a **DOM**-based implementation!
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>Our implementation is pretty low-level.  It's meant to avoid the "big load
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>anti-pattern" (allocating too much), so it's a necessarily more verbose.
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>A DOM-based implementation should be much less than 1000 lines.
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>## Appendix: Real Examples
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>- Docs
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>  - [Guide to Procs and Funcs](proc-func.html) has a big `ul-table`.
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>    Source: [doc/proc-func.md]($oils-src)
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>- Oils Reference
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>  - [Chapter: Word Language](ref/chap-word-lang.html#op-format) has
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>    tables to document `${x@a}`
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>- Site
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>  - [oils.pub Home Page](/)
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>  - [Blog Index](/blog/)
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>I converted the tables in these September posts to `ul-table`:
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>- [What Oils Looks Like in 2024](https://www.oilshell.org/blog/2024/09/project-overview.html)
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>- [After 8 Years, Oils Is Still Small and Flexible](https://www.oilshell.org/blog/2024/09/line-counts.html)
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>- [Garbage Collection Makes YSH Different](https://www.oilshell.org/blog/2024/09/gc.html)
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>- [A Retrospective on the Oils Project](https://www.oilshell.org/blog/2024/09/retrospective.html)
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>- [Oils 0.22.0 Announcement](https://www.oilshell.org/blog/2024/06/release-0.22.0.html#data-languages) - table of multi-line string literals
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>The markup was much shorter and simpler after conversion!
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>TODO:
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>- More tables to Make
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>  - Interior/Exterior
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>  - Narrow Waist
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>- Wiki pages could use conversion
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>  - [Alternative Shells]($wiki)
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>  - [Alternative Regex Syntax]($wiki)
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>  - [Survey of Config Languages]($wiki)
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>  - [Polyglot Language Understanding]($wiki)
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>  - [The Biggest Shell Programs in the World]($wiki)
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>## HTML Quirks
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>- `&lt;th&gt;` is like `&lt;td&gt;`, but it belongs in `&lt;thead&gt;&lt;tr&gt;`.  Browsers make it
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>  bold and centered.
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>- `&lt;colgroup&gt;` and `&lt;col&gt;` often do do what I want.
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>  - As mentioned above, you can't put `class=` columns and align them to the
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>    right or left.  You have to put `class=` on *every* `&lt;td&gt;` cell instead.
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>&lt;!--
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>### FAQ
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>(1) Why do row with attributes look like `tr &lt;row-attrs /&gt;`?   The first `tr`
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>doesn't seem neecssary.
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>This is because of the CommonMark quirk above: a list item without **text** is
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>treated as **empty**.  So we require the extra `tr` text.
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>It's also consistent with plain rows, without attributes.
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>--&gt;
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>## Ideas for Features
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>- Support `tfoot`?
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>- Emit `tbody`?
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>---
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>We could help users edit well-formed tables with enforced column names:
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>    - thead
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>      - &lt;cell-attrs ult-name=name /&gt; Name
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>      - &lt;cell-attrs ult-name=age /&gt; Age
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>    - tr 
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>      - &lt;cell-attrs ult-name=name /&gt; Hi
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>      - &lt;cell-attrs ult-name=age /&gt; 5
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>This is a bit verbose, but may be worth it for large tables.
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>Less verbose syntax idea:
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>    - thead
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>      - &lt;ult col=NAME /&gt; &lt;cell-attrs class=foo /&gt; Name
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>      - &lt;ult col=AGE /&gt; Age
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>    - tr 
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>      - &lt;ult col=NAME /&gt; Hi
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>      - &lt;ult col=AGE /&gt; 5
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>Even less verbose:
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>    - thead
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>      - {NAME} Name
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>      - {AGE} Age
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>    - tr 
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>      - {NAME} Hi
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>      - {AGE} 5
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>The obvious problem is that we might want the literal text `{NAME}` in the
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>header.  It's unlikely, but possible.
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>&lt;!--
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>TODO: We should detect cell-attrs before the closing `&lt;/li&gt;`, or in any
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>position?
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>- thead
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>  - OSH
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>  - YSH
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>- tr
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>  - ```
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>    my-copy() {
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>      cp --verbose "$@"
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>    }
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>    ```
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>    &lt;cell-attrs class=osh-code /&gt;
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>  - ```
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>    proc my-copy {
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>      cp --verbose @ARGV
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>    }
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>    ```
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>    &lt;cell-attrs class=ysh-code /&gt;
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>--&gt;
+</td></tr><tr><td class=num>596</td><td id=L596 class=line>
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>&lt;!--
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>TODO:
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>- change back to oils.pub/ for publishing
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>- Compare to wikipedia
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>  - https://en.wikipedia.org/wiki/Help:Table
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>  - table caption  - this is just &lt;caption&gt;
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>  - rowspan
+</td></tr><tr><td class=num>606</td><td id=L606 class=line>--&gt;
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#simple-example">Simple Example</a>
+<a class="ind0" href="#design">Design</a>
+<a class="ind1" href="#goals">Goals</a>
+<a class="ind1" href="#comparison">Comparison</a>
+<a class="ind0" href="#details">Details</a>
+<a class="ind1" href="#ul-table-grammar">ul-table &quot;Grammar&quot;</a>
+<a class="ind1" href="#stylesheet">Stylesheet</a>
+<a class="ind0" href="#adding-html-attributes">Adding HTML Attributes</a>
+<a class="ind1" href="#cells">Cells</a>
+<a class="ind1" href="#columns">Columns</a>
+<a class="ind1" href="#rows">Rows</a>
+<a class="ind0" href="#more-complex-example">More Complex Example</a>
+<a class="ind0" href="#quirks-and-tips">Quirks and Tips</a>
+<a class="ind0" href="#conclusion">Conclusion</a>
+<a class="ind1" href="#related-docs">Related Docs</a>
+<a class="ind0" href="#appendix-implemention">Appendix: Implemention</a>
+<a class="ind1" href="#notes-on-the-algorithm">Notes on the Algorithm</a>
+<a class="ind0" href="#appendix-real-examples">Appendix: Real Examples</a>
+<a class="ind0" href="#html-quirks">HTML Quirks</a>
+<a class="ind0" href="#ideas-for-features">Ideas for Features</a>
+<div class="file-counts"> 606 lines, 457 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

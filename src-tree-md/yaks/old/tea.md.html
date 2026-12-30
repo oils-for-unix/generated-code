@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>yaks/old/tea.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">yaks</a>
+  /
+    <a href="index.html">old</a>
+  /
+    tea.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/yaks/old/tea.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#metaphors">Metaphors</a>
+<a class="ind0" href="#demo">Demo</a>
+<a class="ind0" href="#testing">Testing</a>
+<div class="file-counts"> 49 lines, 33 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Tea Language</h1>
+<p>This is an experiment!  Background:</p>
+<ul>
+<li><a href="http://www.oilshell.org/blog/2020/10/big-changes.html#appendix-the-tea-language">http://www.oilshell.org/blog/2020/10/big-changes.html#appendix-the-tea-language</a></li>
+<li><a href="https://old.reddit.com/r/ProgrammingLanguages/comments/jb5i5m/help_i_keep_stealing_features_from_elixir_because/g8urxou/">https://old.reddit.com/r/ProgrammingLanguages/comments/jb5i5m/help_i_keep_stealing_features_from_elixir_because/g8urxou/</a></li>
+<li><a href="https://lobste.rs/s/4hx42h/assorted_thoughts_on_zig_rust#c_mqpg6e">https://lobste.rs/s/4hx42h/assorted_thoughts_on_zig_rust#c_mqpg6e</a></li>
+<li><a href="https://news.ycombinator.com/item?id=24845983">https://news.ycombinator.com/item?id=24845983</a>: mycpp origins, related to
+mycpp and ShedSkin</li>
+<li>There's no good language for writing languages:
+<a href="https://lobste.rs/s/vmkv3r/first_thoughts_on_rust_vs_ocaml#c_v5ch1q">https://lobste.rs/s/vmkv3r/first_thoughts_on_rust_vs_ocaml#c_v5ch1q</a></li>
+</ul>
+<p>tl;dr Tea is a cleanup of Oil's metalanguages, which can be called &quot;statically
+typed Python with sum types&quot;.  (Zephyr ASDL is pretty clean, but mycpp is
+messy, and needs cleanup.)</p>
+<ul>
+<li>Tea Grammar: <a href="https://github.com/oilshell/oil/blob/master/oil_lang/grammar.pgen2#L363">https://github.com/oilshell/oil/blob/master/oil_lang/grammar.pgen2#L363</a></li>
+<li>Tea ASDL Schema: <a href="https://github.com/oilshell/oil/blob/master/frontend/syntax.asdl#L324">https://github.com/oilshell/oil/blob/master/frontend/syntax.asdl#L324</a></li>
+<li>Python-like &quot;transformer&quot; from CST to AST:
+<a href="https://github.com/oilshell/oil/blob/master/oil_lang/expr_to_ast.py">https://github.com/oilshell/oil/blob/master/oil_lang/expr_to_ast.py</a>.  This
+code is repetitive, but it's how CPython did it for 25+ years.</li>
+</ul>
+<h2 id="metaphors">Metaphors</h2>
+<ul>
+<li>&quot;Oil + Tea&quot; is like &quot;Shell + C&quot;.  :)</li>
+<li>Oil could be the metaprogramming language for Tea.  &quot;So Oil + Tea&quot; is like
+the &quot;C preprocessor + C&quot;.</li>
+</ul>
+<h2 id="demo">Demo</h2>
+<pre><code>$ bin/tea -n -c 'var x = 42'
+
+$ bin/oil -O parse_tea -n -c 'var x = 42'
+
+# Similar to both of the above
+$ tea/run.sh parse-one tea/testdata/hello.tea
+</code></pre>
+<p>Note that Tea stands alone as a language, but it can also be intermingled with
+Oil, which I think will be useful for metaprogramming.</p>
+<h2 id="testing">Testing</h2>
+<p>This is currently run in the continuous build
+(<a href="http://travis-ci.oilshell.org/jobs/">http://travis-ci.oilshell.org/jobs/</a>).</p>
+<pre><code>tea/run.sh soil-run
+</code></pre>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Tea Language
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>============
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>This is an experiment!  Background:
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>- &lt;http://www.oilshell.org/blog/2020/10/big-changes.html#appendix-the-tea-language&gt;
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>- &lt;https://old.reddit.com/r/ProgrammingLanguages/comments/jb5i5m/help_i_keep_stealing_features_from_elixir_because/g8urxou/&gt;
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>- &lt;https://lobste.rs/s/4hx42h/assorted_thoughts_on_zig_rust#c_mqpg6e&gt;
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>- &lt;https://news.ycombinator.com/item?id=24845983&gt;: mycpp origins, related to
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>  mycpp and ShedSkin
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>- There's no good language for writing languages:
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>  &lt;https://lobste.rs/s/vmkv3r/first_thoughts_on_rust_vs_ocaml#c_v5ch1q&gt;
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>tl;dr Tea is a cleanup of Oil's metalanguages, which can be called "statically
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>typed Python with sum types".  (Zephyr ASDL is pretty clean, but mycpp is
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>messy, and needs cleanup.)
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>- Tea Grammar: &lt;https://github.com/oilshell/oil/blob/master/oil_lang/grammar.pgen2#L363&gt;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>- Tea ASDL Schema: &lt;https://github.com/oilshell/oil/blob/master/frontend/syntax.asdl#L324&gt;
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>- Python-like "transformer" from CST to AST:
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>  &lt;https://github.com/oilshell/oil/blob/master/oil_lang/expr_to_ast.py&gt;.  This
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>  code is repetitive, but it's how CPython did it for 25+ years.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>## Metaphors
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- "Oil + Tea" is like "Shell + C".  :)
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>- Oil could be the metaprogramming language for Tea.  "So Oil + Tea" is like
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>  the "C preprocessor + C".
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>## Demo
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>    $ bin/tea -n -c 'var x = 42'
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>    $ bin/oil -O parse_tea -n -c 'var x = 42'
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>    # Similar to both of the above
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>    $ tea/run.sh parse-one tea/testdata/hello.tea
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>Note that Tea stands alone as a language, but it can also be intermingled with
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>Oil, which I think will be useful for metaprogramming.
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>## Testing
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>This is currently run in the continuous build
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>(&lt;http://travis-ci.oilshell.org/jobs/&gt;).
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>    tea/run.sh soil-run
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#metaphors">Metaphors</a>
+<a class="ind0" href="#demo">Demo</a>
+<a class="ind0" href="#testing">Testing</a>
+<div class="file-counts"> 49 lines, 33 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

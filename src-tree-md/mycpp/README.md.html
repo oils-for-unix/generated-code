@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>mycpp/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">mycpp</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/mycpp/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#instructions">Instructions</a>
+<a class="ind1" href="#translating-and-compiling-oils-cpp">Translating and Compiling <code>oils-cpp</code></a>
+<a class="ind0" href="#notes-on-the-algorithm-architecture">Notes on the Algorithm / Architecture</a>
+<a class="ind0" href="#mycpp-idioms-creative-hacks">mycpp Idioms / &quot;Creative Hacks&quot;</a>
+<a class="ind1" href="#with-tagstr_switch-switch-statement"><code>with {,tag,str_}switch</code> → Switch statement</a>
+<a class="ind1" href="#val-up_val-val-downcasting-pattern"><code>val</code> → <code>UP_val</code> → <code>val</code> Downcasting pattern</a>
+<a class="ind1" href="#python-context-manager-c-constructor-and-destructor-raii">Python context manager → C++ constructor and destructor (RAII)</a>
+<a class="ind0" href="#mypy-shimming-technique">MyPy &quot;Shimming&quot; Technique</a>
+<a class="ind1" href="#newdict-for-ordered-dicts">NewDict() for ordered dicts</a>
+<a class="ind1" href="#stackarrayt">StackArray[T]</a>
+<a class="ind1" href="#bigint">BigInt</a>
+<a class="ind1" href="#byteat-byteequals">ByteAt(), ByteEquals(), ...</a>
+<a class="ind1" href="#file-linereader-bufwriter">File / LineReader / BufWriter</a>
+<a class="ind1" href="#fast-json-avoid-intermediate-allocations">Fast JSON - avoid intermediate allocations</a>
+<a class="ind0" href="#limitations-requiring-source-rewrites">Limitations Requiring Source Rewrites</a>
+<a class="ind0" href="#warning-assumptions-not-checked">WARNING: Assumptions Not Checked</a>
+<a class="ind1" href="#global-constants-cant-be-mutated">Global Constants Can't Be Mutated</a>
+<a class="ind1" href="#gotcha-about-returning-variants-subclasses-of-a-type">Gotcha about Returning Variants (Subclasses) of a Type</a>
+<a class="ind1" href="#exceptions-cant-leave-destructors-python-__exit__">Exceptions Can't Leave Destructors / Python <code>__exit__</code></a>
+<a class="ind0" href="#translation-errors">Translation Errors</a>
+<a class="ind1" href="#hoisting-of-c-variables-may-undefined-vars-in-python">Hoisting of C++ variables May Undefined Vars in Python</a>
+<a class="ind0" href="#more-translation-notes">More Translation Notes</a>
+<a class="ind1" href="#special-case-pnodepnode-are-not-gc-objects">Special case: <code>pnode::PNode*</code> are not GC objects</a>
+<a class="ind1" href="#hacky-heuristics">Hacky Heuristics</a>
+<a class="ind1" href="#hacky-hard-coded-names">Hacky Hard-Coded Names</a>
+<a class="ind1" href="#major-features">Major Features</a>
+<a class="ind1" href="#minor-translations">Minor Translations</a>
+<a class="ind1" href="#optimizations">Optimizations</a>
+<a class="ind1" href="#rooting-policy">Rooting Policy</a>
+<a class="ind0" href="#the-mycpp-runtime">The mycpp Runtime</a>
+<a class="ind1" href="#differences-from-cpython">Differences from CPython</a>
+<a class="ind0" href="#c-notes">C++ Notes</a>
+<a class="ind1" href="#gotchas">Gotchas</a>
+<a class="ind1" href="#minor-features-used">Minor Features Used</a>
+<a class="ind1" href="#not-used">Not Used</a>
+<div class="file-counts"> 617 lines, 441 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>mycpp</h1>
+<p>This is a Python-to-C++ translator based on MyPy.  It only
+handles the small subset of Python that we use in Oils.</p>
+<p>It's inspired by both mypyc and Shed Skin.  These posts give background:</p>
+<ul>
+<li><a href="https://www.oilshell.org/blog/2022/05/mycpp.html">Brief Descriptions of a Python to C++ Translator</a></li>
+<li><a href="https://www.oilshell.org/blog/2022/03/middle-out.html">Oil Is Being Implemented &quot;Middle Out&quot;</a></li>
+</ul>
+<p>As of March 2024, the translation to C++ is <strong>done</strong>.  So it's no longer
+experimental!</p>
+<hr />
+<p><code>mycpp</code> started as a <strong>hack</strong>, but it worked because its output is fairly
+strongly-typed C++.</p>
+<p>That is, the C++ type system catches many errors!  But it doesn't catch all of
+them, so we've gradually made <code>mycpp</code> more strict.</p>
+<p>As of December 2024, <code>mycpp</code> is a pretty clean program, although there are
+still many heuristics.  This doc explains the heuristics.</p>
+<p>(I'd like to gradually rewrite mycpp as a more principled &quot;yaks&quot; language,
+although this isn't a high priority.)</p>
+<hr />
+<p>Source for this doc: <a href="https://github.com/oils-for-unix/oils/blob/master/mycpp/README.md">mycpp/README.md</a>.  The code is all in
+<a href="https://github.com/oils-for-unix/oils/blob/master/mycpp/">mycpp/</a>.</p>
+<div id="toc">
+</div>
+<h2 id="instructions">Instructions</h2>
+<h3 id="translating-and-compiling-oils-cpp">Translating and Compiling <code>oils-cpp</code></h3>
+<p>Running <code>mycpp</code> is best done on a Debian / Ubuntu-ish machine.  Follow the
+instructions at <a href="https://github.com/oilshell/oil/wiki/Contributing">https://github.com/oilshell/oil/wiki/Contributing</a> to create
+the &quot;dev build&quot; first, which is DISTINCT from the C++ build.  Make sure you can
+run:</p>
+<pre><code>oil$ build/py.sh all
+</code></pre>
+<p>This will give you a working shell:</p>
+<pre><code>oil$ bin/osh -c 'echo hi'  # running interpreted Python
+hi
+</code></pre>
+<p>To run mycpp, we will build Python 3.10, clone MyPy, and install MyPy's
+dependencies.  First install packages:</p>
+<pre><code># We need libssl-dev, libffi-dev, zlib1g-dev to bootstrap Python
+oil$ build/deps.sh install-ubuntu-packages
+</code></pre>
+<p>You'll also need a C++17 compiler for code generated by Souffle datalog, used
+by mycpp, although Oils itself only requires C++11.</p>
+<p>Then fetch data, like the Python 3.10 tarball and MyPy repo:</p>
+<pre><code>oil$ build/deps.sh fetch
+</code></pre>
+<p>Then build from source:</p>
+<pre><code>oil$ build/deps.sh install-wedges
+</code></pre>
+<p>To build oil-native, use:</p>
+<pre><code>oil$ ./NINJA-config.sh
+oil$ ninja              # translate and compile, may take 30 seconds
+
+oil$ _bin/cxx-asan/osh -c 'echo hi'  # running compiled C++ !
+hi
+</code></pre>
+<p>To run the tests and benchmarks:</p>
+<pre><code>oil$ mycpp/TEST.sh test-translator
+... 200+ tasks run ...
+</code></pre>
+<p>If you have problems, post a message on <code>#oil-dev</code> at
+<code>https://oilshell.zulipchat.com</code>.  Not many people have contributed to <code>mycpp</code>,
+so I can use your feedback!</p>
+<p>Related:</p>
+<ul>
+<li><a href="https://github.com/oilshell/oil/wiki/Oil-Native-Quick-Start">Oil Native Quick
+Start</a> on the
+wiki.</li>
+<li><a href="https://github.com/oilshell/oil/wiki/Oil-Native-Quick-Start">Oil Dev Cheat Sheet</a></li>
+</ul>
+<h2 id="notes-on-the-algorithm-architecture">Notes on the Algorithm / Architecture</h2>
+<p>Though there is still some global state (in <code>visitor.py</code>, inherited by all the
+passes), we are trying to make the dependencies explicit (in <code>translate.py</code>).</p>
+<p>There are five passes over the MyPy AST.</p>
+<p>(1) Const (<code>const_pass.py</code>) (analyzes and writes constants)
+- Collect string constants (e.g. turn the constant in <code>myfunc(&quot;foo&quot;)</code> into
+top-level <code>GLOBAL_STR(str1, &quot;foo&quot;)</code>).</p>
+<pre><code>class Foo;
+class Bar;
+
+- Collect classes and their method names
+- Collect classes and their namespace names
+</code></pre>
+<p>(2) <code>conversion_pass.py</code> (analyzes)
+- compute virtual functions, locals, class members, yield, etc.
+- this also computes forward_decls, and we write it in translate.py
+(3) <code>control_flow_pass.py</code> (analyzes)
+- fully qualified function name -&gt; control flow graph
+- maybe run Souffle</p>
+<p>(4) Decl (<code>cppgen_pass.Decl</code>) (writes)
+- emit C++ declarations like:</p>
+<pre><code>class Foo {
+  void method();
+};
+class Bar {
+  void method();
+};
+</code></pre>
+<p>(5) Impl (<code>cppgen_pass.Impl</code>) (writes)</p>
+<p>Note: I really wish we were not using visitors, but that's inherited from MyPy.</p>
+<h2 id="mycpp-idioms-creative-hacks">mycpp Idioms / &quot;Creative Hacks&quot;</h2>
+<p>Oils is written in typed Python 2.  It will run under a stock Python 2
+interpreter, and it will typecheck with stock MyPy.</p>
+<p>However, there are a few language features that don't map cleanly from typed
+Python to C++:</p>
+<ul>
+<li>switch statements (unfortunately we don't have the Python 3 match statement)</li>
+<li>C++ destructors - the RAII ptatern</li>
+<li>casting - MyPy has one kind of cast; C++ has <code>static_cast</code> and
+<code>reinterpret_cast</code>.  (We don't use C-style casting.)</li>
+</ul>
+<p>So this describes the idioms we use.  There are some hacks in
+<a href="https://github.com/oils-for-unix/oils/blob/master/mycpp/cppgen_pass.py">mycpp/cppgen_pass.py</a> to handle these cases, and also Python
+runtime equivalents in <code>mycpp/mylib.py</code>.</p>
+<h3 id="with-tagstr_switch-switch-statement"><code>with {,tag,str_}switch</code> → Switch statement</h3>
+<p>We have three constructs that translate to a C++ switch statement.  They use a
+Python context manager <code>with Xswitch(obj) ...</code> as a little hack.</p>
+<p>Here are examples like the ones in <a href="https://github.com/oils-for-unix/oils/blob/master/mycpp/examples/test_switch.py">mycpp/examples/test_switch.py</a>.
+(<code>ninja mycpp-logs-equal</code> translates, compiles, and tests all the examples.)</p>
+<p>Simple switch:</p>
+<pre><code>myint = 99
+with switch(myint) as case:
+    if case(42, 43):
+        print('forties')
+    else:
+        print('other')
+</code></pre>
+<p>Switch on <strong>object type</strong>, which goes well with ASDL sum types:</p>
+<pre><code>val = value.Str('foo)  # type: value_t
+with tagswitch(val) as case:
+    if case(value_e.Str, value_e.Int):
+        print('string or int')
+    else:
+        print('other')
+</code></pre>
+<p>We usually need to apply the <code>UP_val</code> pattern here, described in the next
+section.</p>
+<p>Switch on <strong>string</strong>, which generates a fast <strong>two-level dispatch</strong> -- first on
+length, and then with <code>str_equals_c()</code>:</p>
+<pre><code>s = 'foo'
+with str_switch(s) as case:
+    if case(&quot;foo&quot;)
+        print('FOO')
+    else:
+        print('other')
+</code></pre>
+<h3 id="val-up_val-val-downcasting-pattern"><code>val</code> → <code>UP_val</code> → <code>val</code> Downcasting pattern</h3>
+<p>Summary: variable names like <code>UP_*</code> are <strong>special</strong> in our Python code.</p>
+<p>Consider the downcasts marked BAD:</p>
+<pre><code>val = value.Str('foo)  # type: value_t
+
+with tagswitch(obj) as case:
+    if case(value_e.Str):
+        val = cast(value.Str, val)  # BAD: conflicts with first declaration
+        print('s = %s' % val.s)
+
+    elif case(value_e.Int):
+        val = cast(value.Int, val)  # BAD: conflicts with both
+        print('i = %d' % val.i)
+
+    else:
+        print('other')
+</code></pre>
+<p>MyPy allows this, but it translates to invalid C++ code.  C++ can't have a
+variable named <code>val</code>, with 2 related types <code>value_t</code> and <code>value::Str</code>.</p>
+<p>So we use this idiom instead, which takes advantage of <strong>local vars in case
+blocks</strong> in C++:</p>
+<pre><code>val = value.Str('foo')  # type: value_t
+
+UP_val = val  # temporary variable that will be casted
+
+with tagswitch(val) as case:
+    if case(value_e.Str):
+        val = cast(value.Str, UP_val)  # this works
+        print('s = %s' % val.s)
+
+    elif case(value_e.Int):
+        val = cast(value.Int, UP_val)  # also works
+        print('i = %d' % val.i)
+
+    else:
+        print('other')
+</code></pre>
+<p>This translates to something like:</p>
+<pre><code>value_t* val = Alloc&lt;value::Str&gt;(str42);
+value_t* UP_val = val;
+
+switch (val-&gt;tag()) {
+    case value_e::Str: {
+        // DIFFERENT local var
+        value::Str* val = static_cast&lt;value::Str&gt;(UP_val);
+        print(StrFormat(str43, val-&gt;s))
+    }
+        break;
+    case value_e::Int: {
+        // ANOTHER DIFFERENT local var
+        value::Int* val = static_cast&lt;value::Int&gt;(UP_val);
+        print(StrFormat(str44, val-&gt;i))
+    }
+        break;
+    default:
+        print(str45);
+}
+</code></pre>
+<p>This works because there's no problem having <strong>different</strong> variables with the
+same name within each <code>case { }</code> block.</p>
+<p>Again, the names <code>UP_*</code> are <strong>special</strong>.  If the name doesn't start with <code>UP_</code>,
+the inner blocks will look like:</p>
+<pre><code>    case value_e::Str: {
+        val = static_cast&lt;value::Str&gt;(val);  // BAD: val reused
+        print(StrFormat(str43, val-&gt;s))
+    }
+</code></pre>
+<p>And they will fail to compile.  It's not valid C++ because the superclass
+<code>value_t</code> doesn't have a field <code>val-&gt;s</code>.  Only the subclass <code>value::Str</code> has
+it.</p>
+<p>(Note that Python has a single flat scope per function, while C++ has nested
+scopes.)</p>
+<h3 id="python-context-manager-c-constructor-and-destructor-raii">Python context manager → C++ constructor and destructor (RAII)</h3>
+<p>This Python code:</p>
+<pre><code>with ctx_Foo(42):
+  f()
+</code></pre>
+<p>translates to this C++ code:</p>
+<pre><code>{
+  ctx_Foo tmp(42);
+  f()
+
+  // destructor ~ctx_Foo implicitly called
+}
+</code></pre>
+<h2 id="mypy-shimming-technique">MyPy &quot;Shimming&quot; Technique</h2>
+<p>We have an interesting way of &quot;writing Python and C++ at the same time&quot;:</p>
+<ol>
+<li>First, all Python code must pass the MyPy type checker, and run with a stock
+Python 2 interpreter.
+<ul>
+<li>This is the source of truth — the source of our semantics.</li>
+</ul>
+</li>
+<li>We translate most <code>.py</code> files to C++, <strong>except</strong> some files, in particular
+<a href="https://github.com/oils-for-unix/oils/blob/master/mycpp/mylib.py">mycpp/mylib.py</a> and files starting with <code>py</code> like
+<code>core/{pyos.pyutil}.py</code>.</li>
+<li>In C++, we can substitute custom implementations with the properties we
+want, like <code>Dict&lt;K, V&gt;</code> being ordered, <code>BigInt</code> being distinct from C <code>int</code>,
+<code>BufWriter</code> being efficient, etc.</li>
+</ol>
+<p>The MyPy type system is very powerful!  It lets us do all this.</p>
+<h3 id="newdict-for-ordered-dicts">NewDict() for ordered dicts</h3>
+<p>Dicts in Python 2 aren't ordered, but we make them ordered at <strong>runtime</strong> by
+using <code>mylib.NewDict()</code>, which returns <code>collections_.OrderedDict</code>.</p>
+<p>The <strong>static type</strong> is still <code>Dict[K, V]</code>, but change the &quot;spec&quot; to be an
+ordered dict.</p>
+<p>In C++, <code>Dict&lt;K, V&gt;</code> is implemented as an ordered dict.  (Note: we don't
+implement preserving order on deletion, which seems OK.)</p>
+<ul>
+<li>TODO: <code>iteritems()</code> could go away</li>
+</ul>
+<h3 id="stackarrayt">StackArray[T]</h3>
+<p>TODO: describe this when it works.</p>
+<h3 id="bigint">BigInt</h3>
+<ul>
+<li>In Python, it's simply defined a a class with an integer, in
+<a href="https://github.com/oils-for-unix/oils/blob/master/mylib/mops.py">mylib/mops.py</a>.</li>
+<li>In C++, it's currently <code>typedef int64_t BigInt</code>, but we want to make it a big
+integer.</li>
+</ul>
+<h3 id="byteat-byteequals">ByteAt(), ByteEquals(), ...</h3>
+<p>Hand optimization to reduce 1-byte strings.  For IFS algorithm,
+<code>LooksLikeGlob()</code>, <code>GlobUnescape()</code>.</p>
+<h3 id="file-linereader-bufwriter">File / LineReader / BufWriter</h3>
+<p>TODO: describe how this works.</p>
+<p>Can it be more type safe?  I think we can cast <code>File</code> to both <code>LineReader</code> and
+<code>BufWriter</code>.</p>
+<p>Or can we invert the relationship, so <code>File</code> derives from <strong>both</strong> LineReader
+and BufWriter?</p>
+<h3 id="fast-json-avoid-intermediate-allocations">Fast JSON - avoid intermediate allocations</h3>
+<ul>
+<li><code>pyj8.WriteString()</code> is shimmed so we don't create encoded J8 string objects,
+only to throw them away and write to <code>mylib.BufWriter</code>.  Instead, we append
+an encoded strings <strong>directly</strong> to the <code>BufWriter</code>.</li>
+<li>Likewise, we have <code>BufWriter::write_spaces</code> to avoid temporary allocations
+when writing indents.
+<ul>
+<li>This could be generalized to <code>BufWriter::write_repeated(' ', 42)</code>.</li>
+</ul>
+</li>
+<li>We may also want <code>BufWriter::write_slice()</code></li>
+</ul>
+<h2 id="limitations-requiring-source-rewrites">Limitations Requiring Source Rewrites</h2>
+<p>mycpp itself may cause limitations on expressiveness, or the C++ language may
+be able express what we want.</p>
+<ul>
+<li>C++ doesn't have <code>try / except / else</code>, or <code>finally</code>
+<ul>
+<li>Use the <code>with ctx_Foo</code> pattern instead.</li>
+</ul>
+</li>
+<li><code>if mylist</code> tests if the pointer is non-NULL; use <code>if len(mylist)</code> for
+non-empty test</li>
+<li>Functions can have at most one keyword / optional argument.
+<ul>
+<li>We generate two methods: <code>f(x)</code> which calls <code>f(x, y)</code> with the default
+value of <code>y</code></li>
+<li>If there are two or more optional arguments:
+<ul>
+<li>For classes, you can use the &quot;builder pattern&quot;, i.e. add an
+<code>Init_MyMember()</code> method</li>
+<li>If the arguments are booleans, translate it to a single bitfield argument</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>C++ has nested scope and Python has flat function scope.  This can cause name
+collisions.
+<ul>
+<li>Could enforce this if it becomes a problem</li>
+</ul>
+</li>
+</ul>
+<p>Also see <code>mycpp/examples/invalid_*</code> for Python code that fails to translate.</p>
+<h2 id="warning-assumptions-not-checked">WARNING: Assumptions Not Checked</h2>
+<h3 id="global-constants-cant-be-mutated">Global Constants Can't Be Mutated</h3>
+<p>We translate top level constants to statically initialized C data structures
+(zero startup cost):</p>
+<pre><code>gStr = 'foo'   
+gList = [1, 2]  # type: List[int]
+gDict = {'bar': 42}  # type: Dict[str, int]
+</code></pre>
+<p>Even though <code>List</code> and <code>Dict</code> are mutable in general, you should <strong>NOT</strong> mutate
+these global instances!  The C++ code will break at runtime.</p>
+<h3 id="gotcha-about-returning-variants-subclasses-of-a-type">Gotcha about Returning Variants (Subclasses) of a Type</h3>
+<p>MyPy will accept this code:</p>
+<pre><code>if cond:
+  sig = proc_sig.Open  # type: proc_sig_t
+                       # bad because mycpp HOISTS this
+else:
+  sig = proc_sig.Closed.CreateNull()
+  sig.words = words    # assignment fails
+return sig
+</code></pre>
+<p>It will translate to C++, but fail to compile.  Instead, rewrite it like this:</p>
+<pre><code>sig = None  # type: proc_sig_t
+if cond:
+  sig = proc_sig.Open  # type: proc_sig_t
+                       # bad because mycpp HOISTS this
+else:
+  closed = proc_sig.Closed.CreateNull()
+  closed.words = words    # assignment fails
+  sig = closed
+return sig
+</code></pre>
+<h3 id="exceptions-cant-leave-destructors-python-__exit__">Exceptions Can't Leave Destructors / Python <code>__exit__</code></h3>
+<p>Context managers like <code>with ctx_Foo():</code> translate to C++ constructors and
+destructors.</p>
+<p>In C++, a destructor can't &quot;leave&quot; an exception.  It results in a runtime error.</p>
+<p>You can throw and CATCH an exception WITHIN a destructor, but you can't let it
+propagate outside.</p>
+<p>This means you must be careful when coding the <code>__exit__</code> method.  For example,
+in <code>vm::ctx_Redirect</code>, we had this bug due to <code>IOError</code> being thrown and not
+caught when restoring/popping redirects.</p>
+<p>To fix the bug, we rewrote the code to use an out param
+<code>List[IOError_OSError]</code>.</p>
+<p>Related:</p>
+<ul>
+<li><a href="https://akrzemi1.wordpress.com/2011/09/21/destructors-that-throw/">https://akrzemi1.wordpress.com/2011/09/21/destructors-that-throw/</a></li>
+</ul>
+<h2 id="translation-errors">Translation Errors</h2>
+<h3 id="hoisting-of-c-variables-may-undefined-vars-in-python">Hoisting of C++ variables May Undefined Vars in Python</h3>
+<p>I ran into this bug in <code>osh/word_eval.py</code> in March 2025:</p>
+<pre><code>if cond():
+    a = ''
+
+if n &lt; 0:
+    # UnboundLocalError: local variable 'a' referenced before assignment
+    raise error.FailGlob('Pattern %r matched no files' % a,
+                         loc.Missing)
+</code></pre>
+<p>So the variable is not defined in Python — <em>dynamically</em>.  But in C++,
+the variable <code>a</code> is &quot;hoisted&quot; to the top and declared, which masks the bug.</p>
+<p>This is also not a MyPy error!  Usually one of MyPy or mycpp will catch
+undefined variables.</p>
+<h2 id="more-translation-notes">More Translation Notes</h2>
+<h3 id="special-case-pnodepnode-are-not-gc-objects">Special case: <code>pnode::PNode*</code> are not GC objects</h3>
+<p>Instead, they use the arena <code>ctx_PNodeAllocator</code>.</p>
+<p>There is a special case in mycpp for this.  (And regression test in
+build/native.sh)</p>
+<h3 id="hacky-heuristics">Hacky Heuristics</h3>
+<ul>
+<li><code>callable(arg)</code> to either:
+<ul>
+<li>function call <code>f(arg)</code></li>
+<li>instantiation <code>Alloc&lt;T&gt;(arg)</code></li>
+</ul>
+</li>
+<li><code>name.attr</code> to either:
+<ul>
+<li><code>obj-&gt;member</code></li>
+<li><code>module::Func</code></li>
+</ul>
+</li>
+<li><code>cast(MyType, obj)</code> to either
+<ul>
+<li><code>static_cast&lt;MyType*&gt;(obj)</code></li>
+<li><code>reinterpret_cast&lt;MyType*&gt;(obj)</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="hacky-hard-coded-names">Hacky Hard-Coded Names</h3>
+<p>These are signs of coupling between mycpp and Oils, which ideally shouldn't
+exist.</p>
+<ul>
+<li><code>mycpp_main.py</code>
+<ul>
+<li><code>ModulesToCompile()</code> -- some files have to be ordered first, like the ASDL
+runtime.
+<ul>
+<li>TODO: Pea can respect parameter order?  So we do that outside the project?</li>
+<li>Another ordering constraint comes from <strong>inheritance</strong>.  The forward
+declaration is NOT sufficient in that case.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><code>cppgen_pass.py</code>
+<ul>
+<li><code>_GetCastKind()</code> has some hard-coded names</li>
+<li><code>AsdlType::Create()</code> is special cased to <code>::</code>, not <code>-&gt;</code></li>
+<li>Default arguments e.g. <code>scope_e::Local</code> need a repeated <code>using</code>.</li>
+</ul>
+</li>
+</ul>
+<p>Issue on mycpp improvements: <a href="https://github.com/oilshell/oil/issues/568">https://github.com/oilshell/oil/issues/568</a></p>
+<h3 id="major-features">Major Features</h3>
+<ul>
+<li>Python <code>int</code> and <code>bool</code> → C++ <code>int</code> and <code>bool</code>
+<ul>
+<li><code>None</code> → <code>nullptr</code></li>
+</ul>
+</li>
+<li>Statically Typed Python Collections
+<ul>
+<li><code>str</code> → <code>Str*</code></li>
+<li><code>List[T]</code> → <code>List&lt;T&gt;*</code></li>
+<li><code>Dict[K, V]</code> → <code>Dict&lt;K, V&gt;*</code></li>
+<li>tuples → <code>Tuple2&lt;A, B&gt;</code>, <code>Tuple3&lt;A, B, C&gt;</code>, etc.</li>
+</ul>
+</li>
+<li>Collection literals turn into initializer lists
+<ul>
+<li>And there is a C++ type inference issue which requires an explicit
+<code>std::initializer_list&lt;int&gt;{1, 2, 3}</code>, not just <code>{1, 2, 3}</code></li>
+</ul>
+</li>
+<li><code>for</code> loops, i.e. Python's polymorphic iteration → <code>StrIter</code>,
+<code>ListIter&lt;T&gt;</code>, <code>DictIter&lt;K, V</code>
+<ul>
+<li><code>xrange()</code></li>
+<li><code>enumerate()</code></li>
+<li><code>reversed(mylist)</code> → <code>ReverseListIter</code></li>
+<li><code>d.iteritems()</code> is rewritten <code>mylib.iteritems()</code> → <code>DictIter</code>
+<ul>
+<li>TODO: can we be smarter about this?</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Python's <code>in</code> operator:
+<ul>
+<li><code>s in mystr</code> → <code>str_contains(mystr, s)</code></li>
+<li><code>x in mylist</code> → <code>list_contains(mylist, x)</code></li>
+</ul>
+</li>
+<li>Classes and inheritance
+<ul>
+<li><code>__init__</code> method becomes a constructor.  Note: initializer lists aren't
+used.</li>
+<li>Detect <code>virtual</code> methods</li>
+<li>TODO: could we detect <code>abstract</code> methods? (<code>NotImplementedError</code>)</li>
+</ul>
+</li>
+<li>Python generators <code>Iterator[T]</code> → eager <code>List&lt;T&gt;</code> accumulators</li>
+<li>Python Exceptions → C++ exceptions</li>
+<li>Python Modules → C++ namespace (we assume a 2-level hierarchy)
+<ul>
+<li>TODO: mycpp need real modules, because our <code>oils_for_unix.mycpp.cc</code>
+translation unit is getting big.</li>
+<li>And <code>cpp/preamble.h</code> is a hack to work around the lack of modules.</li>
+</ul>
+</li>
+</ul>
+<h3 id="minor-translations">Minor Translations</h3>
+<ul>
+<li><code>s1 == s2</code> → <code>str_equals(s1, s2)</code></li>
+<li><code>'x' * 3</code> → <code>str_repeat(globalStr, 3)</code></li>
+<li><code>[None] * 3</code> → <code>list_repeat(nullptr, 3)</code></li>
+<li>Omitted:
+<ul>
+<li>If the LHS of an assignment is <code>_</code>, then the statement is omitted
+<ul>
+<li>This is for <code>_ = log</code>, which shuts up Python lint warnings for 'unused
+import'</li>
+</ul>
+</li>
+<li>Code under <code>if __name__ == '__main__'</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="optimizations">Optimizations</h3>
+<ul>
+<li>Returning Tuples by value.  To reduce GC pressure, we we return
+<code>Tuple2&lt;A, B&gt;</code> instead of <code>Tuple2&lt;A, B&gt;*</code>, and likewise for <code>Tuple3</code> and <code>Tuple4</code>.</li>
+</ul>
+<h3 id="rooting-policy">Rooting Policy</h3>
+<p>The translated code roots local variables in every function</p>
+<pre><code>StackRoots _r({&amp;var1, &amp;var2});
+</code></pre>
+<p>We have two kinds of hand-written code:</p>
+<ol>
+<li>Methods like <code>Str::strip()</code> in <code>mycpp/</code></li>
+<li>OS bindings like <code>stat()</code> in <code>cpp/</code></li>
+</ol>
+<p>Neither of them needs any rooting!  This is because we use <strong>manual collection
+points</strong> in the interpreter, and these functions don't call any functions that
+can collect.  They are &quot;leaves&quot; in the call tree.</p>
+<h2 id="the-mycpp-runtime">The mycpp Runtime</h2>
+<p>The mycpp translator targets a runtime that's written from scratch.  It
+implements garbage-collected data structures like:</p>
+<ul>
+<li>Typed records
+<ul>
+<li>Python classes</li>
+<li>ASDL product and sum types</li>
+</ul>
+</li>
+<li><code>Str</code> (immutable, as in Python)</li>
+<li><code>List&lt;T&gt;</code></li>
+<li><code>Dict&lt;K, V&gt;</code></li>
+<li><code>Tuple2&lt;A, B&gt;</code>, <code>Tuple3&lt;A, B, C&gt;</code>, ...</li>
+</ul>
+<p>It also has functions based on CPython's:</p>
+<ul>
+<li><code>mycpp/gc_builtins.{h,cc}</code> corresponds roughly to Python's <code>__builtin__</code>
+module, e.g. <code>int()</code> and <code>str()</code></li>
+<li><code>mycpp/gc_mylib.{h,cc}</code> corresponds <code>mylib.py</code>
+<ul>
+<li><code>mylib.BufWriter</code> is a bit like <code>cStringIO.StringIO</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="differences-from-cpython">Differences from CPython</h3>
+<ul>
+<li>Integers either C <code>int</code> or <code>mylib.BigInt</code>, not Python's arbitrary size
+integers</li>
+<li><code>NUL</code> bytes are allowed in arguments to syscalls like <code>open()</code>, unlike in
+CPython</li>
+<li><code>s.strip()</code> is defined in terms of ASCII whitespace, which does not include
+say <code>\v</code>.
+<ul>
+<li>This is done to be consistent with JSON and J8 Notation.</li>
+</ul>
+</li>
+</ul>
+<h2 id="c-notes">C++ Notes</h2>
+<h3 id="gotchas">Gotchas</h3>
+<ul>
+<li>C++ classes can have 2 member variables of the same name!  From the base
+class and derived class.</li>
+<li>Failing to declare methods <code>virtual</code> can involve the wrong one being called
+at runtime</li>
+</ul>
+<h3 id="minor-features-used">Minor Features Used</h3>
+<p>In addition to classes, templates, exceptions, etc. mentioned above, we use:</p>
+<ul>
+<li><code>static_cast</code> and <code>reinterpret_cast</code></li>
+<li><code>enum class</code> for ASDL</li>
+<li>Function overloading
+<ul>
+<li>For equality and hashing?</li>
+</ul>
+</li>
+<li><code>offsetof</code> for introspection of field positions for garbage collection</li>
+<li><code>std::initializer_list</code> for <code>StackRoots()</code>
+<ul>
+<li>Should we get rid of this?</li>
+</ul>
+</li>
+</ul>
+<h3 id="not-used">Not Used</h3>
+<ul>
+<li>I/O Streams, RTTI, etc.</li>
+<li><code>const</code></li>
+<li>Smart pointers</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>mycpp
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>=====
+</td></tr><tr><td class=num>3</td><td id=L3 class=line> 
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>This is a Python-to-C++ translator based on MyPy.  It only
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>handles the small subset of Python that we use in Oils.
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>It's inspired by both mypyc and Shed Skin.  These posts give background:
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>- [Brief Descriptions of a Python to C++ Translator](https://www.oilshell.org/blog/2022/05/mycpp.html)
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>- [Oil Is Being Implemented "Middle Out"](https://www.oilshell.org/blog/2022/03/middle-out.html)
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>As of March 2024, the translation to C++ is **done**.  So it's no longer
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>experimental!
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>---
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>`mycpp` started as a **hack**, but it worked because its output is fairly
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>strongly-typed C++.
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>That is, the C++ type system catches many errors!  But it doesn't catch all of
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>them, so we've gradually made `mycpp` more strict.
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>As of December 2024, `mycpp` is a pretty clean program, although there are
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>still many heuristics.  This doc explains the heuristics.
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>(I'd like to gradually rewrite mycpp as a more principled "yaks" language,
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>although this isn't a high priority.)
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>---
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>Source for this doc: [mycpp/README.md]($oils-src).  The code is all in
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>[mycpp/]($oils-src).
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>## Instructions
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>### Translating and Compiling `oils-cpp`
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>Running `mycpp` is best done on a Debian / Ubuntu-ish machine.  Follow the
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>instructions at &lt;https://github.com/oilshell/oil/wiki/Contributing&gt; to create
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>the "dev build" first, which is DISTINCT from the C++ build.  Make sure you can
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>run:
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>    oil$ build/py.sh all
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>This will give you a working shell:
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>    oil$ bin/osh -c 'echo hi'  # running interpreted Python
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    hi
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>To run mycpp, we will build Python 3.10, clone MyPy, and install MyPy's
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>dependencies.  First install packages:
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>    # We need libssl-dev, libffi-dev, zlib1g-dev to bootstrap Python
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>    oil$ build/deps.sh install-ubuntu-packages
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>You'll also need a C++17 compiler for code generated by Souffle datalog, used
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>by mycpp, although Oils itself only requires C++11.
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>Then fetch data, like the Python 3.10 tarball and MyPy repo:
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>    oil$ build/deps.sh fetch
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>Then build from source:
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    oil$ build/deps.sh install-wedges
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>To build oil-native, use:
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>    oil$ ./NINJA-config.sh
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    oil$ ninja              # translate and compile, may take 30 seconds
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>    oil$ _bin/cxx-asan/osh -c 'echo hi'  # running compiled C++ !
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>    hi
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>To run the tests and benchmarks:
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    oil$ mycpp/TEST.sh test-translator
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>    ... 200+ tasks run ...
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>If you have problems, post a message on `#oil-dev` at
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>`https://oilshell.zulipchat.com`.  Not many people have contributed to `mycpp`,
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>so I can use your feedback!
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>Related:
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>- [Oil Native Quick
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>Start](https://github.com/oilshell/oil/wiki/Oil-Native-Quick-Start) on the
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>wiki.
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>- [Oil Dev Cheat Sheet](https://github.com/oilshell/oil/wiki/Oil-Native-Quick-Start)
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>## Notes on the Algorithm / Architecture
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>Though there is still some global state (in `visitor.py`, inherited by all the
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>passes), we are trying to make the dependencies explicit (in `translate.py`).
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>There are five passes over the MyPy AST.
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>(1) Const (`const_pass.py`) (analyzes and writes constants)
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>    - Collect string constants (e.g. turn the constant in `myfunc("foo")` into
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>    top-level `GLOBAL_STR(str1, "foo")`).
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>    class Foo;
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>    class Bar;
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>    - Collect classes and their method names
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>    - Collect classes and their namespace names
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>(2) `conversion_pass.py` (analyzes)
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>    - compute virtual functions, locals, class members, yield, etc.
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>    - this also computes forward_decls, and we write it in translate.py
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>(3) `control_flow_pass.py` (analyzes)
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>    - fully qualified function name -&gt; control flow graph
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>    - maybe run Souffle
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>(4) Decl (`cppgen_pass.Decl`) (writes)
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>    - emit C++ declarations like:
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>    class Foo {
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>      void method();
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>    };
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>    class Bar {
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>      void method();
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>    };
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>(5) Impl (`cppgen_pass.Impl`) (writes)
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>Note: I really wish we were not using visitors, but that's inherited from MyPy.
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>## mycpp Idioms / "Creative Hacks"
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>Oils is written in typed Python 2.  It will run under a stock Python 2
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>interpreter, and it will typecheck with stock MyPy.
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>However, there are a few language features that don't map cleanly from typed
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>Python to C++:
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>- switch statements (unfortunately we don't have the Python 3 match statement)
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>- C++ destructors - the RAII ptatern
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>- casting - MyPy has one kind of cast; C++ has `static_cast` and
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>  `reinterpret_cast`.  (We don't use C-style casting.)
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>So this describes the idioms we use.  There are some hacks in
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>[mycpp/cppgen_pass.py]($oils-src) to handle these cases, and also Python
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>runtime equivalents in `mycpp/mylib.py`.
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>### `with {,tag,str_}switch` &amp;rarr; Switch statement
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>We have three constructs that translate to a C++ switch statement.  They use a
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>Python context manager `with Xswitch(obj) ...` as a little hack.
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>Here are examples like the ones in [mycpp/examples/test_switch.py]($oils-src).
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>(`ninja mycpp-logs-equal` translates, compiles, and tests all the examples.)
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>Simple switch:
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>    myint = 99
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>    with switch(myint) as case:
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>        if case(42, 43):
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>            print('forties')
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>        else:
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>            print('other')
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>Switch on **object type**, which goes well with ASDL sum types:
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>    val = value.Str('foo)  # type: value_t
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>    with tagswitch(val) as case:
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>        if case(value_e.Str, value_e.Int):
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>            print('string or int')
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>        else:
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>            print('other')
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>We usually need to apply the `UP_val` pattern here, described in the next
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>section.
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>Switch on **string**, which generates a fast **two-level dispatch** -- first on
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>length, and then with `str_equals_c()`:
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>    s = 'foo'
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>    with str_switch(s) as case:
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>        if case("foo")
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>            print('FOO')
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>        else:
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>            print('other')
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>### `val` &amp;rarr; `UP_val` &amp;rarr; `val` Downcasting pattern
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>Summary: variable names like `UP_*` are **special** in our Python code.
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>Consider the downcasts marked BAD:
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>    val = value.Str('foo)  # type: value_t
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>    with tagswitch(obj) as case:
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>        if case(value_e.Str):
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>            val = cast(value.Str, val)  # BAD: conflicts with first declaration
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>            print('s = %s' % val.s)
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>        elif case(value_e.Int):
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>            val = cast(value.Int, val)  # BAD: conflicts with both
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>            print('i = %d' % val.i)
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>        else:
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>            print('other')
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>MyPy allows this, but it translates to invalid C++ code.  C++ can't have a
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>variable named `val`, with 2 related types `value_t` and `value::Str`.
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>So we use this idiom instead, which takes advantage of **local vars in case
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>blocks** in C++:
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>    val = value.Str('foo')  # type: value_t
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>    UP_val = val  # temporary variable that will be casted
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>    with tagswitch(val) as case:
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>        if case(value_e.Str):
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>            val = cast(value.Str, UP_val)  # this works
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>            print('s = %s' % val.s)
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>        elif case(value_e.Int):
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>            val = cast(value.Int, UP_val)  # also works
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>            print('i = %d' % val.i)
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>        else:
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>            print('other')
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>This translates to something like:
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>    value_t* val = Alloc&lt;value::Str&gt;(str42);
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>    value_t* UP_val = val;
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>    switch (val-&gt;tag()) {
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>        case value_e::Str: {
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>            // DIFFERENT local var
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>            value::Str* val = static_cast&lt;value::Str&gt;(UP_val);
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>            print(StrFormat(str43, val-&gt;s))
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>        }
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>            break;
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>        case value_e::Int: {
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>            // ANOTHER DIFFERENT local var
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>            value::Int* val = static_cast&lt;value::Int&gt;(UP_val);
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>            print(StrFormat(str44, val-&gt;i))
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>        }
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>            break;
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>        default:
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>            print(str45);
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>    }
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>This works because there's no problem having **different** variables with the
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>same name within each `case { }` block.
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>Again, the names `UP_*` are **special**.  If the name doesn't start with `UP_`,
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>the inner blocks will look like:
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>        case value_e::Str: {
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>            val = static_cast&lt;value::Str&gt;(val);  // BAD: val reused
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>            print(StrFormat(str43, val-&gt;s))
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>        }
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>And they will fail to compile.  It's not valid C++ because the superclass
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>`value_t` doesn't have a field `val-&gt;s`.  Only the subclass `value::Str` has
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>it.
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>(Note that Python has a single flat scope per function, while C++ has nested
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>scopes.)
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>### Python context manager &amp;rarr; C++ constructor and destructor (RAII)
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>This Python code:
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>    with ctx_Foo(42):
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>      f()
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>translates to this C++ code:
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>    {
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>      ctx_Foo tmp(42);
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>      f()
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>      // destructor ~ctx_Foo implicitly called
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>    }
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>## MyPy "Shimming" Technique
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>We have an interesting way of "writing Python and C++ at the same time":
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>1. First, all Python code must pass the MyPy type checker, and run with a stock
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>   Python 2 interpreter.
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>   - This is the source of truth &amp;mdash; the source of our semantics.
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>1. We translate most `.py` files to C++, **except** some files, in particular
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>   [mycpp/mylib.py]($oils-src) and files starting with `py` like
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>   `core/{pyos.pyutil}.py`.
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>1. In C++, we can substitute custom implementations with the properties we
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>   want, like `Dict&lt;K, V&gt;` being ordered, `BigInt` being distinct from C `int`,
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>   `BufWriter` being efficient, etc.
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>The MyPy type system is very powerful!  It lets us do all this.
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>### NewDict() for ordered dicts
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>Dicts in Python 2 aren't ordered, but we make them ordered at **runtime** by
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>using `mylib.NewDict()`, which returns `collections_.OrderedDict`.
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>The **static type** is still `Dict[K, V]`, but change the "spec" to be an
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>ordered dict.
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>In C++, `Dict&lt;K, V&gt;` is implemented as an ordered dict.  (Note: we don't
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>implement preserving order on deletion, which seems OK.)
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>- TODO: `iteritems()` could go away
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>### StackArray[T]
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>TODO: describe this when it works.
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>### BigInt
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>- In Python, it's simply defined a a class with an integer, in
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>  [mylib/mops.py]($oils-src).
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>- In C++, it's currently `typedef int64_t BigInt`, but we want to make it a big
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>  integer.
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>### ByteAt(), ByteEquals(), ...
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>Hand optimization to reduce 1-byte strings.  For IFS algorithm,
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>`LooksLikeGlob()`, `GlobUnescape()`.
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>### File / LineReader / BufWriter
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>TODO: describe how this works.
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>Can it be more type safe?  I think we can cast `File` to both `LineReader` and
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>`BufWriter`.
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>Or can we invert the relationship, so `File` derives from **both** LineReader
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>and BufWriter?
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>### Fast JSON - avoid intermediate allocations
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>- `pyj8.WriteString()` is shimmed so we don't create encoded J8 string objects,
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>  only to throw them away and write to `mylib.BufWriter`.  Instead, we append
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>  an encoded strings **directly** to the `BufWriter`.
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>- Likewise, we have `BufWriter::write_spaces` to avoid temporary allocations
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>  when writing indents.
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>  - This could be generalized to `BufWriter::write_repeated(' ', 42)`.
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>- We may also want `BufWriter::write_slice()`
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>## Limitations Requiring Source Rewrites
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>mycpp itself may cause limitations on expressiveness, or the C++ language may
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>be able express what we want.
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>- C++ doesn't have `try / except / else`, or `finally`
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>  - Use the `with ctx_Foo` pattern instead.
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>- `if mylist` tests if the pointer is non-NULL; use `if len(mylist)` for
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>  non-empty test
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>- Functions can have at most one keyword / optional argument.
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>  - We generate two methods: `f(x)` which calls `f(x, y)` with the default
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>    value of `y`
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>  - If there are two or more optional arguments:
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>    - For classes, you can use the "builder pattern", i.e. add an
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>      `Init_MyMember()` method
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>    - If the arguments are booleans, translate it to a single bitfield argument
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>- C++ has nested scope and Python has flat function scope.  This can cause name
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>  collisions.
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>  - Could enforce this if it becomes a problem
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>Also see `mycpp/examples/invalid_*` for Python code that fails to translate.
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>## WARNING: Assumptions Not Checked
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>### Global Constants Can't Be Mutated
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>We translate top level constants to statically initialized C data structures
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>(zero startup cost):
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>    gStr = 'foo'   
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>    gList = [1, 2]  # type: List[int]
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>    gDict = {'bar': 42}  # type: Dict[str, int]
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>Even though `List` and `Dict` are mutable in general, you should **NOT** mutate
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>these global instances!  The C++ code will break at runtime.
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>### Gotcha about Returning Variants (Subclasses) of a Type
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>MyPy will accept this code:
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>```
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>if cond:
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>  sig = proc_sig.Open  # type: proc_sig_t
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>                       # bad because mycpp HOISTS this
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>else:
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>  sig = proc_sig.Closed.CreateNull()
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>  sig.words = words    # assignment fails
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>return sig
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>```
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>It will translate to C++, but fail to compile.  Instead, rewrite it like this:
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>```
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>sig = None  # type: proc_sig_t
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>if cond:
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>  sig = proc_sig.Open  # type: proc_sig_t
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>                       # bad because mycpp HOISTS this
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>else:
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>  closed = proc_sig.Closed.CreateNull()
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>  closed.words = words    # assignment fails
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>  sig = closed
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>return sig
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>```
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>### Exceptions Can't Leave Destructors / Python `__exit__`
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>Context managers like `with ctx_Foo():` translate to C++ constructors and
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>destructors.
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>In C++, a destructor can't "leave" an exception.  It results in a runtime error.
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>You can throw and CATCH an exception WITHIN a destructor, but you can't let it
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>propagate outside.
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>This means you must be careful when coding the `__exit__` method.  For example,
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>in `vm::ctx_Redirect`, we had this bug due to `IOError` being thrown and not
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>caught when restoring/popping redirects.
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>To fix the bug, we rewrote the code to use an out param
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>`List[IOError_OSError]`.
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>Related:
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>- &lt;https://akrzemi1.wordpress.com/2011/09/21/destructors-that-throw/&gt;
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>## Translation Errors
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>### Hoisting of C++ variables May Undefined Vars in Python
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>I ran into this bug in `osh/word_eval.py` in March 2025:
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>    if cond():
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>        a = ''
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>    if n &lt; 0:
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>        # UnboundLocalError: local variable 'a' referenced before assignment
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>        raise error.FailGlob('Pattern %r matched no files' % a,
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>                             loc.Missing)
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>So the variable is not defined in Python &amp;mdash; *dynamically*.  But in C++,
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>the variable `a` is "hoisted" to the top and declared, which masks the bug.
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>This is also not a MyPy error!  Usually one of MyPy or mycpp will catch
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>undefined variables.
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>## More Translation Notes
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>### Special case: `pnode::PNode*` are not GC objects
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>Instead, they use the arena `ctx_PNodeAllocator`.
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>There is a special case in mycpp for this.  (And regression test in
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>build/native.sh)
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>### Hacky Heuristics
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>- `callable(arg)` to either:
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>  - function call `f(arg)`
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>  - instantiation `Alloc&lt;T&gt;(arg)`
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>- `name.attr` to either:
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>  - `obj-&gt;member`
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>  - `module::Func`
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>- `cast(MyType, obj)` to either
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>  - `static_cast&lt;MyType*&gt;(obj)`
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>  - `reinterpret_cast&lt;MyType*&gt;(obj)`
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>### Hacky Hard-Coded Names
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>These are signs of coupling between mycpp and Oils, which ideally shouldn't
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>exist.
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>- `mycpp_main.py`
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>  - `ModulesToCompile()` -- some files have to be ordered first, like the ASDL
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>    runtime.
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>    - TODO: Pea can respect parameter order?  So we do that outside the project?
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>    - Another ordering constraint comes from **inheritance**.  The forward
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>      declaration is NOT sufficient in that case.
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>- `cppgen_pass.py`
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>  - `_GetCastKind()` has some hard-coded names
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>  - `AsdlType::Create()` is special cased to `::`, not `-&gt;`
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>  - Default arguments e.g. `scope_e::Local` need a repeated `using`.
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>Issue on mycpp improvements: &lt;https://github.com/oilshell/oil/issues/568&gt;
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>### Major Features
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>- Python `int` and `bool` &amp;rarr; C++ `int` and `bool`
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>  - `None` &amp;rarr; `nullptr`
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>- Statically Typed Python Collections
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>  - `str` &amp;rarr; `Str*`
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>  - `List[T]` &amp;rarr; `List&lt;T&gt;*`
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>  - `Dict[K, V]` &amp;rarr; `Dict&lt;K, V&gt;*`
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>  - tuples &amp;rarr; `Tuple2&lt;A, B&gt;`, `Tuple3&lt;A, B, C&gt;`, etc.
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>- Collection literals turn into initializer lists
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>  - And there is a C++ type inference issue which requires an explicit
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>    `std::initializer_list&lt;int&gt;{1, 2, 3}`, not just `{1, 2, 3}`
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>- `for` loops, i.e. Python's polymorphic iteration &amp;rarr; `StrIter`,
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>  `ListIter&lt;T&gt;`, `DictIter&lt;K, V`
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>  - `xrange()`
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>  - `enumerate()`
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>  - `reversed(mylist)` &amp;rarr; `ReverseListIter`
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>  - `d.iteritems()` is rewritten `mylib.iteritems()` &amp;rarr; `DictIter`
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>    - TODO: can we be smarter about this?
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>- Python's `in` operator:
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>  - `s in mystr` &amp;rarr; `str_contains(mystr, s)`
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>  - `x in mylist` &amp;rarr; `list_contains(mylist, x)`
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>- Classes and inheritance
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>  - `__init__` method becomes a constructor.  Note: initializer lists aren't
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>    used.
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>  - Detect `virtual` methods
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>  - TODO: could we detect `abstract` methods? (`NotImplementedError`)
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>- Python generators `Iterator[T]` &amp;rarr; eager `List&lt;T&gt;` accumulators
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>- Python Exceptions &amp;rarr; C++ exceptions
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>- Python Modules &amp;rarr; C++ namespace (we assume a 2-level hierarchy)
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>  - TODO: mycpp need real modules, because our `oils_for_unix.mycpp.cc`
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>    translation unit is getting big.
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>  - And `cpp/preamble.h` is a hack to work around the lack of modules.
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>### Minor Translations
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>- `s1 == s2` &amp;rarr; `str_equals(s1, s2)`
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>- `'x' * 3` &amp;rarr; `str_repeat(globalStr, 3)`
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>- `[None] * 3` &amp;rarr; `list_repeat(nullptr, 3)`
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>- Omitted:
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>  - If the LHS of an assignment is `_`, then the statement is omitted
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>    - This is for `_ = log`, which shuts up Python lint warnings for 'unused
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>      import'
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>  - Code under `if __name__ == '__main__'`
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>### Optimizations
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>- Returning Tuples by value.  To reduce GC pressure, we we return
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>  `Tuple2&lt;A, B&gt;` instead of `Tuple2&lt;A, B&gt;*`, and likewise for `Tuple3` and `Tuple4`.
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>### Rooting Policy
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>The translated code roots local variables in every function
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>    StackRoots _r({&amp;var1, &amp;var2});
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>We have two kinds of hand-written code:
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>1. Methods like `Str::strip()` in `mycpp/` 
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>2. OS bindings like `stat()` in `cpp/` 
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>Neither of them needs any rooting!  This is because we use **manual collection
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>points** in the interpreter, and these functions don't call any functions that
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>can collect.  They are "leaves" in the call tree.
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>## The mycpp Runtime 
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>The mycpp translator targets a runtime that's written from scratch.  It
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>implements garbage-collected data structures like:
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>- Typed records
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>  - Python classes
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>  - ASDL product and sum types
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>- `Str` (immutable, as in Python)
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>- `List&lt;T&gt;`
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>- `Dict&lt;K, V&gt;`
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>- `Tuple2&lt;A, B&gt;`, `Tuple3&lt;A, B, C&gt;`, ...
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>It also has functions based on CPython's:
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>- `mycpp/gc_builtins.{h,cc}` corresponds roughly to Python's `__builtin__`
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>  module, e.g. `int()` and `str()`
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>- `mycpp/gc_mylib.{h,cc}` corresponds `mylib.py` 
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>  - `mylib.BufWriter` is a bit like `cStringIO.StringIO`
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>### Differences from CPython
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>- Integers either C `int` or `mylib.BigInt`, not Python's arbitrary size
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>  integers
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>- `NUL` bytes are allowed in arguments to syscalls like `open()`, unlike in
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>  CPython
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>- `s.strip()` is defined in terms of ASCII whitespace, which does not include
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>  say `\v`.
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>  - This is done to be consistent with JSON and J8 Notation.
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>## C++ Notes
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>### Gotchas
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>- C++ classes can have 2 member variables of the same name!  From the base
+</td></tr><tr><td class=num>596</td><td id=L596 class=line>  class and derived class.
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>- Failing to declare methods `virtual` can involve the wrong one being called
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>  at runtime
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>### Minor Features Used
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>In addition to classes, templates, exceptions, etc. mentioned above, we use:
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>- `static_cast` and `reinterpret_cast`
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>- `enum class` for ASDL
+</td></tr><tr><td class=num>606</td><td id=L606 class=line>- Function overloading
+</td></tr><tr><td class=num>607</td><td id=L607 class=line>  - For equality and hashing?
+</td></tr><tr><td class=num>608</td><td id=L608 class=line>- `offsetof` for introspection of field positions for garbage collection
+</td></tr><tr><td class=num>609</td><td id=L609 class=line>- `std::initializer_list` for `StackRoots()`
+</td></tr><tr><td class=num>610</td><td id=L610 class=line>  - Should we get rid of this?
+</td></tr><tr><td class=num>611</td><td id=L611 class=line>
+</td></tr><tr><td class=num>612</td><td id=L612 class=line>### Not Used
+</td></tr><tr><td class=num>613</td><td id=L613 class=line>
+</td></tr><tr><td class=num>614</td><td id=L614 class=line>- I/O Streams, RTTI, etc.
+</td></tr><tr><td class=num>615</td><td id=L615 class=line>- `const`
+</td></tr><tr><td class=num>616</td><td id=L616 class=line>- Smart pointers
+</td></tr><tr><td class=num>617</td><td id=L617 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#instructions">Instructions</a>
+<a class="ind1" href="#translating-and-compiling-oils-cpp">Translating and Compiling <code>oils-cpp</code></a>
+<a class="ind0" href="#notes-on-the-algorithm-architecture">Notes on the Algorithm / Architecture</a>
+<a class="ind0" href="#mycpp-idioms-creative-hacks">mycpp Idioms / &quot;Creative Hacks&quot;</a>
+<a class="ind1" href="#with-tagstr_switch-switch-statement"><code>with {,tag,str_}switch</code> → Switch statement</a>
+<a class="ind1" href="#val-up_val-val-downcasting-pattern"><code>val</code> → <code>UP_val</code> → <code>val</code> Downcasting pattern</a>
+<a class="ind1" href="#python-context-manager-c-constructor-and-destructor-raii">Python context manager → C++ constructor and destructor (RAII)</a>
+<a class="ind0" href="#mypy-shimming-technique">MyPy &quot;Shimming&quot; Technique</a>
+<a class="ind1" href="#newdict-for-ordered-dicts">NewDict() for ordered dicts</a>
+<a class="ind1" href="#stackarrayt">StackArray[T]</a>
+<a class="ind1" href="#bigint">BigInt</a>
+<a class="ind1" href="#byteat-byteequals">ByteAt(), ByteEquals(), ...</a>
+<a class="ind1" href="#file-linereader-bufwriter">File / LineReader / BufWriter</a>
+<a class="ind1" href="#fast-json-avoid-intermediate-allocations">Fast JSON - avoid intermediate allocations</a>
+<a class="ind0" href="#limitations-requiring-source-rewrites">Limitations Requiring Source Rewrites</a>
+<a class="ind0" href="#warning-assumptions-not-checked">WARNING: Assumptions Not Checked</a>
+<a class="ind1" href="#global-constants-cant-be-mutated">Global Constants Can't Be Mutated</a>
+<a class="ind1" href="#gotcha-about-returning-variants-subclasses-of-a-type">Gotcha about Returning Variants (Subclasses) of a Type</a>
+<a class="ind1" href="#exceptions-cant-leave-destructors-python-__exit__">Exceptions Can't Leave Destructors / Python <code>__exit__</code></a>
+<a class="ind0" href="#translation-errors">Translation Errors</a>
+<a class="ind1" href="#hoisting-of-c-variables-may-undefined-vars-in-python">Hoisting of C++ variables May Undefined Vars in Python</a>
+<a class="ind0" href="#more-translation-notes">More Translation Notes</a>
+<a class="ind1" href="#special-case-pnodepnode-are-not-gc-objects">Special case: <code>pnode::PNode*</code> are not GC objects</a>
+<a class="ind1" href="#hacky-heuristics">Hacky Heuristics</a>
+<a class="ind1" href="#hacky-hard-coded-names">Hacky Hard-Coded Names</a>
+<a class="ind1" href="#major-features">Major Features</a>
+<a class="ind1" href="#minor-translations">Minor Translations</a>
+<a class="ind1" href="#optimizations">Optimizations</a>
+<a class="ind1" href="#rooting-policy">Rooting Policy</a>
+<a class="ind0" href="#the-mycpp-runtime">The mycpp Runtime</a>
+<a class="ind1" href="#differences-from-cpython">Differences from CPython</a>
+<a class="ind0" href="#c-notes">C++ Notes</a>
+<a class="ind1" href="#gotchas">Gotchas</a>
+<a class="ind1" href="#minor-features-used">Minor Features Used</a>
+<a class="ind1" href="#not-used">Not Used</a>
+<div class="file-counts"> 617 lines, 441 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ref/chap-expr-lang.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">ref</a>
+  /
+    chap-expr-lang.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ref/chap-expr-lang.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#assignment">Assignment</a>
+<a class="ind1" href="#assign">assign</a>
+<a class="ind1" href="#aug-assign">aug-assign</a>
+<a class="ind0" href="#literals">Literals</a>
+<a class="ind1" href="#atom-literal">atom-literal</a>
+<a class="ind1" href="#int-literal">int-literal</a>
+<a class="ind1" href="#float-literal">float-literal</a>
+<a class="ind1" href="#char-literal">char-literal</a>
+<a class="ind1" href="#ysh-string">ysh-string</a>
+<a class="ind2" href="#notes">Notes</a>
+<a class="ind1" href="#triple-quoted">triple-quoted</a>
+<a class="ind1" href="#list-literal">list-literal</a>
+<a class="ind1" href="#dict-literal">dict-literal</a>
+<a class="ind1" href="#range">range</a>
+<a class="ind1" href="#block-expr">block-expr</a>
+<a class="ind1" href="#expr-literal">expr-literal</a>
+<a class="ind1" href="#str-template">str-template</a>
+<a class="ind1" href="#expr-sub">expr-sub</a>
+<a class="ind1" href="#expr-splice">expr-splice</a>
+<a class="ind0" href="#operators">Operators</a>
+<a class="ind1" href="#op-precedence">op-precedence</a>
+<a class="ind1" href="#concat">concat <code>++</code></a>
+<a class="ind1" href="#ysh-equals">ysh-equals</a>
+<a class="ind1" href="#ysh-in">ysh-in</a>
+<a class="ind1" href="#ysh-compare">ysh-compare</a>
+<a class="ind1" href="#ysh-logical">ysh-logical</a>
+<a class="ind1" href="#ysh-arith">ysh-arith</a>
+<a class="ind1" href="#ysh-unary">ysh-unary</a>
+<a class="ind1" href="#ysh-bitwise">ysh-bitwise</a>
+<a class="ind1" href="#ysh-ternary">ysh-ternary</a>
+<a class="ind1" href="#ysh-index">ysh-index</a>
+<a class="ind1" href="#ysh-attr">ysh-attr</a>
+<a class="ind1" href="#ysh-slice">ysh-slice</a>
+<a class="ind1" href="#ysh-func-call">ysh-func-call</a>
+<a class="ind1" href="#thin-arrow">thin-arrow</a>
+<a class="ind1" href="#fat-arrow">fat-arrow</a>
+<a class="ind1" href="#match-ops">match-ops</a>
+<a class="ind0" href="#eggex">Eggex</a>
+<a class="ind1" href="#re-literal">re-literal</a>
+<a class="ind1" href="#re-primitive">re-primitive</a>
+<a class="ind1" href="#class-literal">class-literal</a>
+<a class="ind1" href="#re-chars">re-chars</a>
+<a class="ind1" href="#named-class">named-class</a>
+<a class="ind1" href="#re-repeat">re-repeat</a>
+<a class="ind1" href="#re-compound">re-compound</a>
+<a class="ind1" href="#re-capture">re-capture</a>
+<a class="ind1" href="#re-splice">re-splice</a>
+<a class="ind1" href="#re-flags">re-flags</a>
+<a class="ind1" href="#re-multiline">re-multiline</a>
+<div class="file-counts"> 1010 lines, 639 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>title</th>
+      <th>all_docs_url</th>
+      <th>body_css_class</th>
+      <th>default_highlighter</th>
+      <th>preserve_anchor_case</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>YSH Expression Language (Oils Reference)</td>
+    <td>..</td>
+    <td>width40</td>
+    <td>oils-sh</td>
+    <td>yes</td>
+  </tr>
+</table>
+<div class="doc-ref-header">
+<p><a href="index.html">Oils Reference</a> —
+Chapter <strong>YSH Expression Language</strong></p>
+</div>
+<p>This chapter describes the YSH expression language, which includes <a href="/cross-ref.html?tag=eggex#eggex">Egg
+Expressions</a>.</p>
+<div id="dense-toc">
+</div>
+<h2 id="assignment">Assignment</h2>
+<h3 id="assign">assign</h3>
+<p>The <code>=</code> operator is used with declaration and assignment keywords:</p>
+<pre><code>var x = 42
+setvar x = 43
+
+const name = 'bob'
+
+setglobal a = [3, 4, 5]
+</code></pre>
+<h3 id="aug-assign">aug-assign</h3>
+<p>The augmented assignment operators are:</p>
+<pre><code class="language-raw">+=   -=   *=   /=   **=   //=   %=
+&amp;=   |=   ^=   &lt;&lt;=   &gt;&gt;=
+</code></pre>
+<p>They are used with <code>setvar</code> and <code>setglobal</code>.  For example, these two statements
+are the same:</p>
+<pre><code>setvar x += 2
+setvar x = x + 2
+</code></pre>
+<p>Likewise, these two are also the same:</p>
+<pre><code>setglobal a[2] -= 5
+setglobal a[2] = a[2] - 5
+</code></pre>
+<h2 id="literals">Literals</h2>
+<h3 id="atom-literal">atom-literal</h3>
+<p>YSH uses JavaScript-like spellings for these three &quot;atoms&quot;:</p>
+<pre><code class="language-raw">null           # type Null
+true   false   # type Bool
+</code></pre>
+<p>Note: to signify &quot;no value&quot;, you may sometimes use an empty string <code>''</code>,
+instead of <code>null</code>.</p>
+<ul>
+<li>Related: <a href="chap-type-method.html#Null">Null</a> type, <a href="chap-type-method.html#Bool">Bool</a> type</li>
+</ul>
+<h3 id="int-literal">int-literal</h3>
+<p>There are several ways to write integers.  Examples:</p>
+<pre><code>var decimal = 42
+var big = 42_000
+
+var hex = 0x0010_ffff
+
+var octal = 0o755
+
+var binary = 0b0001_0000
+</code></pre>
+<ul>
+<li>Related: <a href="chap-type-method.html#Int">Int</a> type</li>
+</ul>
+<h3 id="float-literal">float-literal</h3>
+<p>Floating point numbers looke like C, Python, or JavaScript:</p>
+<pre><code>var myfloat = 3.14
+
+var f2 = -1.5e-100
+</code></pre>
+<ul>
+<li>Related: <a href="chap-type-method.html#Float">Float</a> type</li>
+</ul>
+<h3 id="char-literal">char-literal</h3>
+<p>The expression language has 3 kinds of backslash escapes, denoting bytes or
+UTF-8:</p>
+<pre><code>var backslash = \\
+var quotes = \' ++ \&quot;   # same as u'\'' ++ '&quot;'
+
+var mu = \u{3bc}        # same as u'\u{3bc}'
+
+var nul = \y00          # same as b'\y00'
+</code></pre>
+<p>Notice that this is the same syntax that's available within quoted J8 strings.
+That is, the expression <code>\\</code> denotes the same thing as <code>u'\\'</code>.</p>
+<ul>
+<li>Related: <a href="chap-type-method.html#Str">Str</a> type</li>
+</ul>
+<h3 id="ysh-string">ysh-string</h3>
+<p>YSH has single and double-quoted strings borrowed from Bourne shell, and
+C-style strings borrowed from J8 Notation.</p>
+<p>Double quoted strings respect <code>$</code> interpolation:</p>
+<pre><code>var dq = &quot;hello $name and $(hostname)&quot;
+</code></pre>
+<p>You can add a <code>$</code> before the left quote to be explicit: <code>$&quot;x is $x&quot;</code> rather
+than <code>&quot;x is $x&quot;</code>.</p>
+<p>Single quoted strings may be raw:</p>
+<pre><code>var s = r'line\n'      # raw string means \n is literal, NOT a newline
+</code></pre>
+<p>Or <em>J8 strings</em> with backslash escapes:</p>
+<pre><code>var s = u'line\n \u{3bc}'        # unicode string means \n is a newline
+var s = b'line\n \u{3bc} \yff'   # same thing, but also allows bytes
+</code></pre>
+<p>Both <code>u''</code> and <code>b''</code> strings evaluate to the single <code>Str</code> type.  The difference
+is that <code>b''</code> strings allow the <code>\yff</code> byte escape.</p>
+<h4 id="notes">Notes</h4>
+<p>There's no way to express a single quote in raw strings.  Use one of the other
+forms instead:</p>
+<pre><code>var sq = &quot;single quote: ' &quot;
+var sq = u'single quote: \' '
+</code></pre>
+<p>Sometimes you can omit the <code>r</code>, e.g. where there are no backslashes and thus no
+ambiguity:</p>
+<pre><code>echo 'foo'
+echo r'foo'  # same thing
+</code></pre>
+<p>The <code>u''</code> and <code>b''</code> strings are called <em>J8 strings</em> because the syntax in YSH
+<strong>code</strong> matches JSON-like <strong>data</strong>.</p>
+<pre><code>var strU = u'mu = \u{3bc}'  # J8 string with escapes
+var strB = b'bytes \yff'    # J8 string that can express byte strings
+</code></pre>
+<p>More examples:</p>
+<pre><code>var myRaw = r'[a-z]\n'      # raw strings can be used for regexes (not
+                            # eggexes)
+</code></pre>
+<h3 id="triple-quoted">triple-quoted</h3>
+<p>Triple-quoted string literals have leading whitespace stripped on each line.
+They come in the same variants:</p>
+<pre><code>var dq = &quot;&quot;&quot;
+    hello $name and $(hostname)
+    no leading whitespace
+    &quot;&quot;&quot;
+
+var myRaw = r'''
+    raw string
+    no leading whitespace
+    '''
+
+var strU = u'''
+    string that happens to be unicode \u{3bc}
+    no leading whitespace
+    '''
+
+var strB = b'''
+    string that happens to be bytes \u{3bc} \yff
+    no leading whitespace
+    '''
+</code></pre>
+<p>Again, you can omit the <code>r</code> prefix if there's no backslash, because it's not
+ambiguous:</p>
+<pre><code>var myRaw = '''
+    raw string
+    no leading whitespace
+    '''
+</code></pre>
+<h3 id="list-literal">list-literal</h3>
+<p>Lists have a Python-like syntax:</p>
+<pre><code>var mylist = ['one', 'two', [42, 43]]
+</code></pre>
+<p>And a shell-like syntax:</p>
+<pre><code>var list2 = :| one two |
+</code></pre>
+<p>The shell-like syntax accepts the same syntax as a simple command:</p>
+<pre><code>echo $name @ARGV *.py {foo,bar}@example.com
+
+# Rather than executing echo, evaluate words into a List
+var cmd = :| echo $name @ARGV *.py {foo,bar}@example.com |
+</code></pre>
+<ul>
+<li>Related: <a href="chap-type-method.html#List">List</a> type</li>
+</ul>
+<h3 id="dict-literal">dict-literal</h3>
+<p>Dicts look like JavaScript.</p>
+<pre><code>var d = {
+  key1: 'value',  # key can be unquoted if it looks like a var name
+  'key2': 42,     # or quote it
+
+  ['key2' ++ name]: 43,   # bracketed expression
+}
+</code></pre>
+<p>Omitting a value means that the corresponding key takes the value of a var of
+the same name:</p>
+<pre><code>var x = 42
+var y = 43
+
+var d = {x, y}  # values omitted
+= d  # =&gt; (Dict)  {x: 42, y: 43}
+</code></pre>
+<ul>
+<li>Related: <a href="chap-type-method.html#Dict">Dict</a> type</li>
+</ul>
+<h3 id="range">range</h3>
+<p>A Range is a sequence of numbers that can be iterated over. The <code>..&lt;</code> operator
+constructs half-open ranges.</p>
+<pre><code>for i in (0 ..&lt; 3) {
+  echo $i
+}
+# =&gt; 0
+# =&gt; 1
+# =&gt; 2
+</code></pre>
+<p>The <code>..=</code> operator constructs closed ranges:</p>
+<pre><code>for i in (0 ..= 3) {
+  echo $i
+}
+# =&gt; 0
+# =&gt; 1
+# =&gt; 2
+# =&gt; 3
+</code></pre>
+<ul>
+<li>Related: <a href="chap-type-method.html#Range">Range</a> type</li>
+</ul>
+<h3 id="block-expr">block-expr</h3>
+<p>In YSH expressions, we use <code>^()</code> to create a <a href="chap-type-method.html#Command">Command</a> object:</p>
+<pre><code>var myblock = ^(echo $PWD; ls *.txt)
+</code></pre>
+<p>It's more common for <a href="chap-type-method.html#Command">Command</a> objects to be created with block arguments,
+which are not expressions:</p>
+<pre><code>cd /tmp {
+  echo $PWD
+  ls *.txt
+}
+</code></pre>
+<h3 id="expr-literal">expr-literal</h3>
+<p>An expression literal is an object that holds an unevaluated expression:</p>
+<pre><code>var myexpr = ^[1 + 2*3]
+</code></pre>
+<ul>
+<li>Related: <a href="chap-type-method.html#Expr">Expr</a> type</li>
+</ul>
+<h3 id="str-template">str-template</h3>
+<p>String templates use the same syntax as double-quoted strings:</p>
+<pre><code>var mytemplate = ^&quot;name = $name, age = $age&quot;
+</code></pre>
+<p>Related topics:</p>
+<ul>
+<li>The type of a template is <a href="chap-type-method.html#Expr">Expr</a>.</li>
+<li><a href="chap-type-method.html#replace">Str.replace</a></li>
+<li><a href="#ysh-string">ysh-string</a></li>
+</ul>
+<h3 id="expr-sub">expr-sub</h3>
+<p>Turn an expression into a string.</p>
+<pre><code>var x = $[3 * 2]
+= x  # =&gt; (Str)   '6'
+</code></pre>
+<p>This is the same as <a href="chap-word-lang.html#expr-sub">Word Language &gt; expr-sub</a>.</p>
+<h3 id="expr-splice">expr-splice</h3>
+<p>Turns each element of a List into a string.</p>
+<pre><code>var mylist = [42, 43]
+var x = @[mylist]
+= x  # =&gt; (List)  ['42', '43']
+</code></pre>
+<p>This is the same as <a href="chap-word-lang.html#expr-splice">Word Language &gt; expr-splice</a>.</p>
+<h2 id="operators">Operators</h2>
+<h3 id="op-precedence">op-precedence</h3>
+<p>YSH operator precedence is identical to Python's operator precedence.</p>
+<p>New operators:</p>
+<ul>
+<li><code>++</code> has the same precedence as <code>+</code></li>
+<li><code>-&gt;</code> and <code>=&gt;</code> have the same precedence as <code>.</code></li>
+</ul>
+
+<h3 id="concat">concat <code>++</code></h3>
+<p>The concatenation operator works on <code>Str</code> objects:</p>
+<pre><code>var s = 'hello'
+var t = s ++ ' world'
+
+= t  # =&gt; (Str)   &quot;hello world&quot;
+</code></pre>
+<p>and <code>List</code> objects:</p>
+<pre><code>var L = ['one', 'two']
+var M = L ++ ['three', '4']
+
+= M  # =&gt; (List)   [&quot;one&quot;, &quot;two&quot;, &quot;three&quot;, &quot;4&quot;]
+</code></pre>
+<p>and <code>Dict</code> objects:</p>
+<pre><code>var d = {a: 2, b: 3}
+var other = {a: 42}
+= d ++ other  # =&gt; (Dict)   {a: 42, b:3}
+= d           # =&gt; (Dict)   {a: 2, b:3}
+</code></pre>
+<p>String interpolation can be nicer than <code>++</code>:</p>
+<pre><code>var t2 = &quot;${s} world&quot;  # same as t
+</code></pre>
+<p>Likewise, splicing lists can be nicer:</p>
+<pre><code>var M2 = :| @L three 4 |  # same as M
+</code></pre>
+<h3 id="ysh-equals">ysh-equals</h3>
+<p>YSH has strict equality:</p>
+<pre><code class="language-raw">a === b       # Python-like, without type conversion
+a !== b       # negated
+</code></pre>
+<p>And type converting equality:</p>
+<pre><code class="language-raw">'3' ~== 3     # True, type conversion
+</code></pre>
+<p>The <code>~==</code> operator expects a string as the left operand.</p>
+<hr />
+<p>Note that:</p>
+<ul>
+<li><code>3 === 3.0</code> is false because integers and floats are different types, and
+there is no type conversion.</li>
+<li><code>3 ~== 3.0</code> is an error, because the left operand isn't a string.</li>
+</ul>
+<p>You may want to use explicit <code>int()</code> and <code>float()</code> to convert numbers, and then
+compare them.</p>
+<hr />
+<p>Compare objects for identity with <code>is</code>:</p>
+<pre><code>var d = {}    
+var e = d
+
+= d is d                    # =&gt; (Bool)   true
+
+= d is {other: 'dict'}      # =&gt; (Bool)   false
+</code></pre>
+<p>To negate <code>is</code>, use <code>is not</code> (like Python):</p>
+<pre><code>= d is not {other: 'dict'}  # =&gt; (Bool)   true
+</code></pre>
+<h3 id="ysh-in">ysh-in</h3>
+<p>The <code>in</code> operator tests if a key is in a dictionary:</p>
+<pre><code>var d = {k: 42}
+if ('k' in d) {
+  echo yes
+}  # =&gt; yes
+</code></pre>
+<p>Unlike Python, <code>in</code> doesn't work on <code>Str</code> and <code>List</code> instances.  This because
+those operations take linear time rather than constant time (O(n) rather than
+O(1)).</p>
+<p>TODO: Use <code>includes() / contains()</code> methods instead.</p>
+<h3 id="ysh-compare">ysh-compare</h3>
+<p>The comparison operators apply to integers or floats:</p>
+<pre><code>= 4 &lt; 4   # =&gt; false
+= 4 &lt;= 4  # =&gt; true
+
+= 5.0 &gt; 5.0   # =&gt; false
+= 5.0 &gt;= 5.0  # =&gt; true
+</code></pre>
+<p>Example in context:</p>
+<pre><code>var x = -42
+if (x &lt; 0) {
+  echo 'x is negative'
+}
+</code></pre>
+<h3 id="ysh-logical">ysh-logical</h3>
+<p>The logical operators take boolean operands, and are spelled like Python:</p>
+<pre><code class="language-raw">not
+and  or
+</code></pre>
+<p>Note that they are distinct from <code>!  &amp;&amp;  ||</code>, which are part of the <a href="chap-cmd-lang.html">command
+language</a>.</p>
+<h3 id="ysh-arith">ysh-arith</h3>
+<p>YSH supports most of the arithmetic operators from Python. Notably, <code>/</code> and <code>%</code>
+differ from Python as <a href="https://www.oilshell.org/blog/2024/03/release-0.21.0.html#integers-dont-do-whatever-python-or-c-does">they round toward zero, not negative
+infinity</a>.</p>
+<p>Use <code>+ - *</code> for <code>Int</code> or <code>Float</code> addition, subtraction and multiplication. If
+any of the operands are <code>Float</code>s, then the output will also be a <code>Float</code>.</p>
+<p>Use <code>/</code> and <code>//</code> for <code>Float</code> division and <code>Int</code> division, respectively. <code>/</code>
+will <em>always</em> result in a <code>Float</code>, meanwhile <code>//</code> will <em>always</em> result in an
+<code>Int</code>.</p>
+<pre><code>= 1 / 2   # =&gt; (Float) 0.5
+= 1 // 2  # =&gt; (Int) 0
+</code></pre>
+<p>Use <code>%</code> to compute the <em>remainder</em> of integer division. The left operand must
+be an <code>Int</code> and the right a <em>positive</em> <code>Int</code>.</p>
+<pre><code>= 1 % 2   # -&gt; (Int) 1
+= -4 % 2  # -&gt; (Int) 0
+</code></pre>
+<p>Use <code>**</code> for exponentiation. The left operand must be an <code>Int</code> and the right a
+<em>positive</em> <code>Int</code>.</p>
+<p>All arithmetic operators may coerce either of their operands from strings to a
+number, provided those strings are formatted as numbers.</p>
+<pre><code>= 10 + '1'  # =&gt; (Int) 11
+</code></pre>
+<p>Operators like <code>+ - * /</code> will coerce strings to <em>either</em> an <code>Int</code> or <code>Float</code>.</p>
+<pre><code>= '1.14' + '2'  # =&gt; (Float) 3.14
+</code></pre>
+<p>However, operators like <code>// ** %</code> and bit shifts will coerce strings <em>only</em> to
+an <code>Int</code>.</p>
+<pre><code class="language-raw">= '1.14' % '2'  # Type Error: Left operand is a Str
+</code></pre>
+<h3 id="ysh-unary">ysh-unary</h3>
+<p>YSH has unary <code>+</code> and <code>-</code> operators:</p>
+<pre><code>var x = '3.14'
+= +x  # =&gt; (Float) 3.14
+= -x  # =&gt; (Float) -3.14
+</code></pre>
+<p>Like binary <code>+</code> and <code>-</code>, these operators coerce <code>Str</code> values with decimal
+digits to either an <code>Int</code> or <code>Float</code>.</p>
+<h3 id="ysh-bitwise">ysh-bitwise</h3>
+<p>Bitwise operators are like Python and C:</p>
+<pre><code class="language-raw">~        # unary complement
+
+&amp;  |  ^  # binary and, or, xor
+
+&gt;&gt;  &lt;&lt;   # bit shift
+</code></pre>
+<h3 id="ysh-ternary">ysh-ternary</h3>
+<p>The ternary operator is borrowed from Python:</p>
+<pre><code>var display = 'yes' if len(s) else 'empty'
+</code></pre>
+<h3 id="ysh-index">ysh-index</h3>
+<p><code>Str</code> objects can be indexed by byte:</p>
+<pre><code>var mystr = 'cat'
+= mystr[1]   # =&gt; (Str)   'a'  
+
+# index from the end
+= mystr[-1]  # =&gt; (Str)   't'
+</code></pre>
+<p><code>List</code> objects:</p>
+<pre><code>var mylist = [1, 2, 3]
+= mylist[2]  # =&gt; (Int)  3
+</code></pre>
+<p><code>Dict</code> objects are indexed by string key:</p>
+<pre><code>var mydict = {'key': 42}
+= mydict['key']  # =&gt; (Int)  42
+</code></pre>
+<h3 id="ysh-attr">ysh-attr</h3>
+<p>The <code>.</code> operator looks up values on either <code>Dict</code> or <code>Obj</code> instances.</p>
+<p>On dicts, it looks for the value associated with a key.  That is, the
+expression <code>mydict.key</code> is short for <code>mydict['key']</code> (like JavaScript, but
+unlike Python.)</p>
+<hr />
+<p>On objects, the expression <code>obj.x</code> looks for attributes, with a special rule
+for bound methods.  The rules are:</p>
+<ol>
+<li>Search the properties of <code>obj</code> for a field named <code>x</code>.
+<ul>
+<li>If it exists, return the value literally.  (It can be of any type: <code>Func</code>, <code>Int</code>,
+<code>Str</code>, ...)</li>
+</ul>
+</li>
+<li>Search up the prototype chain for a field named <code>x</code>.
+<ul>
+<li>If it exists, and is <strong>not</strong> a <code>Func</code>, return the value literally.</li>
+<li>If it <strong>is</strong> a <code>Func</code>, return <strong>bound method</strong>, which is an (object,
+function) pair.</li>
+</ul>
+</li>
+</ol>
+<p>Later, when the bound method is called, the object is passed as the first
+argument to the function (<code>self</code>), making it a method call.  This is how a
+method has access to the object's properties.</p>
+<p>Example of first rule:</p>
+<pre><code>func Free(i) {
+  return (i + 1)
+}
+var module = Object(null, {Free})
+echo $[module.Free(42)]  # =&gt; 43
+</code></pre>
+<p>Example of second rule:</p>
+<pre><code>func method(self, i) {
+  return (self.n + i)
+}
+var methods = Object(null, {method})
+var obj = Object(methods, {n: 10})
+echo $[obj.method(42)]  # =&gt; 52
+</code></pre>
+<h3 id="ysh-slice">ysh-slice</h3>
+<p>Slicing gives you a subsequence of a <code>Str</code> or <code>List</code>, as in Python.</p>
+<p>Negative indices are relative to the end.</p>
+<p>String example:</p>
+<pre><code>var s = 'spam eggs'
+= s[1:-1]          # =&gt; (Str)   &quot;pam egg&quot;
+
+echo &quot;x $[s[2:]]&quot;  # =&gt; x am eggs
+</code></pre>
+<p>List example:</p>
+<pre><code>var foods = ['ale', 'bean', 'corn']
+= foods[-2:]       # =&gt; (List)   [&quot;bean&quot;,&quot;corn&quot;]
+
+write -- @[foods[:2]]
+# =&gt; ale
+# =&gt; bean
+</code></pre>
+<h3 id="ysh-func-call">ysh-func-call</h3>
+<p>Function calls are expressions:</p>
+<pre><code class="language-raw">= f(x)
+echo $[f(x)]  # expression sub
+</code></pre>
+<p>Let's use this definition for examples:</p>
+<pre><code>func myFunc(...args; ...kwargs) {
+  return (args ++ keys(kwargs))
+}
+</code></pre>
+<p>A semicolon <code>;</code> can be used after positional args and before named args:</p>
+<pre><code>= myFunc('s', 't'; named=42)
+</code></pre>
+<p>It isn't always required, because this works too:</p>
+<pre><code>= myFunc('s', 't', named=42)
+</code></pre>
+<p>In these cases, the <code>;</code> is necessary:</p>
+<pre><code>var args = [3, 4]
+var kwargs = {name: 42}
+
+= myFunc(...args; ...kwargs)
+
+= myFunc(42, 43; ...kwargs)
+</code></pre>
+<h3 id="thin-arrow">thin-arrow</h3>
+<p>The thin arrow is for mutating methods:</p>
+<pre><code>var mylist = ['bar']
+call mylist-&gt;pop()
+
+var mydict = {name: 'foo'}
+call mydict-&gt;erase('name')
+</code></pre>
+<p>On <code>Obj</code> instances, <code>obj-&gt;mymethod</code> looks up the prototype chain for a function
+named <code>M/mymethod</code>.  The <code>M/</code> prefix signals mutation.</p>
+<p>Example:</p>
+<pre><code>func inc(self, n) {
+  setvar self.i += n
+}
+var Counter_methods = Object(null, {'M/inc': inc})
+var c = Object(Counter_methods, {i: 0})
+
+call c-&gt;inc(5)
+echo $[c.i]  # =&gt; 5
+</code></pre>
+<p>It does <strong>not</strong> look in the properties of an object.</p>
+<h3 id="fat-arrow">fat-arrow</h3>
+<p>The fat arrow is for function chaining:</p>
+<pre><code>var x = myFunc() =&gt; list() =&gt; join()
+</code></pre>
+<p>(Note: it also does method lookup like <code>s =&gt; startswith('y')</code>, but the <code>.</code>
+operator is usually preferred.)</p>
+<h3 id="match-ops">match-ops</h3>
+<p>YSH has four pattern matching operators: <code>~   !~   ~~   !~~</code>.</p>
+<p>Does string match an <strong>eggex</strong>?</p>
+<pre><code>var filename = 'x42.py'
+if (filename ~ / d+ /) {
+  echo 'yes'
+}  # =&gt; yes
+</code></pre>
+<p>This performs a <strong>search</strong>.  To change that, add <code>%start</code> or <code>%end</code> anchors to
+the pattern:</p>
+<pre><code>if (filename ~ / %start d+ %end /) {
+  echo 'yes'
+}  # nothing printed
+</code></pre>
+<hr />
+<p>Does a string match a POSIX regular expression (ERE syntax)?</p>
+<pre><code>if (filename ~ '[[:digit:]]+') {
+  echo 'number'
+}
+</code></pre>
+<p>This is also a search, which can be anchored with <code>^</code> and <code>$</code>.</p>
+<hr />
+<p>Negate the result with the <code>!~</code> operator:</p>
+<pre><code>if (filename !~ /space/ ) {
+  echo 'no space'
+}
+
+if (filename !~ '[[:space:]]' ) {
+  echo 'no space'
+}
+</code></pre>
+<hr />
+<p>Does a string match a <strong>glob</strong>?</p>
+<pre><code>if (filename ~~ '*.py') {
+  echo 'Python'
+}  # =&gt; Python
+
+if (filename !~~ '*.py') {  # negation
+  echo 'not Python'
+}  # nothing printed
+</code></pre>
+<p>Take care not to confuse glob patterns and regular expressions.</p>
+<p>For example, globs don't have <code>%start %end</code> or <code>^ $</code>.  They are always
+&quot;anchored&quot;.</p>
+<ul>
+<li>Related doc: <a href="../ysh-regex-api.html">YSH Regex API</a></li>
+</ul>
+<h2 id="eggex">Eggex</h2>
+<h3 id="re-literal">re-literal</h3>
+<p>An eggex literal looks like this:</p>
+<pre><code class="language-raw">/ expression ; flags ; translation preference /
+</code></pre>
+<p>The flags and translation preference are both optional.</p>
+<p>Examples:</p>
+<pre><code>var pat = / d+ /  # =&gt; [[:digit:]]+
+</code></pre>
+<p>You can specify flags passed to libc <code>regcomp()</code>:</p>
+<pre><code>var pat = / d+ ; reg_icase reg_newline / 
+</code></pre>
+<p>You can specify a translation preference after a second semi-colon:</p>
+<pre><code>var pat = / d+ ; ; ERE / 
+</code></pre>
+<p>Right now the translation preference does nothing.  It could be used to
+translate eggex to PCRE or Python syntax.</p>
+<ul>
+<li>Related doc: <a href="../eggex.html">Egg Expressions</a></li>
+</ul>
+<h3 id="re-primitive">re-primitive</h3>
+<p>There are two kinds of eggex primitives.</p>
+<p>&quot;Zero-width assertions&quot; match a position rather than a character:</p>
+<pre><code class="language-raw">%start           # translates to ^
+%end             # translates to $
+</code></pre>
+<p>Literal characters appear within <strong>single</strong> quotes:</p>
+<pre><code class="language-raw">'oh *really*'    # translates to regex-escaped string
+</code></pre>
+<p>Double-quoted strings are <strong>not</strong> eggex primitives.  Instead, you can use
+splicing of strings:</p>
+<pre><code>var dq = &quot;hi $name&quot;    
+var eggex = / @dq /
+</code></pre>
+<h3 id="class-literal">class-literal</h3>
+<p>An eggex <em>character class literal</em> specifies a <strong>set</strong> of code points.  It's
+enclosed in brackets:</p>
+<pre><code>var vowels = / [a e i o u] /  # A set of 5 vowels
+</code></pre>
+<p>A class literal can have individual code points:</p>
+<pre><code class="language-raw">[ a e i o u '?' '*' '+' ]
+</code></pre>
+<p>It can also have ranges of code points, denoted with a hyphen:</p>
+<pre><code class="language-raw">[ a-f A-F 0-9 ]
+</code></pre>
+<p>To reduce the number of quotes, you can write a set of characters as a string:</p>
+<pre><code class="language-raw">[ 'xyz' ]  # any of 3 chars, NOT a sequence of 3 chars
+</code></pre>
+<p>You can also use backslash escapes:</p>
+<pre><code class="language-raw">[ \\ \' \&quot; \0 ]
+[ \y7F \u{3bc} ]     # a byte and a code point
+
+[ \y01 - \y7F ]      # range of bytes
+[ \u{1} - \u{7F} ]   # range of code points
+</code></pre>
+<p>The <code>@</code> operator lets you refer to string variables:</p>
+<pre><code class="language-raw">var str_var = 'xyz'
+[ @str_var ]
+</code></pre>
+<p>Negation always uses <code>!</code></p>
+<pre><code class="language-raw">![ a-f A-F 'xyz' @str_var ]
+</code></pre>
+<h3 id="re-chars">re-chars</h3>
+<p>Oils usually invokes <code>libc</code> in UTF-8 mode.  In this mode, the regex engine
+can't match bytes like <code>0xFF</code>; it can only match code points.</p>
+<pre><code>var x = / [ \y7F \u{3bc} ] /     # a byte and a code point
+</code></pre>
+<p>Oils translates Eggex to POSIX extended regex (ERE) syntax.  Here are some
+restrictions when translating bytes and code points to ERE:</p>
+<ul>
+<li>The <code>NUL</code> byte <code>\y00</code> isn't allowed.
+<ul>
+<li>Its synonym, code point zero <code>\u{0}</code>, also isn't allowed.</li>
+</ul>
+</li>
+<li>Bytes <code>\y80</code> to <code>\yFF</code> aren't allowed, because they're outside the ASCII
+range.</li>
+</ul>
+<p>Reminders:</p>
+<ul>
+<li>In the ASCII range, bytes and code points are the same
+<ul>
+<li>That is, <code>\y01</code> to <code>\y7F</code> are synonyms for <code>\u{1}</code> to <code>\u{7F}</code>.</li>
+</ul>
+</li>
+<li>Outside of the ASCII range, they are different, so Eggex disallows them.
+<ul>
+<li>For example, <code>\u{FF}</code> is a code point, and <code>\yFF</code> is a byte, but they are
+not the same.</li>
+</ul>
+</li>
+</ul>
+<h3 id="named-class">named-class</h3>
+<p>Perl-like shortcuts for sets of characters:</p>
+<pre><code class="language-raw">[ dot ]    # =&gt; .
+[ digit ]  # =&gt; [[:digit:]]
+[ space ]  # =&gt; [[:space:]]
+[ word ]   # =&gt; [[:alpha:]][[:digit:]]_
+</code></pre>
+<p>Abbreviations:</p>
+<pre><code class="language-raw">[ d s w ]  # Same as [ digit space word ]
+</code></pre>
+<p>Valid POSIX classes:</p>
+<pre><code class="language-raw">alnum   cntrl   lower   space
+alpha   digit   print   upper
+blank   graph   punct   xdigit
+</code></pre>
+<p>Negated:</p>
+<pre><code class="language-raw">!digit   !space   !word
+!d   !s   !w
+!alnum  # etc.
+</code></pre>
+<h3 id="re-repeat">re-repeat</h3>
+<p>Eggex repetition looks like POSIX syntax:</p>
+<pre><code class="language-raw">/ 'a'? /      # zero or one
+/ 'a'* /      # zero or more
+/ 'a'+ /      # one or more
+</code></pre>
+<p>Counted repetitions:</p>
+<pre><code class="language-raw">/ 'a'{3} /    # exactly 3 repetitions
+/ 'a'{2,4} /  # between 2 to 4 repetitions
+</code></pre>
+<h3 id="re-compound">re-compound</h3>
+<p>Sequence expressions with a space:</p>
+<pre><code class="language-raw">/ word digit digit /   # Matches 3 characters in sequence
+                       # Examples: a42, b51
+</code></pre>
+<p>(Compare <code>/ [ word digit ] /</code>, which is a set matching 1 character.)</p>
+<p>Alternation with <code>|</code>:</p>
+<pre><code class="language-raw">/ word | digit /       # Matches 'a' OR '9', for example
+</code></pre>
+<p>Grouping with parentheses:</p>
+<pre><code class="language-raw">/ (word digit) | \\ /  # Matches a9 or \
+</code></pre>
+<h3 id="re-capture">re-capture</h3>
+<p>To retrieve a substring of a string that matches an Eggex, use a &quot;capture
+group&quot; like <code>&lt;capture ...&gt;</code>.</p>
+<p>Here's an eggex with a <strong>positional</strong> capture:</p>
+<pre><code>var pat = / 'hi ' &lt;capture d+&gt; /  # access with _group(1)
+                                  # or Match.group(1)
+</code></pre>
+<p>Captures can be <strong>named</strong>:</p>
+<pre><code class="language-raw">&lt;capture d+ as month&gt;       # access with _group('month')
+                            # or Match.group('month')
+</code></pre>
+<p>Captures can also have a type <strong>conversion func</strong>:</p>
+<pre><code class="language-raw">&lt;capture d+ : int&gt;          # _group(1) returns Int
+
+&lt;capture d+ as month: int&gt;  # _group('month') returns Int
+</code></pre>
+<p>Related docs and help topics:</p>
+<ul>
+<li><a href="../ysh-regex-api.html">YSH Regex API</a></li>
+<li><a href="chap-builtin-func.html#_group"><code>_group()</code></a></li>
+<li><a href="chap-type-method.html#group"><code>Match.group()</code></a></li>
+</ul>
+<h3 id="re-splice">re-splice</h3>
+<p>To build an eggex out of smaller expressions, you can <strong>splice</strong> eggexes
+together:</p>
+<pre><code>var D = / [0-9][0-9] /
+var time = / @D ':' @D /  # [0-9][0-9]:[0-9][0-9]
+</code></pre>
+<p>If the variable begins with a capital letter, you can omit <code>@</code>:</p>
+<pre><code>var ip = / D ':' D /
+</code></pre>
+<p>You can also splice a string:</p>
+<pre><code>var greeting = 'hi'
+var pat = / @greeting ' world' /  # hi world
+</code></pre>
+<p>Splicing is <strong>not</strong> string concatenation; it works on eggex subtrees.</p>
+<h3 id="re-flags">re-flags</h3>
+<p>Valid ERE flags, which are passed to libc's <code>regcomp()</code>:</p>
+<ul>
+<li><code>reg_icase</code> aka <code>i</code> - ignore case</li>
+<li><code>reg_newline</code> - 4 matching changes related to newlines</li>
+</ul>
+<p>See <code>man regcomp</code>.</p>
+<h3 id="re-multiline">re-multiline</h3>
+<p>Multi-line eggexes aren't yet implemented.  Splicing makes it less necessary:</p>
+<pre><code>var Name  = / &lt;capture [a-z]+ as name&gt; /
+var Num   = / &lt;capture d+ as num&gt; /
+var Space = / &lt;capture s+ as space&gt; /
+
+# For variables named like CapWords, splicing @Name doesn't require @
+var lexer = / Name | Num | Space /
+</code></pre>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>title: YSH Expression Language (Oils Reference)
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: ..
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>body_css_class: width40
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>preserve_anchor_case: yes
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>---
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>&lt;div class="doc-ref-header"&gt;
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>[Oils Reference](index.html) &amp;mdash;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>Chapter **YSH Expression Language**
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>This chapter describes the YSH expression language, which includes [Egg
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>Expressions]($xref:eggex).
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>&lt;div id="dense-toc"&gt;
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>## Assignment
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>### assign
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>The `=` operator is used with declaration and assignment keywords:
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>    var x = 42
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>    setvar x = 43
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>    const name = 'bob'
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>    setglobal a = [3, 4, 5]
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>### aug-assign
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>The augmented assignment operators are:
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>```raw
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>+=   -=   *=   /=   **=   //=   %=
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>&amp;=   |=   ^=   &lt;&lt;=   &gt;&gt;=
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>```
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>They are used with `setvar` and `setglobal`.  For example, these two statements
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>are the same:
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>    setvar x += 2
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>    setvar x = x + 2
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>Likewise, these two are also the same:
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    setglobal a[2] -= 5
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    setglobal a[2] = a[2] - 5
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>## Literals
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>### atom-literal
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>YSH uses JavaScript-like spellings for these three "atoms":
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>```raw
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>null           # type Null
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>true   false   # type Bool
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>```
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>Note: to signify "no value", you may sometimes use an empty string `''`,
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>instead of `null`.
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>- Related: [Null][] type, [Bool][] type
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>[Null]: chap-type-method.html#Null
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>[Bool]: chap-type-method.html#Bool
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>### int-literal
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>There are several ways to write integers.  Examples:
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>    var decimal = 42
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>    var big = 42_000
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    var hex = 0x0010_ffff
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>    var octal = 0o755
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>    var binary = 0b0001_0000
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>- Related: [Int][] type
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>[Int]: chap-type-method.html#Int
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>### float-literal
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>Floating point numbers looke like C, Python, or JavaScript:
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>    var myfloat = 3.14
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>    var f2 = -1.5e-100
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>- Related: [Float][] type
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>[Float]: chap-type-method.html#Float
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>### char-literal
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>The expression language has 3 kinds of backslash escapes, denoting bytes or
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>UTF-8:
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    var backslash = \\
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>    var quotes = \' ++ \"   # same as u'\'' ++ '"'
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>    var mu = \u{3bc}        # same as u'\u{3bc}'
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>    var nul = \y00          # same as b'\y00'
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>Notice that this is the same syntax that's available within quoted J8 strings.
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>That is, the expression `\\` denotes the same thing as `u'\\'`.
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>- Related: [Str][] type
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>[Str]: chap-type-method.html#Str
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>### ysh-string
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>YSH has single and double-quoted strings borrowed from Bourne shell, and
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>C-style strings borrowed from J8 Notation.
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>Double quoted strings respect `$` interpolation:
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>    var dq = "hello $name and $(hostname)"
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>You can add a `$` before the left quote to be explicit: `$"x is $x"` rather
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>than `"x is $x"`.
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>Single quoted strings may be raw:
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>    var s = r'line\n'      # raw string means \n is literal, NOT a newline
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>Or *J8 strings* with backslash escapes:
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>    var s = u'line\n \u{3bc}'        # unicode string means \n is a newline
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>    var s = b'line\n \u{3bc} \yff'   # same thing, but also allows bytes
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>Both `u''` and `b''` strings evaluate to the single `Str` type.  The difference
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>is that `b''` strings allow the `\yff` byte escape.
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>#### Notes
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>There's no way to express a single quote in raw strings.  Use one of the other
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>forms instead:
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>    var sq = "single quote: ' "
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>    var sq = u'single quote: \' '
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>Sometimes you can omit the `r`, e.g. where there are no backslashes and thus no
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>ambiguity:
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>    echo 'foo'
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>    echo r'foo'  # same thing
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>The `u''` and `b''` strings are called *J8 strings* because the syntax in YSH
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>**code** matches JSON-like **data**.
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>    var strU = u'mu = \u{3bc}'  # J8 string with escapes
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>    var strB = b'bytes \yff'    # J8 string that can express byte strings
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>More examples:
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>    var myRaw = r'[a-z]\n'      # raw strings can be used for regexes (not
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>                                # eggexes)
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>### triple-quoted
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>Triple-quoted string literals have leading whitespace stripped on each line.
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>They come in the same variants:
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>    var dq = """
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>        hello $name and $(hostname)
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>        no leading whitespace
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>        """
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>    var myRaw = r'''
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>        raw string
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>        no leading whitespace
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>        '''
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>    var strU = u'''
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>        string that happens to be unicode \u{3bc}
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>        no leading whitespace
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>        '''
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>    var strB = b'''
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>        string that happens to be bytes \u{3bc} \yff
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>        no leading whitespace
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>        '''
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>Again, you can omit the `r` prefix if there's no backslash, because it's not
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>ambiguous:
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>    var myRaw = '''
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>        raw string
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>        no leading whitespace
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>        '''
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>[Expr]: chap-type-method.html#Expr
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>### list-literal
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>Lists have a Python-like syntax:
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>    var mylist = ['one', 'two', [42, 43]]
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>And a shell-like syntax:
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>    var list2 = :| one two |
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>The shell-like syntax accepts the same syntax as a simple command:
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>    echo $name @ARGV *.py {foo,bar}@example.com
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>    # Rather than executing echo, evaluate words into a List
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>    var cmd = :| echo $name @ARGV *.py {foo,bar}@example.com |
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>- Related: [List][] type
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>[List]: chap-type-method.html#List
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>### dict-literal
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>Dicts look like JavaScript.
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>    var d = {
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>      key1: 'value',  # key can be unquoted if it looks like a var name
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>      'key2': 42,     # or quote it
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>      ['key2' ++ name]: 43,   # bracketed expression
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>    }
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>Omitting a value means that the corresponding key takes the value of a var of
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>the same name:
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>    var x = 42
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>    var y = 43
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>    var d = {x, y}  # values omitted
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>    = d  # =&gt; (Dict)  {x: 42, y: 43}
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>- Related: [Dict][] type
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>[Dict]: chap-type-method.html#Dict
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>### range
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>A Range is a sequence of numbers that can be iterated over. The `..&lt;` operator
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>constructs half-open ranges.
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>    for i in (0 ..&lt; 3) {
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>      echo $i
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>    }
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>    # =&gt; 0
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>    # =&gt; 1
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>    # =&gt; 2
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>The `..=` operator constructs closed ranges:
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>    for i in (0 ..= 3) {
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>      echo $i
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>    }
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>    # =&gt; 0
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>    # =&gt; 1
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>    # =&gt; 2
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>    # =&gt; 3
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>- Related: [Range][] type
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>[Range]: chap-type-method.html#Range
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>### block-expr
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>In YSH expressions, we use `^()` to create a [Command][] object:
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>    var myblock = ^(echo $PWD; ls *.txt)
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>It's more common for [Command][] objects to be created with block arguments,
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>which are not expressions:
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>    cd /tmp {
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>      echo $PWD
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>      ls *.txt
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>    }
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>[Command]: chap-type-method.html#Command
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>### expr-literal
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>An expression literal is an object that holds an unevaluated expression:
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>    var myexpr = ^[1 + 2*3]
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>- Related: [Expr][] type
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>[Expr]: chap-type-method.html#Expr
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>### str-template
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>String templates use the same syntax as double-quoted strings:
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>    var mytemplate = ^"name = $name, age = $age"
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>Related topics:
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>- The type of a template is [Expr][].
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>- [Str.replace](chap-type-method.html#replace)
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>- [ysh-string](#ysh-string)
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>### expr-sub
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>Turn an expression into a string.
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>    var x = $[3 * 2]
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>    = x  # =&gt; (Str)   '6'
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>This is the same as [Word Language &gt; expr-sub](chap-word-lang.html#expr-sub).
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>### expr-splice
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>Turns each element of a List into a string.
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>    var mylist = [42, 43]
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>    var x = @[mylist]
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>    = x  # =&gt; (List)  ['42', '43']
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>This is the same as [Word Language &gt; expr-splice](chap-word-lang.html#expr-splice).
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>## Operators
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>### op-precedence
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>YSH operator precedence is identical to Python's operator precedence.
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>New operators:
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>- `++` has the same precedence as `+`
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>- `-&gt;` and `=&gt;` have the same precedence as `.`
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>&lt;!-- TODO: show grammar --&gt;
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>&lt;h3 id="concat"&gt;concat &lt;code&gt;++&lt;/code&gt;&lt;/h3&gt;
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>The concatenation operator works on `Str` objects:
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>    var s = 'hello'
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>    var t = s ++ ' world'
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>    = t  # =&gt; (Str)   "hello world"
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>and `List` objects:
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>    var L = ['one', 'two']
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>    var M = L ++ ['three', '4']
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>    = M  # =&gt; (List)   ["one", "two", "three", "4"]
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>and `Dict` objects:
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>    var d = {a: 2, b: 3}
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>    var other = {a: 42}
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>    = d ++ other  # =&gt; (Dict)   {a: 42, b:3}
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>    = d           # =&gt; (Dict)   {a: 2, b:3}
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>String interpolation can be nicer than `++`:
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>    var t2 = "${s} world"  # same as t
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>Likewise, splicing lists can be nicer:
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>    var M2 = :| @L three 4 |  # same as M
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>### ysh-equals
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>YSH has strict equality:
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>```raw
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>a === b       # Python-like, without type conversion
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>a !== b       # negated
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>```
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>And type converting equality:
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>```raw
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>'3' ~== 3     # True, type conversion
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>```
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>The `~==` operator expects a string as the left operand.
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>---
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>Note that:
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>- `3 === 3.0` is false because integers and floats are different types, and
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>  there is no type conversion.
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>- `3 ~== 3.0` is an error, because the left operand isn't a string.
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>You may want to use explicit `int()` and `float()` to convert numbers, and then
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>compare them.
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>---
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>Compare objects for identity with `is`:
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>    var d = {}    
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>    var e = d
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>    = d is d                    # =&gt; (Bool)   true
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>    = d is {other: 'dict'}      # =&gt; (Bool)   false
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>To negate `is`, use `is not` (like Python):
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>    = d is not {other: 'dict'}  # =&gt; (Bool)   true
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>### ysh-in
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>The `in` operator tests if a key is in a dictionary:
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>    var d = {k: 42}
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>    if ('k' in d) {
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>      echo yes
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>    }  # =&gt; yes
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>Unlike Python, `in` doesn't work on `Str` and `List` instances.  This because
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>those operations take linear time rather than constant time (O(n) rather than
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>O(1)).
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>TODO: Use `includes() / contains()` methods instead.
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>### ysh-compare
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>The comparison operators apply to integers or floats:
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>    = 4 &lt; 4   # =&gt; false
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>    = 4 &lt;= 4  # =&gt; true
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>    = 5.0 &gt; 5.0   # =&gt; false
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>    = 5.0 &gt;= 5.0  # =&gt; true
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>Example in context:
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>    var x = -42
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>    if (x &lt; 0) {
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>      echo 'x is negative'
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>    }
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>### ysh-logical
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>The logical operators take boolean operands, and are spelled like Python:
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>```raw
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>not
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>and  or
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>```
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>Note that they are distinct from `!  &amp;&amp;  ||`, which are part of the [command
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>language](chap-cmd-lang.html).
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>### ysh-arith
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>YSH supports most of the arithmetic operators from Python. Notably, `/` and `%`
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>differ from Python as [they round toward zero, not negative
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>infinity](https://www.oilshell.org/blog/2024/03/release-0.21.0.html#integers-dont-do-whatever-python-or-c-does).
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>Use `+ - *` for `Int` or `Float` addition, subtraction and multiplication. If
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>any of the operands are `Float`s, then the output will also be a `Float`.
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>Use `/` and `//` for `Float` division and `Int` division, respectively. `/`
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>will _always_ result in a `Float`, meanwhile `//` will _always_ result in an
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>`Int`.
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>    = 1 / 2   # =&gt; (Float) 0.5
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>    = 1 // 2  # =&gt; (Int) 0
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>Use `%` to compute the _remainder_ of integer division. The left operand must
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>be an `Int` and the right a _positive_ `Int`.
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>    = 1 % 2   # -&gt; (Int) 1
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>    = -4 % 2  # -&gt; (Int) 0
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>Use `**` for exponentiation. The left operand must be an `Int` and the right a
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>_positive_ `Int`.
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>All arithmetic operators may coerce either of their operands from strings to a
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>number, provided those strings are formatted as numbers.
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>    = 10 + '1'  # =&gt; (Int) 11
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>Operators like `+ - * /` will coerce strings to _either_ an `Int` or `Float`.
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>    = '1.14' + '2'  # =&gt; (Float) 3.14
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>However, operators like `// ** %` and bit shifts will coerce strings _only_ to
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>an `Int`.
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>```raw
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>= '1.14' % '2'  # Type Error: Left operand is a Str
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>```
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>### ysh-unary
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>YSH has unary `+` and `-` operators:
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>    var x = '3.14'
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>    = +x  # =&gt; (Float) 3.14
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>    = -x  # =&gt; (Float) -3.14
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>Like binary `+` and `-`, these operators coerce `Str` values with decimal
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>digits to either an `Int` or `Float`.
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>### ysh-bitwise
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>Bitwise operators are like Python and C:
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>```raw
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>~        # unary complement
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>&amp;  |  ^  # binary and, or, xor
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>&gt;&gt;  &lt;&lt;   # bit shift
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>```
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>### ysh-ternary
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>The ternary operator is borrowed from Python:
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>    var display = 'yes' if len(s) else 'empty'
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>### ysh-index
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>`Str` objects can be indexed by byte:
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>    var mystr = 'cat'
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>    = mystr[1]   # =&gt; (Str)   'a'  
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>    # index from the end
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>    = mystr[-1]  # =&gt; (Str)   't'
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>`List` objects:
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>    var mylist = [1, 2, 3]
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>    = mylist[2]  # =&gt; (Int)  3
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>`Dict` objects are indexed by string key:
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>    var mydict = {'key': 42}
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>    = mydict['key']  # =&gt; (Int)  42
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>### ysh-attr
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>The `.` operator looks up values on either `Dict` or `Obj` instances.
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>On dicts, it looks for the value associated with a key.  That is, the
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>expression `mydict.key` is short for `mydict['key']` (like JavaScript, but
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>unlike Python.)
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>---
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>On objects, the expression `obj.x` looks for attributes, with a special rule
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>for bound methods.  The rules are:
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>1. Search the properties of `obj` for a field named `x`. 
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>   - If it exists, return the value literally.  (It can be of any type: `Func`, `Int`,
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>     `Str`, ...)
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>2. Search up the prototype chain for a field named `x`.
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>   - If it exists, and is **not** a `Func`, return the value literally.
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>   - If it **is** a `Func`, return **bound method**, which is an (object,
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>     function) pair.
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>Later, when the bound method is called, the object is passed as the first
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>argument to the function (`self`), making it a method call.  This is how a
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>method has access to the object's properties.
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>Example of first rule:
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>    func Free(i) {
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>      return (i + 1)
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>    }
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>    var module = Object(null, {Free})
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>    echo $[module.Free(42)]  # =&gt; 43
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>Example of second rule:
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>    func method(self, i) {
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>      return (self.n + i)
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>    }
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>    var methods = Object(null, {method})
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>    var obj = Object(methods, {n: 10})
+</td></tr><tr><td class=num>596</td><td id=L596 class=line>    echo $[obj.method(42)]  # =&gt; 52
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>### ysh-slice
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>Slicing gives you a subsequence of a `Str` or `List`, as in Python.
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>Negative indices are relative to the end.
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>String example:
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>
+</td></tr><tr><td class=num>606</td><td id=L606 class=line>    var s = 'spam eggs'
+</td></tr><tr><td class=num>607</td><td id=L607 class=line>    = s[1:-1]          # =&gt; (Str)   "pam egg"
+</td></tr><tr><td class=num>608</td><td id=L608 class=line>
+</td></tr><tr><td class=num>609</td><td id=L609 class=line>    echo "x $[s[2:]]"  # =&gt; x am eggs
+</td></tr><tr><td class=num>610</td><td id=L610 class=line>
+</td></tr><tr><td class=num>611</td><td id=L611 class=line>List example:
+</td></tr><tr><td class=num>612</td><td id=L612 class=line>
+</td></tr><tr><td class=num>613</td><td id=L613 class=line>    var foods = ['ale', 'bean', 'corn']
+</td></tr><tr><td class=num>614</td><td id=L614 class=line>    = foods[-2:]       # =&gt; (List)   ["bean","corn"]
+</td></tr><tr><td class=num>615</td><td id=L615 class=line>    
+</td></tr><tr><td class=num>616</td><td id=L616 class=line>    write -- @[foods[:2]]
+</td></tr><tr><td class=num>617</td><td id=L617 class=line>    # =&gt; ale
+</td></tr><tr><td class=num>618</td><td id=L618 class=line>    # =&gt; bean
+</td></tr><tr><td class=num>619</td><td id=L619 class=line>
+</td></tr><tr><td class=num>620</td><td id=L620 class=line>### ysh-func-call
+</td></tr><tr><td class=num>621</td><td id=L621 class=line>
+</td></tr><tr><td class=num>622</td><td id=L622 class=line>Function calls are expressions:
+</td></tr><tr><td class=num>623</td><td id=L623 class=line>
+</td></tr><tr><td class=num>624</td><td id=L624 class=line>```raw
+</td></tr><tr><td class=num>625</td><td id=L625 class=line>= f(x)
+</td></tr><tr><td class=num>626</td><td id=L626 class=line>echo $[f(x)]  # expression sub
+</td></tr><tr><td class=num>627</td><td id=L627 class=line>```
+</td></tr><tr><td class=num>628</td><td id=L628 class=line>
+</td></tr><tr><td class=num>629</td><td id=L629 class=line>Let's use this definition for examples:
+</td></tr><tr><td class=num>630</td><td id=L630 class=line>
+</td></tr><tr><td class=num>631</td><td id=L631 class=line>    func myFunc(...args; ...kwargs) {
+</td></tr><tr><td class=num>632</td><td id=L632 class=line>      return (args ++ keys(kwargs))
+</td></tr><tr><td class=num>633</td><td id=L633 class=line>    }
+</td></tr><tr><td class=num>634</td><td id=L634 class=line>
+</td></tr><tr><td class=num>635</td><td id=L635 class=line>A semicolon `;` can be used after positional args and before named args:
+</td></tr><tr><td class=num>636</td><td id=L636 class=line>
+</td></tr><tr><td class=num>637</td><td id=L637 class=line>    = myFunc('s', 't'; named=42)
+</td></tr><tr><td class=num>638</td><td id=L638 class=line>
+</td></tr><tr><td class=num>639</td><td id=L639 class=line>It isn't always required, because this works too:
+</td></tr><tr><td class=num>640</td><td id=L640 class=line>
+</td></tr><tr><td class=num>641</td><td id=L641 class=line>    = myFunc('s', 't', named=42)
+</td></tr><tr><td class=num>642</td><td id=L642 class=line>
+</td></tr><tr><td class=num>643</td><td id=L643 class=line>In these cases, the `;` is necessary:
+</td></tr><tr><td class=num>644</td><td id=L644 class=line>
+</td></tr><tr><td class=num>645</td><td id=L645 class=line>    var args = [3, 4]
+</td></tr><tr><td class=num>646</td><td id=L646 class=line>    var kwargs = {name: 42}
+</td></tr><tr><td class=num>647</td><td id=L647 class=line>
+</td></tr><tr><td class=num>648</td><td id=L648 class=line>    = myFunc(...args; ...kwargs)
+</td></tr><tr><td class=num>649</td><td id=L649 class=line>
+</td></tr><tr><td class=num>650</td><td id=L650 class=line>    = myFunc(42, 43; ...kwargs)
+</td></tr><tr><td class=num>651</td><td id=L651 class=line>
+</td></tr><tr><td class=num>652</td><td id=L652 class=line>### thin-arrow
+</td></tr><tr><td class=num>653</td><td id=L653 class=line>
+</td></tr><tr><td class=num>654</td><td id=L654 class=line>The thin arrow is for mutating methods:
+</td></tr><tr><td class=num>655</td><td id=L655 class=line>
+</td></tr><tr><td class=num>656</td><td id=L656 class=line>    var mylist = ['bar']
+</td></tr><tr><td class=num>657</td><td id=L657 class=line>    call mylist-&gt;pop()
+</td></tr><tr><td class=num>658</td><td id=L658 class=line>
+</td></tr><tr><td class=num>659</td><td id=L659 class=line>    var mydict = {name: 'foo'}
+</td></tr><tr><td class=num>660</td><td id=L660 class=line>    call mydict-&gt;erase('name')
+</td></tr><tr><td class=num>661</td><td id=L661 class=line>
+</td></tr><tr><td class=num>662</td><td id=L662 class=line>On `Obj` instances, `obj-&gt;mymethod` looks up the prototype chain for a function
+</td></tr><tr><td class=num>663</td><td id=L663 class=line>named `M/mymethod`.  The `M/` prefix signals mutation.
+</td></tr><tr><td class=num>664</td><td id=L664 class=line>
+</td></tr><tr><td class=num>665</td><td id=L665 class=line>Example:
+</td></tr><tr><td class=num>666</td><td id=L666 class=line>
+</td></tr><tr><td class=num>667</td><td id=L667 class=line>    func inc(self, n) {
+</td></tr><tr><td class=num>668</td><td id=L668 class=line>      setvar self.i += n
+</td></tr><tr><td class=num>669</td><td id=L669 class=line>    }
+</td></tr><tr><td class=num>670</td><td id=L670 class=line>    var Counter_methods = Object(null, {'M/inc': inc})
+</td></tr><tr><td class=num>671</td><td id=L671 class=line>    var c = Object(Counter_methods, {i: 0})
+</td></tr><tr><td class=num>672</td><td id=L672 class=line>
+</td></tr><tr><td class=num>673</td><td id=L673 class=line>    call c-&gt;inc(5)
+</td></tr><tr><td class=num>674</td><td id=L674 class=line>    echo $[c.i]  # =&gt; 5
+</td></tr><tr><td class=num>675</td><td id=L675 class=line>
+</td></tr><tr><td class=num>676</td><td id=L676 class=line>It does **not** look in the properties of an object.
+</td></tr><tr><td class=num>677</td><td id=L677 class=line>
+</td></tr><tr><td class=num>678</td><td id=L678 class=line>### fat-arrow
+</td></tr><tr><td class=num>679</td><td id=L679 class=line>
+</td></tr><tr><td class=num>680</td><td id=L680 class=line>The fat arrow is for function chaining:
+</td></tr><tr><td class=num>681</td><td id=L681 class=line>
+</td></tr><tr><td class=num>682</td><td id=L682 class=line>    var x = myFunc() =&gt; list() =&gt; join()
+</td></tr><tr><td class=num>683</td><td id=L683 class=line>
+</td></tr><tr><td class=num>684</td><td id=L684 class=line>(Note: it also does method lookup like `s =&gt; startswith('y')`, but the `.`
+</td></tr><tr><td class=num>685</td><td id=L685 class=line>operator is usually preferred.)
+</td></tr><tr><td class=num>686</td><td id=L686 class=line>
+</td></tr><tr><td class=num>687</td><td id=L687 class=line>### match-ops
+</td></tr><tr><td class=num>688</td><td id=L688 class=line>
+</td></tr><tr><td class=num>689</td><td id=L689 class=line>YSH has four pattern matching operators: `~   !~   ~~   !~~`.
+</td></tr><tr><td class=num>690</td><td id=L690 class=line>
+</td></tr><tr><td class=num>691</td><td id=L691 class=line>Does string match an **eggex**?
+</td></tr><tr><td class=num>692</td><td id=L692 class=line>
+</td></tr><tr><td class=num>693</td><td id=L693 class=line>    var filename = 'x42.py'
+</td></tr><tr><td class=num>694</td><td id=L694 class=line>    if (filename ~ / d+ /) {
+</td></tr><tr><td class=num>695</td><td id=L695 class=line>      echo 'yes'
+</td></tr><tr><td class=num>696</td><td id=L696 class=line>    }  # =&gt; yes
+</td></tr><tr><td class=num>697</td><td id=L697 class=line>
+</td></tr><tr><td class=num>698</td><td id=L698 class=line>This performs a **search**.  To change that, add `%start` or `%end` anchors to
+</td></tr><tr><td class=num>699</td><td id=L699 class=line>the pattern:
+</td></tr><tr><td class=num>700</td><td id=L700 class=line>
+</td></tr><tr><td class=num>701</td><td id=L701 class=line>    if (filename ~ / %start d+ %end /) {
+</td></tr><tr><td class=num>702</td><td id=L702 class=line>      echo 'yes'
+</td></tr><tr><td class=num>703</td><td id=L703 class=line>    }  # nothing printed
+</td></tr><tr><td class=num>704</td><td id=L704 class=line>
+</td></tr><tr><td class=num>705</td><td id=L705 class=line>---
+</td></tr><tr><td class=num>706</td><td id=L706 class=line>
+</td></tr><tr><td class=num>707</td><td id=L707 class=line>Does a string match a POSIX regular expression (ERE syntax)?
+</td></tr><tr><td class=num>708</td><td id=L708 class=line>
+</td></tr><tr><td class=num>709</td><td id=L709 class=line>    if (filename ~ '[[:digit:]]+') {
+</td></tr><tr><td class=num>710</td><td id=L710 class=line>      echo 'number'
+</td></tr><tr><td class=num>711</td><td id=L711 class=line>    }
+</td></tr><tr><td class=num>712</td><td id=L712 class=line>
+</td></tr><tr><td class=num>713</td><td id=L713 class=line>This is also a search, which can be anchored with `^` and `$`.
+</td></tr><tr><td class=num>714</td><td id=L714 class=line>
+</td></tr><tr><td class=num>715</td><td id=L715 class=line>---
+</td></tr><tr><td class=num>716</td><td id=L716 class=line>
+</td></tr><tr><td class=num>717</td><td id=L717 class=line>Negate the result with the `!~` operator:
+</td></tr><tr><td class=num>718</td><td id=L718 class=line>
+</td></tr><tr><td class=num>719</td><td id=L719 class=line>    if (filename !~ /space/ ) {
+</td></tr><tr><td class=num>720</td><td id=L720 class=line>      echo 'no space'
+</td></tr><tr><td class=num>721</td><td id=L721 class=line>    }
+</td></tr><tr><td class=num>722</td><td id=L722 class=line>
+</td></tr><tr><td class=num>723</td><td id=L723 class=line>    if (filename !~ '[[:space:]]' ) {
+</td></tr><tr><td class=num>724</td><td id=L724 class=line>      echo 'no space'
+</td></tr><tr><td class=num>725</td><td id=L725 class=line>    }
+</td></tr><tr><td class=num>726</td><td id=L726 class=line>
+</td></tr><tr><td class=num>727</td><td id=L727 class=line>---
+</td></tr><tr><td class=num>728</td><td id=L728 class=line>
+</td></tr><tr><td class=num>729</td><td id=L729 class=line>Does a string match a **glob**?
+</td></tr><tr><td class=num>730</td><td id=L730 class=line>
+</td></tr><tr><td class=num>731</td><td id=L731 class=line>    if (filename ~~ '*.py') {
+</td></tr><tr><td class=num>732</td><td id=L732 class=line>      echo 'Python'
+</td></tr><tr><td class=num>733</td><td id=L733 class=line>    }  # =&gt; Python
+</td></tr><tr><td class=num>734</td><td id=L734 class=line>
+</td></tr><tr><td class=num>735</td><td id=L735 class=line>    if (filename !~~ '*.py') {  # negation
+</td></tr><tr><td class=num>736</td><td id=L736 class=line>      echo 'not Python'
+</td></tr><tr><td class=num>737</td><td id=L737 class=line>    }  # nothing printed
+</td></tr><tr><td class=num>738</td><td id=L738 class=line>
+</td></tr><tr><td class=num>739</td><td id=L739 class=line>Take care not to confuse glob patterns and regular expressions.
+</td></tr><tr><td class=num>740</td><td id=L740 class=line>
+</td></tr><tr><td class=num>741</td><td id=L741 class=line>For example, globs don't have `%start %end` or `^ $`.  They are always
+</td></tr><tr><td class=num>742</td><td id=L742 class=line>"anchored".
+</td></tr><tr><td class=num>743</td><td id=L743 class=line>
+</td></tr><tr><td class=num>744</td><td id=L744 class=line>- Related doc: [YSH Regex API](../ysh-regex-api.html)
+</td></tr><tr><td class=num>745</td><td id=L745 class=line>
+</td></tr><tr><td class=num>746</td><td id=L746 class=line>## Eggex
+</td></tr><tr><td class=num>747</td><td id=L747 class=line>
+</td></tr><tr><td class=num>748</td><td id=L748 class=line>### re-literal
+</td></tr><tr><td class=num>749</td><td id=L749 class=line>
+</td></tr><tr><td class=num>750</td><td id=L750 class=line>An eggex literal looks like this:
+</td></tr><tr><td class=num>751</td><td id=L751 class=line>
+</td></tr><tr><td class=num>752</td><td id=L752 class=line>```raw
+</td></tr><tr><td class=num>753</td><td id=L753 class=line>/ expression ; flags ; translation preference /
+</td></tr><tr><td class=num>754</td><td id=L754 class=line>```
+</td></tr><tr><td class=num>755</td><td id=L755 class=line>
+</td></tr><tr><td class=num>756</td><td id=L756 class=line>The flags and translation preference are both optional.
+</td></tr><tr><td class=num>757</td><td id=L757 class=line>
+</td></tr><tr><td class=num>758</td><td id=L758 class=line>Examples:
+</td></tr><tr><td class=num>759</td><td id=L759 class=line>
+</td></tr><tr><td class=num>760</td><td id=L760 class=line>    var pat = / d+ /  # =&gt; [[:digit:]]+
+</td></tr><tr><td class=num>761</td><td id=L761 class=line>
+</td></tr><tr><td class=num>762</td><td id=L762 class=line>You can specify flags passed to libc `regcomp()`:
+</td></tr><tr><td class=num>763</td><td id=L763 class=line>
+</td></tr><tr><td class=num>764</td><td id=L764 class=line>    var pat = / d+ ; reg_icase reg_newline / 
+</td></tr><tr><td class=num>765</td><td id=L765 class=line>
+</td></tr><tr><td class=num>766</td><td id=L766 class=line>You can specify a translation preference after a second semi-colon:
+</td></tr><tr><td class=num>767</td><td id=L767 class=line>
+</td></tr><tr><td class=num>768</td><td id=L768 class=line>    var pat = / d+ ; ; ERE / 
+</td></tr><tr><td class=num>769</td><td id=L769 class=line>
+</td></tr><tr><td class=num>770</td><td id=L770 class=line>Right now the translation preference does nothing.  It could be used to
+</td></tr><tr><td class=num>771</td><td id=L771 class=line>translate eggex to PCRE or Python syntax.
+</td></tr><tr><td class=num>772</td><td id=L772 class=line>
+</td></tr><tr><td class=num>773</td><td id=L773 class=line>- Related doc: [Egg Expressions](../eggex.html)
+</td></tr><tr><td class=num>774</td><td id=L774 class=line>
+</td></tr><tr><td class=num>775</td><td id=L775 class=line>### re-primitive
+</td></tr><tr><td class=num>776</td><td id=L776 class=line>
+</td></tr><tr><td class=num>777</td><td id=L777 class=line>There are two kinds of eggex primitives.
+</td></tr><tr><td class=num>778</td><td id=L778 class=line>
+</td></tr><tr><td class=num>779</td><td id=L779 class=line>"Zero-width assertions" match a position rather than a character:
+</td></tr><tr><td class=num>780</td><td id=L780 class=line>
+</td></tr><tr><td class=num>781</td><td id=L781 class=line>```raw
+</td></tr><tr><td class=num>782</td><td id=L782 class=line>%start           # translates to ^
+</td></tr><tr><td class=num>783</td><td id=L783 class=line>%end             # translates to $
+</td></tr><tr><td class=num>784</td><td id=L784 class=line>```
+</td></tr><tr><td class=num>785</td><td id=L785 class=line>
+</td></tr><tr><td class=num>786</td><td id=L786 class=line>Literal characters appear within **single** quotes:
+</td></tr><tr><td class=num>787</td><td id=L787 class=line>
+</td></tr><tr><td class=num>788</td><td id=L788 class=line>```raw
+</td></tr><tr><td class=num>789</td><td id=L789 class=line>'oh *really*'    # translates to regex-escaped string
+</td></tr><tr><td class=num>790</td><td id=L790 class=line>```
+</td></tr><tr><td class=num>791</td><td id=L791 class=line>
+</td></tr><tr><td class=num>792</td><td id=L792 class=line>Double-quoted strings are **not** eggex primitives.  Instead, you can use
+</td></tr><tr><td class=num>793</td><td id=L793 class=line>splicing of strings:
+</td></tr><tr><td class=num>794</td><td id=L794 class=line>
+</td></tr><tr><td class=num>795</td><td id=L795 class=line>    var dq = "hi $name"    
+</td></tr><tr><td class=num>796</td><td id=L796 class=line>    var eggex = / @dq /
+</td></tr><tr><td class=num>797</td><td id=L797 class=line>
+</td></tr><tr><td class=num>798</td><td id=L798 class=line>### class-literal
+</td></tr><tr><td class=num>799</td><td id=L799 class=line>
+</td></tr><tr><td class=num>800</td><td id=L800 class=line>An eggex *character class literal* specifies a **set** of code points.  It's
+</td></tr><tr><td class=num>801</td><td id=L801 class=line>enclosed in brackets:
+</td></tr><tr><td class=num>802</td><td id=L802 class=line>
+</td></tr><tr><td class=num>803</td><td id=L803 class=line>    var vowels = / [a e i o u] /  # A set of 5 vowels
+</td></tr><tr><td class=num>804</td><td id=L804 class=line>
+</td></tr><tr><td class=num>805</td><td id=L805 class=line>A class literal can have individual code points:
+</td></tr><tr><td class=num>806</td><td id=L806 class=line>
+</td></tr><tr><td class=num>807</td><td id=L807 class=line>```raw
+</td></tr><tr><td class=num>808</td><td id=L808 class=line>[ a e i o u '?' '*' '+' ]
+</td></tr><tr><td class=num>809</td><td id=L809 class=line>```
+</td></tr><tr><td class=num>810</td><td id=L810 class=line>
+</td></tr><tr><td class=num>811</td><td id=L811 class=line>It can also have ranges of code points, denoted with a hyphen:
+</td></tr><tr><td class=num>812</td><td id=L812 class=line>
+</td></tr><tr><td class=num>813</td><td id=L813 class=line>```raw
+</td></tr><tr><td class=num>814</td><td id=L814 class=line>[ a-f A-F 0-9 ]
+</td></tr><tr><td class=num>815</td><td id=L815 class=line>```
+</td></tr><tr><td class=num>816</td><td id=L816 class=line>
+</td></tr><tr><td class=num>817</td><td id=L817 class=line>To reduce the number of quotes, you can write a set of characters as a string:
+</td></tr><tr><td class=num>818</td><td id=L818 class=line>
+</td></tr><tr><td class=num>819</td><td id=L819 class=line>```raw
+</td></tr><tr><td class=num>820</td><td id=L820 class=line>[ 'xyz' ]  # any of 3 chars, NOT a sequence of 3 chars
+</td></tr><tr><td class=num>821</td><td id=L821 class=line>```
+</td></tr><tr><td class=num>822</td><td id=L822 class=line>
+</td></tr><tr><td class=num>823</td><td id=L823 class=line>You can also use backslash escapes:
+</td></tr><tr><td class=num>824</td><td id=L824 class=line>
+</td></tr><tr><td class=num>825</td><td id=L825 class=line>```raw
+</td></tr><tr><td class=num>826</td><td id=L826 class=line>[ \\ \' \" \0 ]
+</td></tr><tr><td class=num>827</td><td id=L827 class=line>[ \y7F \u{3bc} ]     # a byte and a code point
+</td></tr><tr><td class=num>828</td><td id=L828 class=line>
+</td></tr><tr><td class=num>829</td><td id=L829 class=line>[ \y01 - \y7F ]      # range of bytes
+</td></tr><tr><td class=num>830</td><td id=L830 class=line>[ \u{1} - \u{7F} ]   # range of code points
+</td></tr><tr><td class=num>831</td><td id=L831 class=line>```
+</td></tr><tr><td class=num>832</td><td id=L832 class=line>
+</td></tr><tr><td class=num>833</td><td id=L833 class=line>The `@` operator lets you refer to string variables:
+</td></tr><tr><td class=num>834</td><td id=L834 class=line>
+</td></tr><tr><td class=num>835</td><td id=L835 class=line>```raw
+</td></tr><tr><td class=num>836</td><td id=L836 class=line>var str_var = 'xyz'
+</td></tr><tr><td class=num>837</td><td id=L837 class=line>[ @str_var ]
+</td></tr><tr><td class=num>838</td><td id=L838 class=line>```
+</td></tr><tr><td class=num>839</td><td id=L839 class=line>
+</td></tr><tr><td class=num>840</td><td id=L840 class=line>Negation always uses `!`
+</td></tr><tr><td class=num>841</td><td id=L841 class=line>
+</td></tr><tr><td class=num>842</td><td id=L842 class=line>```raw
+</td></tr><tr><td class=num>843</td><td id=L843 class=line>![ a-f A-F 'xyz' @str_var ]
+</td></tr><tr><td class=num>844</td><td id=L844 class=line>```
+</td></tr><tr><td class=num>845</td><td id=L845 class=line>
+</td></tr><tr><td class=num>846</td><td id=L846 class=line>### re-chars
+</td></tr><tr><td class=num>847</td><td id=L847 class=line>
+</td></tr><tr><td class=num>848</td><td id=L848 class=line>Oils usually invokes `libc` in UTF-8 mode.  In this mode, the regex engine
+</td></tr><tr><td class=num>849</td><td id=L849 class=line>can't match bytes like `0xFF`; it can only match code points.
+</td></tr><tr><td class=num>850</td><td id=L850 class=line>
+</td></tr><tr><td class=num>851</td><td id=L851 class=line>    var x = / [ \y7F \u{3bc} ] /     # a byte and a code point
+</td></tr><tr><td class=num>852</td><td id=L852 class=line>
+</td></tr><tr><td class=num>853</td><td id=L853 class=line>Oils translates Eggex to POSIX extended regex (ERE) syntax.  Here are some
+</td></tr><tr><td class=num>854</td><td id=L854 class=line>restrictions when translating bytes and code points to ERE:
+</td></tr><tr><td class=num>855</td><td id=L855 class=line>
+</td></tr><tr><td class=num>856</td><td id=L856 class=line>- The `NUL` byte `\y00` isn't allowed.
+</td></tr><tr><td class=num>857</td><td id=L857 class=line>  - Its synonym, code point zero `\u{0}`, also isn't allowed.
+</td></tr><tr><td class=num>858</td><td id=L858 class=line>- Bytes `\y80` to `\yFF` aren't allowed, because they're outside the ASCII
+</td></tr><tr><td class=num>859</td><td id=L859 class=line>  range.
+</td></tr><tr><td class=num>860</td><td id=L860 class=line>
+</td></tr><tr><td class=num>861</td><td id=L861 class=line>Reminders:
+</td></tr><tr><td class=num>862</td><td id=L862 class=line>
+</td></tr><tr><td class=num>863</td><td id=L863 class=line>- In the ASCII range, bytes and code points are the same
+</td></tr><tr><td class=num>864</td><td id=L864 class=line>  - That is, `\y01` to `\y7F` are synonyms for `\u{1}` to `\u{7F}`.
+</td></tr><tr><td class=num>865</td><td id=L865 class=line>- Outside of the ASCII range, they are different, so Eggex disallows them.
+</td></tr><tr><td class=num>866</td><td id=L866 class=line>  - For example, `\u{FF}` is a code point, and `\yFF` is a byte, but they are
+</td></tr><tr><td class=num>867</td><td id=L867 class=line>    not the same.
+</td></tr><tr><td class=num>868</td><td id=L868 class=line>
+</td></tr><tr><td class=num>869</td><td id=L869 class=line>### named-class
+</td></tr><tr><td class=num>870</td><td id=L870 class=line>
+</td></tr><tr><td class=num>871</td><td id=L871 class=line>Perl-like shortcuts for sets of characters:
+</td></tr><tr><td class=num>872</td><td id=L872 class=line>
+</td></tr><tr><td class=num>873</td><td id=L873 class=line>```raw
+</td></tr><tr><td class=num>874</td><td id=L874 class=line>[ dot ]    # =&gt; .
+</td></tr><tr><td class=num>875</td><td id=L875 class=line>[ digit ]  # =&gt; [[:digit:]]
+</td></tr><tr><td class=num>876</td><td id=L876 class=line>[ space ]  # =&gt; [[:space:]]
+</td></tr><tr><td class=num>877</td><td id=L877 class=line>[ word ]   # =&gt; [[:alpha:]][[:digit:]]_
+</td></tr><tr><td class=num>878</td><td id=L878 class=line>```
+</td></tr><tr><td class=num>879</td><td id=L879 class=line>
+</td></tr><tr><td class=num>880</td><td id=L880 class=line>Abbreviations:
+</td></tr><tr><td class=num>881</td><td id=L881 class=line>
+</td></tr><tr><td class=num>882</td><td id=L882 class=line>```raw
+</td></tr><tr><td class=num>883</td><td id=L883 class=line>[ d s w ]  # Same as [ digit space word ]
+</td></tr><tr><td class=num>884</td><td id=L884 class=line>```
+</td></tr><tr><td class=num>885</td><td id=L885 class=line>
+</td></tr><tr><td class=num>886</td><td id=L886 class=line>Valid POSIX classes:
+</td></tr><tr><td class=num>887</td><td id=L887 class=line>
+</td></tr><tr><td class=num>888</td><td id=L888 class=line>```raw
+</td></tr><tr><td class=num>889</td><td id=L889 class=line>alnum   cntrl   lower   space
+</td></tr><tr><td class=num>890</td><td id=L890 class=line>alpha   digit   print   upper
+</td></tr><tr><td class=num>891</td><td id=L891 class=line>blank   graph   punct   xdigit
+</td></tr><tr><td class=num>892</td><td id=L892 class=line>```
+</td></tr><tr><td class=num>893</td><td id=L893 class=line>
+</td></tr><tr><td class=num>894</td><td id=L894 class=line>Negated:
+</td></tr><tr><td class=num>895</td><td id=L895 class=line>
+</td></tr><tr><td class=num>896</td><td id=L896 class=line>```raw
+</td></tr><tr><td class=num>897</td><td id=L897 class=line>!digit   !space   !word
+</td></tr><tr><td class=num>898</td><td id=L898 class=line>!d   !s   !w
+</td></tr><tr><td class=num>899</td><td id=L899 class=line>!alnum  # etc.
+</td></tr><tr><td class=num>900</td><td id=L900 class=line>```
+</td></tr><tr><td class=num>901</td><td id=L901 class=line>
+</td></tr><tr><td class=num>902</td><td id=L902 class=line>### re-repeat
+</td></tr><tr><td class=num>903</td><td id=L903 class=line>
+</td></tr><tr><td class=num>904</td><td id=L904 class=line>Eggex repetition looks like POSIX syntax:
+</td></tr><tr><td class=num>905</td><td id=L905 class=line>
+</td></tr><tr><td class=num>906</td><td id=L906 class=line>```raw
+</td></tr><tr><td class=num>907</td><td id=L907 class=line>/ 'a'? /      # zero or one
+</td></tr><tr><td class=num>908</td><td id=L908 class=line>/ 'a'* /      # zero or more
+</td></tr><tr><td class=num>909</td><td id=L909 class=line>/ 'a'+ /      # one or more
+</td></tr><tr><td class=num>910</td><td id=L910 class=line>```
+</td></tr><tr><td class=num>911</td><td id=L911 class=line>
+</td></tr><tr><td class=num>912</td><td id=L912 class=line>Counted repetitions:
+</td></tr><tr><td class=num>913</td><td id=L913 class=line>
+</td></tr><tr><td class=num>914</td><td id=L914 class=line>```raw
+</td></tr><tr><td class=num>915</td><td id=L915 class=line>/ 'a'{3} /    # exactly 3 repetitions
+</td></tr><tr><td class=num>916</td><td id=L916 class=line>/ 'a'{2,4} /  # between 2 to 4 repetitions
+</td></tr><tr><td class=num>917</td><td id=L917 class=line>```
+</td></tr><tr><td class=num>918</td><td id=L918 class=line>
+</td></tr><tr><td class=num>919</td><td id=L919 class=line>### re-compound
+</td></tr><tr><td class=num>920</td><td id=L920 class=line>
+</td></tr><tr><td class=num>921</td><td id=L921 class=line>Sequence expressions with a space:
+</td></tr><tr><td class=num>922</td><td id=L922 class=line>
+</td></tr><tr><td class=num>923</td><td id=L923 class=line>```raw
+</td></tr><tr><td class=num>924</td><td id=L924 class=line>/ word digit digit /   # Matches 3 characters in sequence
+</td></tr><tr><td class=num>925</td><td id=L925 class=line>                       # Examples: a42, b51
+</td></tr><tr><td class=num>926</td><td id=L926 class=line>```
+</td></tr><tr><td class=num>927</td><td id=L927 class=line>
+</td></tr><tr><td class=num>928</td><td id=L928 class=line>(Compare `/ [ word digit ] /`, which is a set matching 1 character.)
+</td></tr><tr><td class=num>929</td><td id=L929 class=line>
+</td></tr><tr><td class=num>930</td><td id=L930 class=line>Alternation with `|`:
+</td></tr><tr><td class=num>931</td><td id=L931 class=line>
+</td></tr><tr><td class=num>932</td><td id=L932 class=line>```raw
+</td></tr><tr><td class=num>933</td><td id=L933 class=line>/ word | digit /       # Matches 'a' OR '9', for example
+</td></tr><tr><td class=num>934</td><td id=L934 class=line>```
+</td></tr><tr><td class=num>935</td><td id=L935 class=line>
+</td></tr><tr><td class=num>936</td><td id=L936 class=line>Grouping with parentheses:
+</td></tr><tr><td class=num>937</td><td id=L937 class=line>
+</td></tr><tr><td class=num>938</td><td id=L938 class=line>```raw
+</td></tr><tr><td class=num>939</td><td id=L939 class=line>/ (word digit) | \\ /  # Matches a9 or \
+</td></tr><tr><td class=num>940</td><td id=L940 class=line>```
+</td></tr><tr><td class=num>941</td><td id=L941 class=line>
+</td></tr><tr><td class=num>942</td><td id=L942 class=line>### re-capture
+</td></tr><tr><td class=num>943</td><td id=L943 class=line>
+</td></tr><tr><td class=num>944</td><td id=L944 class=line>To retrieve a substring of a string that matches an Eggex, use a "capture
+</td></tr><tr><td class=num>945</td><td id=L945 class=line>group" like `&lt;capture ...&gt;`.
+</td></tr><tr><td class=num>946</td><td id=L946 class=line>
+</td></tr><tr><td class=num>947</td><td id=L947 class=line>Here's an eggex with a **positional** capture:
+</td></tr><tr><td class=num>948</td><td id=L948 class=line>
+</td></tr><tr><td class=num>949</td><td id=L949 class=line>    var pat = / 'hi ' &lt;capture d+&gt; /  # access with _group(1)
+</td></tr><tr><td class=num>950</td><td id=L950 class=line>                                      # or Match.group(1)
+</td></tr><tr><td class=num>951</td><td id=L951 class=line>
+</td></tr><tr><td class=num>952</td><td id=L952 class=line>Captures can be **named**:
+</td></tr><tr><td class=num>953</td><td id=L953 class=line>
+</td></tr><tr><td class=num>954</td><td id=L954 class=line>```raw
+</td></tr><tr><td class=num>955</td><td id=L955 class=line>&lt;capture d+ as month&gt;       # access with _group('month')
+</td></tr><tr><td class=num>956</td><td id=L956 class=line>                            # or Match.group('month')
+</td></tr><tr><td class=num>957</td><td id=L957 class=line>```
+</td></tr><tr><td class=num>958</td><td id=L958 class=line>
+</td></tr><tr><td class=num>959</td><td id=L959 class=line>Captures can also have a type **conversion func**:
+</td></tr><tr><td class=num>960</td><td id=L960 class=line>
+</td></tr><tr><td class=num>961</td><td id=L961 class=line>```raw
+</td></tr><tr><td class=num>962</td><td id=L962 class=line>&lt;capture d+ : int&gt;          # _group(1) returns Int
+</td></tr><tr><td class=num>963</td><td id=L963 class=line>
+</td></tr><tr><td class=num>964</td><td id=L964 class=line>&lt;capture d+ as month: int&gt;  # _group('month') returns Int
+</td></tr><tr><td class=num>965</td><td id=L965 class=line>```
+</td></tr><tr><td class=num>966</td><td id=L966 class=line>
+</td></tr><tr><td class=num>967</td><td id=L967 class=line>Related docs and help topics:
+</td></tr><tr><td class=num>968</td><td id=L968 class=line>
+</td></tr><tr><td class=num>969</td><td id=L969 class=line>- [YSH Regex API](../ysh-regex-api.html)
+</td></tr><tr><td class=num>970</td><td id=L970 class=line>- [`_group()`](chap-builtin-func.html#_group)
+</td></tr><tr><td class=num>971</td><td id=L971 class=line>- [`Match.group()`](chap-type-method.html#group)
+</td></tr><tr><td class=num>972</td><td id=L972 class=line>
+</td></tr><tr><td class=num>973</td><td id=L973 class=line>### re-splice
+</td></tr><tr><td class=num>974</td><td id=L974 class=line>
+</td></tr><tr><td class=num>975</td><td id=L975 class=line>To build an eggex out of smaller expressions, you can **splice** eggexes
+</td></tr><tr><td class=num>976</td><td id=L976 class=line>together:
+</td></tr><tr><td class=num>977</td><td id=L977 class=line>
+</td></tr><tr><td class=num>978</td><td id=L978 class=line>    var D = / [0-9][0-9] /
+</td></tr><tr><td class=num>979</td><td id=L979 class=line>    var time = / @D ':' @D /  # [0-9][0-9]:[0-9][0-9]
+</td></tr><tr><td class=num>980</td><td id=L980 class=line>
+</td></tr><tr><td class=num>981</td><td id=L981 class=line>If the variable begins with a capital letter, you can omit `@`:
+</td></tr><tr><td class=num>982</td><td id=L982 class=line>
+</td></tr><tr><td class=num>983</td><td id=L983 class=line>    var ip = / D ':' D /
+</td></tr><tr><td class=num>984</td><td id=L984 class=line>
+</td></tr><tr><td class=num>985</td><td id=L985 class=line>You can also splice a string:
+</td></tr><tr><td class=num>986</td><td id=L986 class=line>
+</td></tr><tr><td class=num>987</td><td id=L987 class=line>    var greeting = 'hi'
+</td></tr><tr><td class=num>988</td><td id=L988 class=line>    var pat = / @greeting ' world' /  # hi world
+</td></tr><tr><td class=num>989</td><td id=L989 class=line>
+</td></tr><tr><td class=num>990</td><td id=L990 class=line>Splicing is **not** string concatenation; it works on eggex subtrees.
+</td></tr><tr><td class=num>991</td><td id=L991 class=line>
+</td></tr><tr><td class=num>992</td><td id=L992 class=line>### re-flags
+</td></tr><tr><td class=num>993</td><td id=L993 class=line>
+</td></tr><tr><td class=num>994</td><td id=L994 class=line>Valid ERE flags, which are passed to libc's `regcomp()`:
+</td></tr><tr><td class=num>995</td><td id=L995 class=line>
+</td></tr><tr><td class=num>996</td><td id=L996 class=line>- `reg_icase` aka `i` - ignore case
+</td></tr><tr><td class=num>997</td><td id=L997 class=line>- `reg_newline` - 4 matching changes related to newlines
+</td></tr><tr><td class=num>998</td><td id=L998 class=line>
+</td></tr><tr><td class=num>999</td><td id=L999 class=line>See `man regcomp`.
+</td></tr><tr><td class=num>1000</td><td id=L1000 class=line>
+</td></tr><tr><td class=num>1001</td><td id=L1001 class=line>### re-multiline
+</td></tr><tr><td class=num>1002</td><td id=L1002 class=line>
+</td></tr><tr><td class=num>1003</td><td id=L1003 class=line>Multi-line eggexes aren't yet implemented.  Splicing makes it less necessary:
+</td></tr><tr><td class=num>1004</td><td id=L1004 class=line>
+</td></tr><tr><td class=num>1005</td><td id=L1005 class=line>    var Name  = / &lt;capture [a-z]+ as name&gt; /
+</td></tr><tr><td class=num>1006</td><td id=L1006 class=line>    var Num   = / &lt;capture d+ as num&gt; /
+</td></tr><tr><td class=num>1007</td><td id=L1007 class=line>    var Space = / &lt;capture s+ as space&gt; /
+</td></tr><tr><td class=num>1008</td><td id=L1008 class=line>
+</td></tr><tr><td class=num>1009</td><td id=L1009 class=line>    # For variables named like CapWords, splicing @Name doesn't require @
+</td></tr><tr><td class=num>1010</td><td id=L1010 class=line>    var lexer = / Name | Num | Space /
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#assignment">Assignment</a>
+<a class="ind1" href="#assign">assign</a>
+<a class="ind1" href="#aug-assign">aug-assign</a>
+<a class="ind0" href="#literals">Literals</a>
+<a class="ind1" href="#atom-literal">atom-literal</a>
+<a class="ind1" href="#int-literal">int-literal</a>
+<a class="ind1" href="#float-literal">float-literal</a>
+<a class="ind1" href="#char-literal">char-literal</a>
+<a class="ind1" href="#ysh-string">ysh-string</a>
+<a class="ind2" href="#notes">Notes</a>
+<a class="ind1" href="#triple-quoted">triple-quoted</a>
+<a class="ind1" href="#list-literal">list-literal</a>
+<a class="ind1" href="#dict-literal">dict-literal</a>
+<a class="ind1" href="#range">range</a>
+<a class="ind1" href="#block-expr">block-expr</a>
+<a class="ind1" href="#expr-literal">expr-literal</a>
+<a class="ind1" href="#str-template">str-template</a>
+<a class="ind1" href="#expr-sub">expr-sub</a>
+<a class="ind1" href="#expr-splice">expr-splice</a>
+<a class="ind0" href="#operators">Operators</a>
+<a class="ind1" href="#op-precedence">op-precedence</a>
+<a class="ind1" href="#concat">concat <code>++</code></a>
+<a class="ind1" href="#ysh-equals">ysh-equals</a>
+<a class="ind1" href="#ysh-in">ysh-in</a>
+<a class="ind1" href="#ysh-compare">ysh-compare</a>
+<a class="ind1" href="#ysh-logical">ysh-logical</a>
+<a class="ind1" href="#ysh-arith">ysh-arith</a>
+<a class="ind1" href="#ysh-unary">ysh-unary</a>
+<a class="ind1" href="#ysh-bitwise">ysh-bitwise</a>
+<a class="ind1" href="#ysh-ternary">ysh-ternary</a>
+<a class="ind1" href="#ysh-index">ysh-index</a>
+<a class="ind1" href="#ysh-attr">ysh-attr</a>
+<a class="ind1" href="#ysh-slice">ysh-slice</a>
+<a class="ind1" href="#ysh-func-call">ysh-func-call</a>
+<a class="ind1" href="#thin-arrow">thin-arrow</a>
+<a class="ind1" href="#fat-arrow">fat-arrow</a>
+<a class="ind1" href="#match-ops">match-ops</a>
+<a class="ind0" href="#eggex">Eggex</a>
+<a class="ind1" href="#re-literal">re-literal</a>
+<a class="ind1" href="#re-primitive">re-primitive</a>
+<a class="ind1" href="#class-literal">class-literal</a>
+<a class="ind1" href="#re-chars">re-chars</a>
+<a class="ind1" href="#named-class">named-class</a>
+<a class="ind1" href="#re-repeat">re-repeat</a>
+<a class="ind1" href="#re-compound">re-compound</a>
+<a class="ind1" href="#re-capture">re-capture</a>
+<a class="ind1" href="#re-splice">re-splice</a>
+<a class="ind1" href="#re-flags">re-flags</a>
+<a class="ind1" href="#re-multiline">re-multiline</a>
+<div class="file-counts"> 1010 lines, 639 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

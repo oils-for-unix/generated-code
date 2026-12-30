@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/old/index.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">old</a>
+  /
+    index.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/old/index.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#osh">OSH</a>
+<a class="ind0" href="#ysh">YSH</a>
+<a class="ind1" href="#the-command-language">The Command Language</a>
+<a class="ind1" href="#the-word-language">The Word Language</a>
+<a class="ind1" href="#the-expression-language">The Expression Language</a>
+<a class="ind0" href="#shared-runtime">Shared Runtime</a>
+<div class="file-counts"> 45 lines, 28 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>in_progress</th>
+      <th>css_files</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>yes</td>
+    <td>../../web/base.css ../../web/manual.css ../../web/toc.css</td>
+  </tr>
+</table>
+<h1>Old Docs</h1>
+<ul>
+<li><a href="project-tour.html">A Tour of the Oils Project</a>.  It's a big project with
+several components!</li>
+</ul>
+<h2 id="osh">OSH</h2>
+<ul>
+<li><a href="legacy-array.html">Legacy Array</a></li>
+</ul>
+<h2 id="ysh">YSH</h2>
+<p><a href="ysh-builtins.html">YSH Builtins</a> (Shell builtins aren't discussed.)</p>
+<h3 id="the-command-language">The Command Language</h3>
+<p><strong>Commands</strong> are made of words, keywords, and other operators.  They're for
+I/O, control flow, and abstraction.</p>
+<ul>
+<li><a href="ysh-keywords.html">YSH Keywords</a>. New keywords for assignment, etc.</li>
+<li><a href="proc-block-func.html">Procs, Blocks, and Funcs</a></li>
+<li><a href="modules.html">Modules</a>.  Separating programs into files.</li>
+</ul>
+<h3 id="the-word-language">The Word Language</h3>
+<p><strong>Words</strong> are expressions for strings, and arrays of strings.</p>
+<ul>
+<li><a href="word-language.html">Word Language</a>.  Substitution, splicing, globbing, brace
+expansion, etc.</li>
+</ul>
+<h3 id="the-expression-language">The Expression Language</h3>
+<p>YSH has typed <strong>expressions</strong>, like Python and JavaScript.</p>
+<ul>
+<li><a href="expression-language.html">Expression Language</a>.  Types, literals, and
+operators.</li>
+</ul>
+<h2 id="shared-runtime">Shared Runtime</h2>
+<ul>
+<li><a href="errors.html">Error List</a></li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>in_progress: yes
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>css_files: ../../web/base.css ../../web/manual.css ../../web/toc.css
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>---
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>Old Docs
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>========
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>- [A Tour of the Oils Project](project-tour.html).  It's a big project with
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>  several components!
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>## OSH
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>- [Legacy Array](legacy-array.html)
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>## YSH
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>[YSH Builtins](ysh-builtins.html) (Shell builtins aren't discussed.)
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>### The Command Language
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>**Commands** are made of words, keywords, and other operators.  They're for
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>I/O, control flow, and abstraction.
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>- [YSH Keywords](ysh-keywords.html). New keywords for assignment, etc.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- [Procs, Blocks, and Funcs](proc-block-func.html)
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>- [Modules](modules.html).  Separating programs into files.
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>### The Word Language
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>**Words** are expressions for strings, and arrays of strings.
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>- [Word Language](word-language.html).  Substitution, splicing, globbing, brace
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>  expansion, etc.
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>### The Expression Language
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>YSH has typed **expressions**, like Python and JavaScript.
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>- [Expression Language](expression-language.html).  Types, literals, and
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>  operators.
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>## Shared Runtime
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>- [Error List](errors.html) 
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#osh">OSH</a>
+<a class="ind0" href="#ysh">YSH</a>
+<a class="ind1" href="#the-command-language">The Command Language</a>
+<a class="ind1" href="#the-word-language">The Word Language</a>
+<a class="ind1" href="#the-expression-language">The Expression Language</a>
+<a class="ind0" href="#shared-runtime">Shared Runtime</a>
+<div class="file-counts"> 45 lines, 28 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

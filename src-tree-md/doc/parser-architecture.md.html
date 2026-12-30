@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/parser-architecture.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    parser-architecture.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/parser-architecture.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#the-lossless-invariant">The Lossless Invariant</a>
+<a class="ind0" href="#lexing">Lexing</a>
+<a class="ind1" href="#list-of-regex-based-lexers">List of Regex-Based Lexers</a>
+<a class="ind1" href="#sublanguages-we-dont-lex-or-parse">Sublanguages We Don't Lex or Parse</a>
+<a class="ind1" href="#lexer-unread">Lexer Unread</a>
+<a class="ind0" href="#parsing-issues">Parsing Issues</a>
+<a class="ind1" href="#re-parsing-reading-text-more-than-once">Re-parsing - reading text more than once</a>
+<a class="ind1" href="#re-parsing-that-doesnt-affect-the-ysh-ify-or-fmt-tools">Re-parsing that doesn't affect the <code>ysh-ify</code> or <code>fmt</code> tools</a>
+<a class="ind1" href="#revisiting-tokens-not-text">Revisiting Tokens, Not Text</a>
+<a class="ind1" href="#lookahead-in-recursive-descent-parsers">Lookahead in Recursive Descent Parsers</a>
+<a class="ind1" href="#where-parsers-are-instantiated">Where Parsers are Instantiated</a>
+<a class="ind0" href="#runtime-parsing">Runtime Parsing</a>
+<a class="ind1" href="#where-osh-dynamically-parses">Where OSH Dynamically Parses</a>
+<a class="ind1" href="#where-bash-dynamically-parses-perhaps-unintentionally">Where Bash Dynamically Parses (perhaps unintentionally)</a>
+<a class="ind1" href="#parse-errors-at-runtime-need-line-numbers">Parse Errors at Runtime (Need Line Numbers)</a>
+<div class="file-counts"> 218 lines, 154 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Parser Architecture</h1>
+<p>This doc has rough notes on the architecture of the parser.</p>
+<p><a href="https://www.oilshell.org/blog/2019/02/07.html">How to Parse Shell Like a Programming Language</a> (2019 blog post)
+covers some of the same material.  (As of 2024, it's still pretty accurate,
+although there have been minor changes.)</p>
+<div id="toc">
+</div>
+<h2 id="the-lossless-invariant">The Lossless Invariant</h2>
+<p>The test suite <a href="https://github.com/oils-for-unix/oils/blob/master/test/lossless.sh">test/lossless.sh</a> invokes <code>osh --tool lossless-cat $file</code>.</p>
+<p>The <code>lossless-cat</code> tool does this:</p>
+<ol>
+<li>Parse the file</li>
+<li>Collect <strong>all</strong> tokens, from 0 to N</li>
+<li>Print the text of each token.</li>
+</ol>
+<p>Now, do the tokens &quot;add up&quot; to the original file?  That's what we call the
+<em>lossless invariant</em>.</p>
+<p>It will be the foundation for tools that statically understand shell:</p>
+<ul>
+<li><code>--tool ysh-ify</code> - change style of <code>do done</code> → <code>{ }</code>, etc.</li>
+<li><code>--tool fmt</code> - fix indentation, maybe some line wrapping</li>
+</ul>
+<p>The sections on <strong>re-parsing</strong> explain some obstacles which we had to overcome.</p>
+<h2 id="lexing">Lexing</h2>
+<h3 id="list-of-regex-based-lexers">List of Regex-Based Lexers</h3>
+<p>Oils uses regex-based lexers, which are turned into efficient C code with
+<a href="/cross-ref.html?tag=re2c#re2c">re2c</a>.  We intentionally avoid hand-written code that manipulates
+strings char-by-char, since that strategy is error prone; it's inevitable that
+rare cases will be mishandled.</p>
+<p>The list of lexers can be found by looking at <a href="https://github.com/oils-for-unix/oils/blob/master/pyext/fastlex.c">pyext/fastlex.c</a>.</p>
+<ul>
+<li>The large, modal OSH/YSH lexer in <a href="https://github.com/oils-for-unix/oils/blob/master/frontend/lexer_def.py">frontend/lexer_def.py</a>.</li>
+<li>Lexers for OSH sublanguages
+<ul>
+<li>For <code>echo -e</code></li>
+<li>For <code>PS1</code> backslash escapes.</li>
+<li>For history expansion, e.g. <code>!$</code>.</li>
+<li>For globs, to implement <code>${x/foo*/replace}</code> via conversion to ERE.  We need
+position information, and the <code>fnmatch()</code> API doesn't provide it, but
+<code>regexec()</code> does.
+<ul>
+<li>NOTE: We'll also need one for converting extended globs to EREs, for
+portability.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="sublanguages-we-dont-lex-or-parse">Sublanguages We Don't Lex or Parse</h3>
+<p>These constructs aren't recognized by the Oils front end.  Instead, they're
+punted to <a href="/cross-ref.html?tag=libc#libc">libc</a>:</p>
+<ul>
+<li>Glob patterns, e.g. <code>*.py</code> (in most cases)</li>
+<li>Extended glob patterns, e.g. <code>@(*.py|*.sh)</code></li>
+<li><code>strftime</code> format strings, e.g. <code>printf '%(%Y-%m-%d)T' $timestamp</code></li>
+</ul>
+<h3 id="lexer-unread">Lexer Unread</h3>
+<p><a href="https://github.com/oils-for-unix/oils/blob/master/osh/word_parse.py">osh/word_parse.py</a> calls <code>lexer.MaybeUnreadOne()</code> to handle right
+parens in this case:</p>
+<pre><code>(case x in x) ;; esac )
+</code></pre>
+<p>This is sort of like the <code>ungetc()</code> I've seen in other shell lexers.</p>
+<h2 id="parsing-issues">Parsing Issues</h2>
+<p>This section is about extra passes / &quot;irregularities&quot; at <strong>parse time</strong>.  In
+the &quot;Runtime Issues&quot; section below, we discuss cases that involve parsing after
+variable expansion, etc.</p>
+<h3 id="re-parsing-reading-text-more-than-once">Re-parsing - reading text more than once</h3>
+<p>We try to avoid re-parsing, but it happens in 4 places.</p>
+<p>It complicates error messages with source location info.  It also implications
+for <code>--tool ysh-ify</code> and <code>--tool fmt</code>, because it affects the <strong>&quot;lossless invariant&quot;</strong>.</p>
+<p>This command is perhaps a quicker explanation than the text below:</p>
+<pre><code>$ grep do_lossless */*.py
+...
+osh/cmd.py: ...
+osh/word_parse.py: ...
+</code></pre>
+<p>Where re-parse:</p>
+<ol>
+<li>
+<p><a href="/cross-ref.html?tag=here-doc#here-doc">Here documents</a>:  We first read lines, and then parse them.</p>
+<ul>
+<li><code>VirtualLineReader</code> in <a href="https://github.com/oils-for-unix/oils/blob/master/osh/cmd_parse.py">osh/cmd_parse.py</a></li>
+<li>This is re-parsing from <strong>lines</strong></li>
+</ul>
+</li>
+<li>
+<p><strong>Array L-values</strong> like <code>a[x+1]=foo</code>.  bash allows splitting arithmetic
+expressions across word boundaries: <code>a[x + 1]=foo</code>.  But I don't see this
+used, and it would significantly complicate the OSH parser.</p>
+<ul>
+<li><code>_MakeAssignPair</code> in <a href="https://github.com/oils-for-unix/oils/blob/master/osh/cmd_parse.py">osh/cmd_parse.py</a> has <code>do_lossless</code> condition</li>
+<li>This is re-parsing from <strong>tokens</strong></li>
+</ul>
+</li>
+<li>
+<p><strong>Backticks</strong>, the legacy form of <code>$(command sub)</code>.  There's an extra level
+of backslash quoting that may happen compared with <code>$(command sub)</code>.</p>
+<ul>
+<li><code>_ReadCommandSubPart</code> in <a href="https://github.com/oils-for-unix/oils/blob/master/osh/word_parse.py">osh/word_parse.py</a> has <code>do_lossless</code>
+condition</li>
+<li>This is re-parsing from <strong>tokens</strong></li>
+</ul>
+</li>
+</ol>
+<h3 id="re-parsing-that-doesnt-affect-the-ysh-ify-or-fmt-tools">Re-parsing that doesn't affect the <code>ysh-ify</code> or <code>fmt</code> tools</h3>
+<ol start="4">
+<li><code>alias</code> expansion
+<ul>
+<li><code>SnipCodeString</code> in <a href="https://github.com/oils-for-unix/oils/blob/master/osh/cmd_parse.py">osh/cmd_parse.py</a></li>
+<li>This is re-parsing from <strong>tokens</strong>, but it only happens <strong>after running</strong>
+something like <code>alias ls=foo</code>.  So it doesn't affect the lossless
+invariant that <code>--tool ysh-ify</code> and <code>--tool fmt</code> use.</li>
+</ul>
+</li>
+</ol>
+<h3 id="revisiting-tokens-not-text">Revisiting Tokens, Not Text</h3>
+<p>These language constructs are handled statically, but not in a single pass of
+parsing:</p>
+<ul>
+<li>Assignment vs. Env binding detection: <code>FOO=bar declare a[x]=1</code>.
+We make another pass with <code>_SplitSimpleCommandPrefix()</code>.
+<ul>
+<li>Related: <code>s=1</code> doesn't cause reparsing, but <code>a[x+1]=y</code> does.</li>
+</ul>
+</li>
+<li>Brace Detection in a few places: <code>echo {a,b}</code></li>
+<li>Tilde Detection: <code>echo ~bob</code>, <code>home=~bob</code></li>
+</ul>
+<p>This is less problematic, since it doesn't affect error messages
+(<code>ctx_SourceCode</code>) or the lossless invariant.</p>
+<h3 id="lookahead-in-recursive-descent-parsers">Lookahead in Recursive Descent Parsers</h3>
+<ul>
+<li><code>myfunc() { echo hi; }</code> vs.  <code>myfunc=()  # an array</code></li>
+<li><code>shopt -s parse_equals</code>: For <code>x = 1 + 2*3</code></li>
+</ul>
+<h3 id="where-parsers-are-instantiated">Where Parsers are Instantiated</h3>
+<ul>
+<li>See <a href="https://github.com/oils-for-unix/oils/blob/master/frontend/parse_lib.py">frontend/parse_lib.py</a> and its callers.</li>
+</ul>
+<h2 id="runtime-parsing">Runtime Parsing</h2>
+<h3 id="where-osh-dynamically-parses">Where OSH Dynamically Parses</h3>
+<ol>
+<li><strong>Alias expansion</strong> like <code>alias foo='ls | wc -l'</code>.  Aliases are like
+&quot;lexical macros&quot;.</li>
+<li><strong>Prompt strings</strong>.  <code>$PS1</code> and family first undergo <code>\</code> substitution, and
+then the resulting strings are parsed as words, with <code>$</code> escaped to <code>\$</code>.</li>
+<li><strong>Builtins</strong>.
+<ul>
+<li><code>eval</code></li>
+<li><code>trap</code> builtin
+<ul>
+<li>exit</li>
+<li>debug</li>
+<li>err</li>
+<li>signals</li>
+</ul>
+</li>
+<li><code>source</code> — the filename is formed dynamically, but the code is generally
+static.</li>
+</ul>
+</li>
+</ol>
+<h3 id="where-bash-dynamically-parses-perhaps-unintentionally">Where Bash Dynamically Parses (perhaps unintentionally)</h3>
+<p>All of the cases above, plus:</p>
+<p>(1) Recursive <strong>Arithmetic Evaluation</strong>:</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">$</span> <span class="sh-command">a='1+2'</span>
+<span class="sh-prompt">$</span> <span class="sh-command">b='a+3'</span>
+<span class="sh-prompt">$</span> <span class="sh-command">echo $(( b ))</span>
+6
+</code></pre>
+<p>This also happens for the operands to <code>[[ x -eq x ]]</code>.</p>
+<p>Note that <code>a='$(echo 3)'</code> results in a <strong>syntax error</strong>.  I believe this was
+due to the ShellShock mitigation.</p>
+<p>(2) The <strong><code>unset</code> builtin</strong> takes an LValue.  (not yet implemented in OSH)</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">$</span> <span class="sh-command">a=(1 2 3 4)</span>
+<span class="sh-prompt">$</span> <span class="sh-command">expr='a[1+1]'</span>
+<span class="sh-prompt">$</span> <span class="sh-command">unset &quot;$expr&quot;</span>
+<span class="sh-prompt">$</span> <span class="sh-command">argv &quot;${a[@]}&quot;</span>
+['1', '2', '4']
+</code></pre>
+<p>(3) <strong>printf -v</strong> takes an &quot;LValue&quot;.</p>
+<p>(4) <strong>Var refs</strong> with <code>${!x}</code> takes a &quot;cell&quot;.  (not yet implemented OSH.
+Relied on by <code>bash-completion</code>, as discovered by Greg Price)</p>
+<pre><code class="language-sh-prompt"><span class="sh-prompt">$</span> <span class="sh-command">a=(1 2 3 4)</span>
+<span class="sh-prompt">$</span> <span class="sh-command">expr='a[$(echo 2 | tee BAD)]'</span>
+<span class="sh-prompt">$</span> <span class="sh-command">echo ${!expr}</span>
+3
+<span class="sh-prompt">$</span> <span class="sh-command">cat BAD</span>
+2
+</code></pre>
+<p>(5) <strong>test -v</strong> takes a &quot;cell&quot;.</p>
+<p>(6) ShellShock (removed from bash): <code>export -f</code>, all variables were checked for
+a certain pattern.</p>
+<h3 id="parse-errors-at-runtime-need-line-numbers">Parse Errors at Runtime (Need Line Numbers)</h3>
+<ul>
+<li><code>test</code> / <code>[</code>, e.g. <code>[ -a -a -a ]</code></li>
+<li>Command line flag usage errors</li>
+<li><a href="osh-help.html?topic=alias#alias">alias</a> parse errors</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Parser Architecture
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>===================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>This doc has rough notes on the architecture of the parser.
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>[How to Parse Shell Like a Programming Language][parse-shell] (2019 blog post)
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>covers some of the same material.  (As of 2024, it's still pretty accurate,
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>although there have been minor changes.)
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>## The Lossless Invariant
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>The test suite [test/lossless.sh]($oils-src) invokes `osh --tool lossless-cat
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>$file`.
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>The `lossless-cat` tool does this:
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>1. Parse the file
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>1. Collect **all** tokens, from 0 to N
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>1. Print the text of each token.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>Now, do the tokens "add up" to the original file?  That's what we call the
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>*lossless invariant*.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>It will be the foundation for tools that statically understand shell:
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>- `--tool ysh-ify` - change style of `do done` &amp;rarr; `{ }`, etc.
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>- `--tool fmt` - fix indentation, maybe some line wrapping
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>The sections on **re-parsing** explain some obstacles which we had to overcome.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>## Lexing
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>[parse-shell]: https://www.oilshell.org/blog/2019/02/07.html
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>### List of Regex-Based Lexers
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>Oils uses regex-based lexers, which are turned into efficient C code with
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>[re2c]($xref).  We intentionally avoid hand-written code that manipulates
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>strings char-by-char, since that strategy is error prone; it's inevitable that
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>rare cases will be mishandled.
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>The list of lexers can be found by looking at [pyext/fastlex.c]($oils-src).
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>- The large, modal OSH/YSH lexer in [frontend/lexer_def.py]($oils-src).
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>- Lexers for OSH sublanguages
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>  - For `echo -e`
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>  - For `PS1` backslash escapes.
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>  - For history expansion, e.g. `!$`.
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>  - For globs, to implement `${x/foo*/replace}` via conversion to ERE.  We need
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    position information, and the `fnmatch()` API doesn't provide it, but
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    `regexec()` does.
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>    - NOTE: We'll also need one for converting extended globs to EREs, for
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>      portability.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>[re2c]: http://re2c.org/
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>### Sublanguages We Don't Lex or Parse
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>These constructs aren't recognized by the Oils front end.  Instead, they're
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>punted to [libc]($xref):
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- Glob patterns, e.g. `*.py` (in most cases)
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>- Extended glob patterns, e.g. `@(*.py|*.sh)`
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>- `strftime` format strings, e.g. `printf '%(%Y-%m-%d)T' $timestamp`
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>### Lexer Unread
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>[osh/word_parse.py]($oils-src) calls `lexer.MaybeUnreadOne()` to handle right
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>parens in this case:
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>```
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>(case x in x) ;; esac )
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>```
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>This is sort of like the `ungetc()` I've seen in other shell lexers.
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>## Parsing Issues
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>This section is about extra passes / "irregularities" at **parse time**.  In
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>the "Runtime Issues" section below, we discuss cases that involve parsing after
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>variable expansion, etc.
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>### Re-parsing - reading text more than once
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>We try to avoid re-parsing, but it happens in 4 places.
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>It complicates error messages with source location info.  It also implications
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>for `--tool ysh-ify` and `--tool fmt`, because it affects the **"lossless invariant"**.
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>This command is perhaps a quicker explanation than the text below:
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>    $ grep do_lossless */*.py
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>    ...
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>    osh/cmd.py: ...
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>    osh/word_parse.py: ...
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>Where re-parse:
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>1. [Here documents]($xref:here-doc):  We first read lines, and then parse them.
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>   - `VirtualLineReader` in [osh/cmd_parse.py]($oils-src)
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>   - This is re-parsing from **lines**
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>2. **Array L-values** like `a[x+1]=foo`.  bash allows splitting arithmetic
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>   expressions across word boundaries: `a[x + 1]=foo`.  But I don't see this
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>   used, and it would significantly complicate the OSH parser.
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>   - `_MakeAssignPair` in [osh/cmd_parse.py]($oils-src) has `do_lossless` condition
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>   - This is re-parsing from **tokens**
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>3. **Backticks**, the legacy form of `$(command sub)`.  There's an extra level
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>   of backslash quoting that may happen compared with `$(command sub)`.
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>   - `_ReadCommandSubPart` in [osh/word_parse.py]($oils-src) has `do_lossless`
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>     condition
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>   - This is re-parsing from **tokens**
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>### Re-parsing that doesn't affect the `ysh-ify` or `fmt` tools
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>4. `alias` expansion
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>    - `SnipCodeString` in [osh/cmd_parse.py]($oils-src)
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>   - This is re-parsing from **tokens**, but it only happens **after running**
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>     something like `alias ls=foo`.  So it doesn't affect the lossless
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>     invariant that `--tool ysh-ify` and `--tool fmt` use.
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>### Revisiting Tokens, Not Text
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>These language constructs are handled statically, but not in a single pass of
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>parsing:
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>- Assignment vs. Env binding detection: `FOO=bar declare a[x]=1`.
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>  We make another pass with `_SplitSimpleCommandPrefix()`.
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>  - Related: `s=1` doesn't cause reparsing, but `a[x+1]=y` does.
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>- Brace Detection in a few places: `echo {a,b}`
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>- Tilde Detection: `echo ~bob`, `home=~bob`
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>This is less problematic, since it doesn't affect error messages
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>(`ctx_SourceCode`) or the lossless invariant.
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>### Lookahead in Recursive Descent Parsers
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>- `myfunc() { echo hi; }` vs.  `myfunc=()  # an array`
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>- `shopt -s parse_equals`: For `x = 1 + 2*3`
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>### Where Parsers are Instantiated
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>- See [frontend/parse_lib.py]($oils-src) and its callers.
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>## Runtime Parsing
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>### Where OSH Dynamically Parses
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>1. **Alias expansion** like `alias foo='ls | wc -l'`.  Aliases are like
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>"lexical macros".
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>2. **Prompt strings**.  `$PS1` and family first undergo `\` substitution, and
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>then the resulting strings are parsed as words, with `$` escaped to `\$`.
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>3. **Builtins**.
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>   - `eval` 
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>   - `trap` builtin
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>     - exit
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>     - debug
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>     - err
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>     - signals
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>   - `source` — the filename is formed dynamically, but the code is generally
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>     static.
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>### Where Bash Dynamically Parses (perhaps unintentionally)
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>All of the cases above, plus:
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>(1) Recursive **Arithmetic Evaluation**:
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>```sh-prompt
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>$ a='1+2'
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>$ b='a+3'
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>$ echo $(( b ))
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>6
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>```
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>This also happens for the operands to `[[ x -eq x ]]`.
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>Note that `a='$(echo 3)'` results in a **syntax error**.  I believe this was
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>due to the ShellShock mitigation.
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>(2) The **`unset` builtin** takes an LValue.  (not yet implemented in OSH)
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>```sh-prompt
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>$ a=(1 2 3 4)
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>$ expr='a[1+1]'
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>$ unset "$expr"
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>$ argv "${a[@]}"
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>['1', '2', '4']
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>```
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>(3) **printf -v** takes an "LValue".
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>(4) **Var refs** with `${!x}` takes a "cell".  (not yet implemented OSH.
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>Relied on by `bash-completion`, as discovered by Greg Price)
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>```sh-prompt
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>$ a=(1 2 3 4)
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>$ expr='a[$(echo 2 | tee BAD)]'
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>$ echo ${!expr}
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>3
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>$ cat BAD
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>2
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>```
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>(5) **test -v** takes a "cell".
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>(6) ShellShock (removed from bash): `export -f`, all variables were checked for
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>a certain pattern.
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>### Parse Errors at Runtime (Need Line Numbers)
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>- `test` / `[`, e.g. `[ -a -a -a ]`
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>- Command line flag usage errors
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>- [alias]($help) parse errors
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#the-lossless-invariant">The Lossless Invariant</a>
+<a class="ind0" href="#lexing">Lexing</a>
+<a class="ind1" href="#list-of-regex-based-lexers">List of Regex-Based Lexers</a>
+<a class="ind1" href="#sublanguages-we-dont-lex-or-parse">Sublanguages We Don't Lex or Parse</a>
+<a class="ind1" href="#lexer-unread">Lexer Unread</a>
+<a class="ind0" href="#parsing-issues">Parsing Issues</a>
+<a class="ind1" href="#re-parsing-reading-text-more-than-once">Re-parsing - reading text more than once</a>
+<a class="ind1" href="#re-parsing-that-doesnt-affect-the-ysh-ify-or-fmt-tools">Re-parsing that doesn't affect the <code>ysh-ify</code> or <code>fmt</code> tools</a>
+<a class="ind1" href="#revisiting-tokens-not-text">Revisiting Tokens, Not Text</a>
+<a class="ind1" href="#lookahead-in-recursive-descent-parsers">Lookahead in Recursive Descent Parsers</a>
+<a class="ind1" href="#where-parsers-are-instantiated">Where Parsers are Instantiated</a>
+<a class="ind0" href="#runtime-parsing">Runtime Parsing</a>
+<a class="ind1" href="#where-osh-dynamically-parses">Where OSH Dynamically Parses</a>
+<a class="ind1" href="#where-bash-dynamically-parses-perhaps-unintentionally">Where Bash Dynamically Parses (perhaps unintentionally)</a>
+<a class="ind1" href="#parse-errors-at-runtime-need-line-numbers">Parse Errors at Runtime (Need Line Numbers)</a>
+<div class="file-counts"> 218 lines, 154 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

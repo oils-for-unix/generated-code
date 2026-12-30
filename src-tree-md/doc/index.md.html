@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/index.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    index.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/index.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#good-places-to-start">Good Places to Start</a>
+<a class="ind0" href="#preliminaries">Preliminaries</a>
+<a class="ind0" href="#interactive-shell">Interactive Shell</a>
+<a class="ind0" href="#osh-is-a-compatible-shell">OSH is a Compatible Shell</a>
+<a class="ind0" href="#ysh-is-a-new-powerful-shell">YSH is a New, Powerful Shell</a>
+<a class="ind1" href="#comparisons">Comparisons</a>
+<a class="ind1" href="#design-concepts">Design Concepts</a>
+<a class="ind0" href="#data-languages-avoid-ad-hoc-parsing">Data Languages Avoid Ad-Hoc Parsing</a>
+<a class="ind0" href="#the-shared-oils-runtime">The Shared Oils Runtime</a>
+<a class="ind0" href="#for-contributors">For Contributors</a>
+<a class="ind0" href="#more">More</a>
+<div class="file-counts"> 173 lines, 126 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>in_progress</th>
+      <th>all_docs_url</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>yes</td>
+    <td>-</td>
+  </tr>
+</table>
+<h1>All Docs</h1>
+<p>This page links to all docs.  A dagger † means a doc isn't finished.</p>
+<p>See <a href="published.html">Published Docs</a> for those that are ready to read.</p>
+
+<h2 id="good-places-to-start">Good Places to Start</h2>
+<ul>
+<li><a href="ysh-tour.html">A Tour of YSH</a></li>
+<li><a href="idioms.html">YSH vs. Shell Idioms</a></li>
+<li><a href="ref/index.html"><strong>Oils Reference</strong></a> - underlies the <a href="ref/chap-builtin-cmd.html#help">help</a> builtin</li>
+<li><a href="faq-doc.html">FAQ on Docs</a>.  <strong>Look here if you can't find
+something</strong>.</li>
+</ul>
+<h2 id="preliminaries">Preliminaries</h2>
+<ul>
+<li><a href="INSTALL.html">INSTALL</a>. How do I install Oils?  This text file is also in
+the <code>oils-for-unix</code> tarball.
+<ul>
+<li><a href="help-mirror.html">Oils Build <code>--help</code> Mirror</a></li>
+<li><a href="portability.html">Portability</a></li>
+</ul>
+</li>
+<li><a href="getting-started.html">Getting Started</a>.  How do I use the shell?</li>
+</ul>
+<h2 id="interactive-shell">Interactive Shell</h2>
+<ul>
+<li><a href="headless.html">Headless Mode</a>.  For alternative UIs on top of YSH.</li>
+<li><a href="completion.html">Completion</a> †.  We emulate bash completion.</li>
+</ul>
+<h2 id="osh-is-a-compatible-shell">OSH is a Compatible Shell</h2>
+<ul>
+<li><a href="shell-idioms.html">Shell Language Idioms</a> has some advice for using any
+shell, not just Oils.</li>
+<li><a href="lib-osh.html">OSH Standard Library</a> †.  Small but useful enhancements.</li>
+</ul>
+<p>For sophisticated users:</p>
+<ul>
+<li><a href="known-differences.html">Known Differences Between OSH and Other Shells</a></li>
+<li><a href="quirks.html">OSH Quirks</a> for compatibility.</li>
+</ul>
+<h2 id="ysh-is-a-new-powerful-shell">YSH is a New, Powerful Shell</h2>
+<ul>
+<li><a href="ysh-tour.html">A Tour of YSH</a>.  Explains YSH from scratch, without referring
+to shell's legacy.</li>
+<li><a href="upgrade-breakage.html">What Breaks When You Upgrade to YSH</a>.  When you turn
+on YSH, there are some shell constructs you can no longer use.  We try to
+minimize the length of this list.</li>
+<li><a href="ysh-faq.html">YSH Language FAQ</a></li>
+<li><a href="style-guide.html">YSH Style Guide</a></li>
+</ul>
+<h3 id="comparisons">Comparisons</h3>
+<ul>
+<li><a href="idioms.html">YSH vs. Shell Idioms</a>.  A list of code snippets.</li>
+<li><a href="ysh-vs-shell.html">YSH vs. Shell</a>.  High-level descriptions: how does YSH
+differ from Bourne/POSIX shell?</li>
+<li><a href="ysh-vs-python.html">YSH Expressions vs. Python</a>.  The expression language is
+borrowed from Python, with a few tweaks.</li>
+<li><a href="novelties.html">Novelties in OSH and YSH</a>.  May be helpful for experienced
+programmers.</li>
+</ul>
+<h3 id="design-concepts">Design Concepts</h3>
+<ul>
+<li><a href="language-influences.html">YSH Language Influences</a> - Shell, Python,
+JavaScript, Lisp, ...</li>
+<li>Syntax
+<ul>
+<li><a href="syntax-feelings.html">A Feel For YSH Syntax</a></li>
+<li><a href="syntactic-concepts.html">Syntactic Concepts</a> may help you remember the
+language.</li>
+<li><a href="command-vs-expression-mode.html">Command vs. Expression Mode</a>.</li>
+</ul>
+</li>
+<li><a href="warts.html">Warts</a>.  Mostly for compatibility.</li>
+</ul>
+<p>YSH has 3 main sublanguages:</p>
+<ul>
+<li><strong>Command</strong> language, which now consistently uses <code>{ }</code> for blocks.
+<ul>
+<li><a href="hay.html">Hay - Custom Languages for Unix Systems</a>.  Use Ruby-like
+blocks to declare data and interleaved code.</li>
+</ul>
+</li>
+<li><strong>Word</strong> language.
+<ul>
+<li><a href="simple-word-eval.html">Simple Word Evaluation</a>.  Written for shell
+experts.</li>
+</ul>
+</li>
+<li><strong>Expression</strong> language on typed data.
+<ul>
+<li><a href="eggex.html">Egg Expressions</a>.  A new regex syntax, abbreviated <em>eggex</em>.</li>
+<li><a href="ysh-regex-api.html">YSH Regex API</a>.  Convenient and powerful.</li>
+</ul>
+</li>
+</ul>
+<p>Features:</p>
+<ul>
+<li><a href="ysh-error.html">Guide to YSH Error Handling</a></li>
+<li><a href="proc-func.html">Guide to Procs and Funcs</a>
+<ul>
+<li><a href="block-literals.html">Block Literals</a> †</li>
+</ul>
+</li>
+</ul>
+<p>Designs for &quot;Maximalist YSH&quot;:</p>
+<ul>
+<li><a href="stream-table-process.html">Streams, Tables, and Processes - awk, R, xargs</a> †</li>
+<li><a href="ysh-doc-processing.html">Document Processing in YSH - Notation, Query, Templating</a> †</li>
+</ul>
+<p>Crosscutting design issues:</p>
+<ul>
+<li><a href="variables.html">Variable Declaration, Mutation, and Scope</a></li>
+<li><a href="unicode.html">Unicode in Oils</a> - Oils supports and prefers UTF-8.</li>
+<li><a href="strings.html">Strings: Quotes, Interpolation, Escaping, and Buffers</a> †</li>
+<li><a href="ysh-io.html">YSH Input/Output</a></li>
+</ul>
+<h2 id="data-languages-avoid-ad-hoc-parsing">Data Languages Avoid Ad-Hoc Parsing</h2>
+<p>YSH programs &quot;talk about&quot; these data languages, also called interchange formats
+or protocols.  In-memory data structures are <em>in service</em> of data languages on
+the wire, <strong>not</strong> the other way around.</p>
+<ul>
+<li><a href="j8-notation.html">J8 Notation</a>.  An upgrade of JSON to bytes, strings,
+lines, and structured data.
+<ul>
+<li><a href="json.html">JSON</a>.  Some usage details.</li>
+<li><a href="framing.html">Framing</a> †</li>
+</ul>
+</li>
+<li><a href="byo.html">BYO Protocols</a> - for testing and completion.</li>
+</ul>
+<h2 id="the-shared-oils-runtime">The Shared Oils Runtime</h2>
+<ul>
+<li><a href="types.html">Types in the Oils Runtime</a></li>
+<li><a href="pure-mode.html">Pure Mode: For Config Files and Functions</a></li>
+<li><a href="error-handling.html">YSH Fixes Shell's Error Handling (<code>errexit</code>)</a></li>
+<li><a href="error-catalog.html">Oils Error Catalog, With Hints</a></li>
+<li><a href="xtrace.html">Tracing Execution</a>.  YSH enhances shell's <code>set -x</code>.</li>
+<li><a href="options.html">Options</a> †.  Parsing and runtime options turn OSH into YSH.</li>
+</ul>
+<p>Internal details:</p>
+<ul>
+<li><a href="interpreter-state.html">Interpreter State</a> †.  What's inside a shell
+interpreter?</li>
+<li><a href="process-model.html">Process Model</a> †.  The shell language is a thin
+layer over the Unix kernel.</li>
+</ul>
+<h2 id="for-contributors">For Contributors</h2>
+<ul>
+<li><a href="oils-repo/README.html">README.md</a>.  If you want to modify Oils, start here.
+We welcome contributions!</li>
+<li><a href="repo-overview.html">Oils Repo Overview</a></li>
+<li><a href="doc-toolchain.html">Doc Toolchain</a> and <a href="doc-plugins.html">Doc Plugins</a>.
+<ul>
+<li><a href="ul-table.html">ul-table: Markdown Tables Without New Syntax</a></li>
+</ul>
+</li>
+<li><a href="https://github.com/oils-for-unix/oils/wiki">Github Wiki for oils-for-unix/oils</a></li>
+<li><a href="old/index.html">Old Docs</a>.  Drafts that may be deleted.</li>
+</ul>
+<p>Internal Architecture:</p>
+<ul>
+<li><a href="architecture-notes.html">Notes on Oils Architecture</a>
+<ul>
+<li><a href="parser-architecture.html">Parser Architecture</a></li>
+</ul>
+</li>
+<li><a href="pretty-printing.html">Pretty Printing</a> - March 2024 design notes.</li>
+<li><a href="oils-repo/mycpp/README.html">mycpp/README</a> - How we translate typed Python to
+C++.</li>
+</ul>
+<h2 id="more">More</h2>
+<ul>
+<li><a href="https://github.com/oils-for-unix/oils/wiki">Github Wiki for oils-for-unix/oils</a>.</li>
+<li><a href="/blog/">The blog</a> has useful background information,
+although older posts are more likely to have incorrect information.</li>
+<li><a href="/">The home page</a> has links to docs for new users.</li>
+</ul>
+<p>Old:</p>
+<ul>
+<li><a href="INSTALL-old.html">INSTALL-old</a> for the slow <code>oil-$VERSION</code> tarball, based on
+CPython.</li>
+</ul>
+
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>in_progress: yes
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: -
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>---
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>All Docs
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>========
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>This page links to all docs.  A dagger &amp;dagger; means a doc isn't finished.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>See [Published Docs](published.html) for those that are ready to read.
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;!--
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>--&gt;
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>## Good Places to Start
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>- [A Tour of YSH](ysh-tour.html)
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>- [YSH vs. Shell Idioms](idioms.html) 
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>- [**Oils Reference**](ref/index.html) - underlies the [help][] builtin
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>- [FAQ on Docs](faq-doc.html).  **Look here if you can't find
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>  something**.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>[help]: ref/chap-builtin-cmd.html#help
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>## Preliminaries
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>- [INSTALL](INSTALL.html). How do I install Oils?  This text file is also in
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>  the `oils-for-unix` tarball.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>  - [Oils Build `--help` Mirror](help-mirror.html)
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>  - [Portability](portability.html)
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>- [Getting Started](getting-started.html).  How do I use the shell?
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>## Interactive Shell
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>- [Headless Mode](headless.html).  For alternative UIs on top of YSH.
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>- [Completion](completion.html) &amp;dagger;.  We emulate bash completion.
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>## OSH is a Compatible Shell
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>- [Shell Language Idioms](shell-idioms.html) has some advice for using any
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>  shell, not just Oils.
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>- [OSH Standard Library](lib-osh.html) &amp;dagger;.  Small but useful enhancements.
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>For sophisticated users:
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>- [Known Differences Between OSH and Other Shells](known-differences.html)
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>- [OSH Quirks](quirks.html) for compatibility.
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>## YSH is a New, Powerful Shell
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>- [A Tour of YSH](ysh-tour.html).  Explains YSH from scratch, without referring
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>  to shell's legacy.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>- [What Breaks When You Upgrade to YSH](upgrade-breakage.html).  When you turn
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>  on YSH, there are some shell constructs you can no longer use.  We try to
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>  minimize the length of this list.
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>- [YSH Language FAQ](ysh-faq.html)
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>- [YSH Style Guide](style-guide.html)
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>### Comparisons
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- [YSH vs. Shell Idioms](idioms.html).  A list of code snippets.
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>- [YSH vs. Shell](ysh-vs-shell.html).  High-level descriptions: how does YSH
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>  differ from Bourne/POSIX shell?
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>- [YSH Expressions vs. Python](ysh-vs-python.html).  The expression language is
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>  borrowed from Python, with a few tweaks.
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>- [Novelties in OSH and YSH](novelties.html).  May be helpful for experienced
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>  programmers.
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>### Design Concepts
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>- [YSH Language Influences](language-influences.html) - Shell, Python,
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>  JavaScript, Lisp, ...
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>- Syntax
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>  - [A Feel For YSH Syntax](syntax-feelings.html)
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>  - [Syntactic Concepts](syntactic-concepts.html) may help you remember the
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    language.
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  - [Command vs. Expression Mode](command-vs-expression-mode.html).
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>- [Warts](warts.html).  Mostly for compatibility.
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>YSH has 3 main sublanguages:
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>- **Command** language, which now consistently uses `{ }` for blocks.
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>  - [Hay - Custom Languages for Unix Systems](hay.html).  Use Ruby-like
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>    blocks to declare data and interleaved code.
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>- **Word** language.
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>  - [Simple Word Evaluation](simple-word-eval.html).  Written for shell
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>    experts.
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>- **Expression** language on typed data.
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>  - [Egg Expressions](eggex.html).  A new regex syntax, abbreviated *eggex*.
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>  - [YSH Regex API](ysh-regex-api.html).  Convenient and powerful.
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>Features:
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>- [Guide to YSH Error Handling](ysh-error.html)
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>- [Guide to Procs and Funcs](proc-func.html)
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>  - [Block Literals](block-literals.html) &amp;dagger;
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>Designs for "Maximalist YSH":
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>- [Streams, Tables, and Processes - awk, R, xargs](stream-table-process.html) &amp;dagger;
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>- [Document Processing in YSH - Notation, Query, Templating](ysh-doc-processing.html) &amp;dagger;
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>Crosscutting design issues:
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>- [Variable Declaration, Mutation, and Scope](variables.html)
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>- [Unicode in Oils](unicode.html) - Oils supports and prefers UTF-8.
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>- [Strings: Quotes, Interpolation, Escaping, and Buffers](strings.html) &amp;dagger;
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>- [YSH Input/Output](ysh-io.html)
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>## Data Languages Avoid Ad-Hoc Parsing
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>YSH programs "talk about" these data languages, also called interchange formats
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>or protocols.  In-memory data structures are *in service* of data languages on
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>the wire, **not** the other way around.
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>- [J8 Notation](j8-notation.html).  An upgrade of JSON to bytes, strings,
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>  lines, and structured data.
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>  - [JSON](json.html).  Some usage details.
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>  - [Framing](framing.html) &amp;dagger;
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>- [BYO Protocols](byo.html) - for testing and completion.
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>## The Shared Oils Runtime
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>- [Types in the Oils Runtime](types.html)
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>- [Pure Mode: For Config Files and Functions](pure-mode.html)
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>- [YSH Fixes Shell's Error Handling (`errexit`)](error-handling.html)
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>- [Oils Error Catalog, With Hints](error-catalog.html)
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>- [Tracing Execution](xtrace.html).  YSH enhances shell's `set -x`.
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>- [Options](options.html) &amp;dagger;.  Parsing and runtime options turn OSH into YSH.
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>Internal details:
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>- [Interpreter State](interpreter-state.html) &amp;dagger;.  What's inside a shell
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>  interpreter?
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>- [Process Model](process-model.html) &amp;dagger;.  The shell language is a thin
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>  layer over the Unix kernel.
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>## For Contributors
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>- [README.md](oils-repo/README.html).  If you want to modify Oils, start here.
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>  We welcome contributions!
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>- [Oils Repo Overview](repo-overview.html)
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>- [Doc Toolchain](doc-toolchain.html) and [Doc Plugins](doc-plugins.html).
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>  - [ul-table: Markdown Tables Without New Syntax](ul-table.html)
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>- [Github Wiki for oils-for-unix/oils](https://github.com/oils-for-unix/oils/wiki)
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>- [Old Docs](old/index.html).  Drafts that may be deleted.
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>Internal Architecture:
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>- [Notes on Oils Architecture](architecture-notes.html)
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>  - [Parser Architecture](parser-architecture.html)
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>- [Pretty Printing](pretty-printing.html) - March 2024 design notes.
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>- [mycpp/README](oils-repo/mycpp/README.html) - How we translate typed Python to
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>  C++.
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>## More
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>- [Github Wiki for oils-for-unix/oils](https://github.com/oils-for-unix/oils/wiki).
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>- [The blog](/blog/) has useful background information,
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>  although older posts are more likely to have incorrect information.
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>- [The home page](/) has links to docs for new users.
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>Old:
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>- [INSTALL-old](INSTALL-old.html) for the slow `oil-$VERSION` tarball, based on
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>  CPython.
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>&lt;!-- vim: set sw=2: --&gt;
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#good-places-to-start">Good Places to Start</a>
+<a class="ind0" href="#preliminaries">Preliminaries</a>
+<a class="ind0" href="#interactive-shell">Interactive Shell</a>
+<a class="ind0" href="#osh-is-a-compatible-shell">OSH is a Compatible Shell</a>
+<a class="ind0" href="#ysh-is-a-new-powerful-shell">YSH is a New, Powerful Shell</a>
+<a class="ind1" href="#comparisons">Comparisons</a>
+<a class="ind1" href="#design-concepts">Design Concepts</a>
+<a class="ind0" href="#data-languages-avoid-ad-hoc-parsing">Data Languages Avoid Ad-Hoc Parsing</a>
+<a class="ind0" href="#the-shared-oils-runtime">The Shared Oils Runtime</a>
+<a class="ind0" href="#for-contributors">For Contributors</a>
+<a class="ind0" href="#more">More</a>
+<div class="file-counts"> 173 lines, 126 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

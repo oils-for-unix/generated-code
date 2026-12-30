@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>build/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">build</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/build/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#old-cpython-slice">Old CPython Slice</a>
+<a class="ind1" href="#python-behavior-changes">Python Behavior Changes</a>
+<a class="ind0" href="#directory-structure-for-c-build">Directory Structure for C++ Build</a>
+<a class="ind1" href="#code">Code</a>
+<a class="ind1" href="#data">Data</a>
+<a class="ind1" href="#python-dev-build">Python dev build</a>
+<div class="file-counts"> 148 lines, 117 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1><code>build/</code> directory</h1>
+<p>A mix of old &quot;OVM&quot; scripts and new <code>oil-native</code> Ninja scripts.</p>
+<h2 id="old-cpython-slice">Old CPython Slice</h2>
+<p>Quick smoke test:</p>
+<p>build/old-ovm-test.sh test-oil-bundle</p>
+<h3 id="python-behavior-changes">Python Behavior Changes</h3>
+<p>Almost all changes remove unused code, but here is a list of behavior changes:</p>
+<ul>
+<li><code>Objects/typeobject.c : type_new()</code> -- I commented out <code>_Py_Mangle</code>.  This
+turns <code>self.__foo</code> into something else.  That won't break my code, but it
+might break third-party code?
+<ul>
+<li>TODO: Perhaps find the corresponding compile-time time check in
+<code>compiler2</code>?</li>
+</ul>
+</li>
+</ul>
+<h2 id="directory-structure-for-c-build">Directory Structure for C++ Build</h2>
+<h3 id="code">Code</h3>
+<pre><code>./NINJA-config.sh    # Run this to generate build.ninja
+build.ninja          # What's executed by the ninja tool
+
+build/
+  ninja_main.py      # Invoked by ./NINJA-config.sh
+  ninja_lib.py       # rules
+
+  # TODO: rename to &quot;steps&quot;
+  ninja-rules-py.sh
+  ninja-rules-cpp.sh
+
+core/
+  NINJA_subgraph.py
+  TEST.sh
+
+cpp/
+  NINJA_subgraph.py
+  TEST.sh
+
+mycpp/
+  NINJA_subgraph.py  # This file describes dependencies programmatically
+  TEST.sh            # test driver for unit tests and examples
+
+  examples/
+    cgi.py
+    varargs.py
+    varargs_preamble.h
+</code></pre>
+<h3 id="data">Data</h3>
+<pre><code>_gen/
+  bin/ 
+    osh_eval.mycpp.{h,cc}
+  mycpp/
+    examples/
+      cgi.mycpp.cc
+      cgi_raw.mycpp.cc
+      cgi.pea.cc
+      cgi_raw.pea.cc
+      expr.asdl.{h,cc}
+
+_build/
+  NINJA/  # part of the Ninja graph
+    asdl.asdl_main/
+      all-pairs.txt
+      deps.txt
+
+  obj/
+    # The obj folder is a 2-tuple {cxx,clang}-{dbg,opt,asan ...}
+    cxx-dbg/
+      bin/
+        osh_eval.mycpp.o
+        osh_eval.mycpp.d     # dependency file
+        osh_eval.mycpp.json  # when -ftime-trace is passed
+      mycpp/
+        gc_heap_test.o  # not translated
+        gc_builtins.o   
+      _gen/
+        mycpp/
+          examples/
+            cgi.mycpp.o
+            cgi.mycpp.o.d
+            cgi.pea.o
+            cgi.pea.o.d
+            expr.asdl.o
+            expr.asdl.o.d
+    cxx-gcevery/
+    cxx-opt/
+    clang-coverage/
+
+  preprocessed/
+    cxx-dbg/
+      cpp/
+        leaky_stdlib.cc
+    cxx-dbg.txt  # line counts
+
+_bin/
+
+  # These are the code generators.  TODO: move to _bin/SCRIPT/asdl/asdl_main
+  shwrap/
+    asdl_main
+    mycpp_main
+    lexer_gen
+    ...
+
+  # The _bin folder is a 3-tuple {cxx,clang}-{dbg,opt,asan ...}-{,sh}
+  cxx-opt/
+    osh_eval
+    osh_eval.stripped              # The end user binary, with top_level = True
+    osh_eval.symbols
+
+    mycpp/
+      examples/
+        cgi.mycpp
+        cgi.mycpp.stripped
+        cgi.pea
+        cgi.pea.stripped
+      gc_heap_test
+
+  cxx-opt-sh/                      # with shell script
+    cxx-gcevery/
+      mycpp/
+        gc_heap_test
+
+  clang-coverage/
+
+_test/
+  tasks/        # *.txt and *.task.txt for .wwz
+    typecheck/  # optionally run
+    test/       # py, gcevery, asan, opt
+    benchmark/
+
+    # optionally logged?
+    translate/
+    compile/
+</code></pre>
+<h3 id="python-dev-build">Python dev build</h3>
+<pre><code># C code shared with the Python build
+# eventually this can be moved into Ninja
+_devbuild/
+  gen/
+    runtime_asdl.py
+</code></pre>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>`build/` directory
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>==================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>A mix of old "OVM" scripts and new `oil-native` Ninja scripts.
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>## Old CPython Slice
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>Quick smoke test:
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>   build/old-ovm-test.sh test-oil-bundle
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>### Python Behavior Changes
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>Almost all changes remove unused code, but here is a list of behavior changes:
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>- `Objects/typeobject.c : type_new()` -- I commented out `_Py_Mangle`.  This
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>  turns `self.__foo` into something else.  That won't break my code, but it
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>  might break third-party code?
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>  - TODO: Perhaps find the corresponding compile-time time check in
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>    `compiler2`?
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>## Directory Structure for C++ Build
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>### Code
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>    ./NINJA-config.sh    # Run this to generate build.ninja
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>    build.ninja          # What's executed by the ninja tool
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>    build/
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>      ninja_main.py      # Invoked by ./NINJA-config.sh
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>      ninja_lib.py       # rules
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>      # TODO: rename to "steps"
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>      ninja-rules-py.sh
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>      ninja-rules-cpp.sh
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>    core/
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>      NINJA_subgraph.py
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>      TEST.sh
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    cpp/
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>      NINJA_subgraph.py
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>      TEST.sh
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>    mycpp/
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>      NINJA_subgraph.py  # This file describes dependencies programmatically
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>      TEST.sh            # test driver for unit tests and examples
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>      examples/
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>        cgi.py
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>        varargs.py
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>        varargs_preamble.h
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>### Data
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>    _gen/
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>      bin/ 
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>        osh_eval.mycpp.{h,cc}
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>      mycpp/
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>        examples/
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>          cgi.mycpp.cc
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>          cgi_raw.mycpp.cc
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>          cgi.pea.cc
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>          cgi_raw.pea.cc
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>          expr.asdl.{h,cc}
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>    _build/
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>      NINJA/  # part of the Ninja graph
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>        asdl.asdl_main/
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>          all-pairs.txt
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>          deps.txt
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>      obj/
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>        # The obj folder is a 2-tuple {cxx,clang}-{dbg,opt,asan ...}
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>        cxx-dbg/
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>          bin/
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>            osh_eval.mycpp.o
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>            osh_eval.mycpp.d     # dependency file
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>            osh_eval.mycpp.json  # when -ftime-trace is passed
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>          mycpp/
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>            gc_heap_test.o  # not translated
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>            gc_builtins.o   
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>          _gen/
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>            mycpp/
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>              examples/
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>                cgi.mycpp.o
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>                cgi.mycpp.o.d
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>                cgi.pea.o
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>                cgi.pea.o.d
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>                expr.asdl.o
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>                expr.asdl.o.d
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>        cxx-gcevery/
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>        cxx-opt/
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>        clang-coverage/
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>      preprocessed/
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>        cxx-dbg/
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>          cpp/
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>            leaky_stdlib.cc
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>        cxx-dbg.txt  # line counts
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>    _bin/
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>      # These are the code generators.  TODO: move to _bin/SCRIPT/asdl/asdl_main
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>      shwrap/
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>        asdl_main
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>        mycpp_main
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>        lexer_gen
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>        ...
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>      # The _bin folder is a 3-tuple {cxx,clang}-{dbg,opt,asan ...}-{,sh}
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>      cxx-opt/
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>        osh_eval
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>        osh_eval.stripped              # The end user binary, with top_level = True
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>        osh_eval.symbols
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>        mycpp/
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>          examples/
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>            cgi.mycpp
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>            cgi.mycpp.stripped
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>            cgi.pea
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>            cgi.pea.stripped
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>          gc_heap_test
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>      cxx-opt-sh/                      # with shell script
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>        cxx-gcevery/
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>          mycpp/
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>            gc_heap_test
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>      clang-coverage/
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>    _test/
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>      tasks/        # *.txt and *.task.txt for .wwz
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>        typecheck/  # optionally run
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>        test/       # py, gcevery, asan, opt
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>        benchmark/
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>        # optionally logged?
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>        translate/
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>        compile/
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>### Python dev build
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>    # C code shared with the Python build
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>    # eventually this can be moved into Ninja
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>    _devbuild/
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>      gen/
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>        runtime_asdl.py
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#old-cpython-slice">Old CPython Slice</a>
+<a class="ind1" href="#python-behavior-changes">Python Behavior Changes</a>
+<a class="ind0" href="#directory-structure-for-c-build">Directory Structure for C++ Build</a>
+<a class="ind1" href="#code">Code</a>
+<a class="ind1" href="#data">Data</a>
+<a class="ind1" href="#python-dev-build">Python dev build</a>
+<div class="file-counts"> 148 lines, 117 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

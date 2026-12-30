@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/code-reviews/TODO.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">code-reviews</a>
+  /
+    TODO.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/code-reviews/TODO.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#stale-css-in-safari-after-a-deploy-2026-12-27">Stale CSS in Safari after a deploy (2026-12-27)</a>
+<div class="file-counts"> 31 lines, 24 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>TODO from Code Reviews</h1>
+<h2 id="stale-css-in-safari-after-a-deploy-2026-12-27">Stale CSS in Safari after a deploy (2026-12-27)</h2>
+<p>On iPad Safari, the Outline showed up <em>below</em> the code on
+<code>shxa-src-tree/boxshot/boxshot.sh.html</code>, instead of to the right.  It worked
+in a private tab.</p>
+<p>Cause: Safari reused an old cached <code>src-tree.css</code> with the new HTML.  The old
+CSS made the grid with <code>.page:has(&gt; .right)</code>; the new HTML has
+<code>class=&quot;page with-outline&quot;</code> and <code>&lt;aside class=&quot;side&quot;&gt;</code>, so there was no grid.
+Caddy sends <code>ETag</code> and <code>Last-Modified</code>, but no <code>Cache-Control</code>, so Safari
+decides by itself how long to reuse a file without asking the server.</p>
+<p>Fixes, both small:</p>
+<ol>
+<li>Caddy: <code>header /www/* Cache-Control no-cache</code>.  Safari still caches, but
+revalidates every time, and gets a cheap 304 if nothing changed.  This
+covers stale HTML and stale CSS.</li>
+<li>Generator: link to <code>src-tree.css?v=&lt;short hash of the file&gt;</code>, so a new
+deploy always means a new CSS URL, even behind caches we don't control.</li>
+</ol>
+<p>Related: stale pages for deleted files stay in the output dir, because
+<code>publish-oils</code> and <code>highlight-other-repo</code> copy into the existing dir.  Old
+HTML with new CSS breaks the same way.  An attempt to build in a new dir and
+swap it in was reverted; if we retry, strip a trailing <code>/</code> from the dest
+and build the new tree under <code>_tmp/</code>.</p>
+<p>To clear the cache on an iPad: Settings &gt; Apps &gt; Safari &gt; Advanced &gt; Website
+Data, then delete the site.  Or open a private tab.</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>TODO from Code Reviews
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>======================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>## Stale CSS in Safari after a deploy (2026-12-27)
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>On iPad Safari, the Outline showed up *below* the code on
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>`shxa-src-tree/boxshot/boxshot.sh.html`, instead of to the right.  It worked
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>in a private tab.
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>Cause: Safari reused an old cached `src-tree.css` with the new HTML.  The old
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>CSS made the grid with `.page:has(&gt; .right)`; the new HTML has
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>`class="page with-outline"` and `&lt;aside class="side"&gt;`, so there was no grid.
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>Caddy sends `ETag` and `Last-Modified`, but no `Cache-Control`, so Safari
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>decides by itself how long to reuse a file without asking the server.
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>Fixes, both small:
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>1. Caddy: `header /www/* Cache-Control no-cache`.  Safari still caches, but
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>   revalidates every time, and gets a cheap 304 if nothing changed.  This
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>   covers stale HTML and stale CSS.
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>2. Generator: link to `src-tree.css?v=&lt;short hash of the file&gt;`, so a new
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>   deploy always means a new CSS URL, even behind caches we don't control.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>Related: stale pages for deleted files stay in the output dir, because
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>`publish-oils` and `highlight-other-repo` copy into the existing dir.  Old
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>HTML with new CSS breaks the same way.  An attempt to build in a new dir and
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>swap it in was reverted; if we retry, strip a trailing `/` from the dest
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>and build the new tree under `_tmp/`.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>To clear the cache on an iPad: Settings &gt; Apps &gt; Safari &gt; Advanced &gt; Website
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>Data, then delete the site.  Or open a private tab.
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#stale-css-in-safari-after-a-deploy-2026-12-27">Stale CSS in Safari after a deploy (2026-12-27)</a>
+<div class="file-counts"> 31 lines, 24 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

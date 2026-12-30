@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/repo-overview.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    repo-overview.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/repo-overview.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#executable-spec">Executable Spec</a>
+<a class="ind1" href="#a-collection-of-interpreters">A Collection of Interpreters</a>
+<a class="ind1" href="#dsls-code-generators">DSLs / Code Generators</a>
+<a class="ind0" href="#multiple-build-systems">Multiple Build Systems</a>
+<a class="ind1" href="#dev-build-runs-under-cpython">Dev Build Runs Under CPython</a>
+<a class="ind1" href="#generate-c-and-build-native-code-with-a-ninja-wrapper">Generate C++, and Build Native Code with a <code>ninja</code> Wrapper</a>
+<a class="ind1" href="#end-user-build-system-has-few-dependencies">End User Build System Has Few Dependencies</a>
+<a class="ind1" href="#build-dependencies">Build Dependencies</a>
+<a class="ind0" href="#dev-tools">Dev Tools</a>
+<a class="ind1" href="#several-kinds-of-tests">Several Kinds of Tests</a>
+<a class="ind1" href="#scripts">Scripts</a>
+<a class="ind1" href="#temp-dirs">Temp Dirs</a>
+<a class="ind0" href="#docs">Docs</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 205 lines, 157 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Oils Repo Overview</h1>
+<p>Try this to show a summary of what's in the repo and their line counts:</p>
+<pre><code>$ metrics/source-code.sh overview
+</code></pre>
+<p>(Other functions in this file may be useful as well.)</p>
+<div id="toc">
+</div>
+<h2 id="executable-spec">Executable Spec</h2>
+<h3 id="a-collection-of-interpreters">A Collection of Interpreters</h3>
+<p>Oils is naturally structured as a set of mutually recursive parsers and
+evaluators.  These interpreters are specified at a high-level: with regular
+languages, Zephyr ASDL, and a statically-typed subset of Python.</p>
+<pre><code>bin/              # Main entry points like bin/osh (source in bin/oils_for_unix.py)
+frontend/         # Input and lexing common to OSH and YSH
+osh/              # OSH parsers and evaluators (cmd, word, sh_expr)
+ysh/              # YSH parser and evaluator
+data_lang/        # Languages based on JSON
+core/             # Other code shared between OSH and YSH
+builtin/          # Builtin commands and functions
+pylib/            # Borrowed from the Python standard library.
+tools/            # User-facing tools, e.g. the osh2oil translator
+display/          # User interface
+</code></pre>
+<h3 id="dsls-code-generators">DSLs / Code Generators</h3>
+<p>Here are the tools that transform that high-level code to efficient code:</p>
+<pre><code>asdl/             # ASDL implementation, derived from CPython
+pgen2/            # Parser Generator, borrowed from CPython
+mycpp/            # Experimental translator from typed Python to C++.
+                  # Depends on MyPy.  See mycpp/README.md
+pea/              # Experiment: a cleaner version of mycpp?
+opy/              # Obsolete Python compiler
+</code></pre>
+<h2 id="multiple-build-systems">Multiple Build Systems</h2>
+<h3 id="dev-build-runs-under-cpython">Dev Build Runs Under CPython</h3>
+<p>The Oils interpreter can run under a regular Python interpreter!  This build is
+<strong>slow</strong>.</p>
+<pre><code>build/ 
+  py.sh           # For development builds, running CPython
+pyext/            # Python extension modules, e.g. libc.c
+Python-2.7.13/    # For the slow Python build
+Makefile          # For the tarball
+</code></pre>
+<h3 id="generate-c-and-build-native-code-with-a-ninja-wrapper">Generate C++, and Build Native Code with a <code>ninja</code> Wrapper</h3>
+<p>We have native code to support the <code>oils-for-unix</code> build, which is pure C++.</p>
+<p>We build it with a Bazel-like wrapper around <code>ninja</code>:</p>
+<pre><code>NINJA-config.sh       # Generates build.ninja
+
+build/                # High level build
+  ninja_main.py       # invoked by NINJA-config.sh
+  ninja_lib.py        # build rules
+  ninja-rules-cpp.sh
+  ninja-rules-py.sh
+cpp/                  # C++ code which complements the mycpp translation
+  NINJA_subgraph.py
+mycpp/                # Runtime for the translator
+  NINJA_subgraph.py
+
+prebuilt/             # Prebuilt files committed to git, instead of in
+                      # _gen/
+
+# Temp dirs (see below)
+_bin/
+_build/
+_gen/
+_test/
+</code></pre>
+<h3 id="end-user-build-system-has-few-dependencies">End User Build System Has Few Dependencies</h3>
+<p>Distro maintainers or end users should build from the <code>oils-for-unix</code> tarball,
+not the repo.  (<a href="https://github.com/oils-for-unix/oils/wiki/The-Oils-Repo-Is-Different-From-the-Tarball-Releases">The Oils Repo Is Different From the Tarball
+Releases</a>.)</p>
+<p>We ship these files in the tarball:</p>
+<pre><code>configure
+_build/
+  oils.sh  # generated shell script
+install
+</code></pre>
+<p>So instead of running <code>ninja</code>, end users run <code>_build/oils.sh</code>, which invokes
+the same &quot;actions&quot; as <code>ninja</code>.</p>
+<p>This means they don't need to install <code>ninja</code> — they only need a C++
+compiler and a shell.</p>
+<h3 id="build-dependencies">Build Dependencies</h3>
+<p>TODO: this section is out of date.  We now use &quot;wedges&quot; in <code>~/wedge</code>.</p>
+<p>These tools are built from shell scripts in <code>soil/</code>.  The <code>oil_DEPS</code> dir is
+&quot;parallel&quot; to Oils because it works better with container bind mounds.</p>
+<pre><code>../oil_DEPS/
+  re2c/           # to build the lexer
+  cmark/          # for building docs
+  spec-bin/       # shells to run spec tests against
+  mypy/           # MyPy repo
+  mycpp-venv/     # MyPy binaries deps in a VirtualEnv
+
+  py3/            # for mycpp and pea/
+  cpython-full/   # for bootstrapping Oils-CPython
+</code></pre>
+<h2 id="dev-tools">Dev Tools</h2>
+<h3 id="several-kinds-of-tests">Several Kinds of Tests</h3>
+<p>Unit tests are named <code>foo_test.py</code> and live next to <code>foo.py</code>.</p>
+<pre><code>test/             # Test automation
+  gold/           # Gold Test cases
+  gold.sh         
+  sh_spec.py      # shell spec test framework
+  spec.sh         # Types of test runner: spec, unit, gold, wild
+  unit.sh         
+  wild.sh
+testdata/
+spec/             # Spec test cases
+  bin/            # tools used in many spec tests
+  testdata/       # scripts for specific test cases
+  stateful/       # Tests that use pexpect
+</code></pre>
+<h3 id="scripts">Scripts</h3>
+<p>We use a lot of automation to improve the dev process.  It's largely written in
+shell, of course!</p>
+<pre><code>benchmarks/       # Benchmarks should be run on multiple machines.
+metrics/          # Metrics don't change between machines (e.g. code size)
+client/           # Demonstration of OSH as a headless server.
+deps/             # Dev dependencies and Docker images
+devtools/         # For Oils developers (not end users)
+  release.sh      # The (large) release process.
+  services/       # talk to cloud services
+demo/             # Demonstrations of bash/shell features.  Could be
+                  # moved to tests/ if automated.
+  old/            # A junk drawer.
+web/              # HTML/JS/CSS for tests and tools
+soil/             # Multi-cloud continuous build (e.g. sourcehut, Github)
+</code></pre>
+<h3 id="temp-dirs">Temp Dirs</h3>
+<p>Directories that begin with <code>_</code> are <strong>not</strong> stored in <code>git</code>.  The dev tools
+above create and use these dirs.</p>
+<pre><code>_bin/             # Native executables are put here
+  cxx-dbg/
+_build/           # Temporary build files
+_cache/           # Dev dependency tarballs
+_devbuild/        # Generated Python code, etc.
+_gen/             # Generated C++ code that mirrors the repo
+  frontend/
+_release/         # Source release tarballs are put here
+  VERSION/        # Published at oilshell.org/release/$VERSION/
+    benchmarks/
+    doc/
+    metrics/
+    test/
+      spec.wwz
+      wild.wwz
+      ...
+    web/          # Static files, copy of $REPO_ROOT/web
+      table/
+_test/            # Unit tests, mycpp examples
+  tasks/
+_tmp/             # Output of other test suites; temp files
+  spec/
+  wild/
+    raw/
+    www/
+  osh-parser/
+  osh-runtime/
+  vm-baseline/
+  startup/
+  ...
+</code></pre>
+<h2 id="docs">Docs</h2>
+<pre><code>doc/              # A mix of docs
+doctools/         # Tools that use lazylex/ to transform Markdown/HTML
+data_lang/        # doctools/ builds upon the &quot;HTM8&quot; subset in this dir
+README.md         # This page, which is For Oils developers
+
+LICENSE.txt       # For end users
+INSTALL.txt
+</code></pre>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="oils-repo/README.html">README.md</a>.  If you want to modify Oils, start here.
+We welcome contributions!</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Oils Repo Overview
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>==================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>Try this to show a summary of what's in the repo and their line counts:
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>    $ metrics/source-code.sh overview
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>(Other functions in this file may be useful as well.)
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>## Executable Spec
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>### A Collection of Interpreters
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>Oils is naturally structured as a set of mutually recursive parsers and
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>evaluators.  These interpreters are specified at a high-level: with regular
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>languages, Zephyr ASDL, and a statically-typed subset of Python.
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>    bin/              # Main entry points like bin/osh (source in bin/oils_for_unix.py)
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>    frontend/         # Input and lexing common to OSH and YSH
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>    osh/              # OSH parsers and evaluators (cmd, word, sh_expr)
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>    ysh/              # YSH parser and evaluator
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>    data_lang/        # Languages based on JSON
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>    core/             # Other code shared between OSH and YSH
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>    builtin/          # Builtin commands and functions
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>    pylib/            # Borrowed from the Python standard library.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>    tools/            # User-facing tools, e.g. the osh2oil translator
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    display/          # User interface
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>### DSLs / Code Generators
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>Here are the tools that transform that high-level code to efficient code:
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>    asdl/             # ASDL implementation, derived from CPython
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>    pgen2/            # Parser Generator, borrowed from CPython
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>    mycpp/            # Experimental translator from typed Python to C++.
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>                      # Depends on MyPy.  See mycpp/README.md
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>    pea/              # Experiment: a cleaner version of mycpp?
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    opy/              # Obsolete Python compiler
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>## Multiple Build Systems
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>### Dev Build Runs Under CPython
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>The Oils interpreter can run under a regular Python interpreter!  This build is
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>**slow**.
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>    build/ 
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>      py.sh           # For development builds, running CPython
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    pyext/            # Python extension modules, e.g. libc.c
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    Python-2.7.13/    # For the slow Python build
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    Makefile          # For the tarball
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>### Generate C++, and Build Native Code with a `ninja` Wrapper
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>We have native code to support the `oils-for-unix` build, which is pure C++.
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>We build it with a Bazel-like wrapper around `ninja`:
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    NINJA-config.sh       # Generates build.ninja
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    build/                # High level build
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>      ninja_main.py       # invoked by NINJA-config.sh
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>      ninja_lib.py        # build rules
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>      ninja-rules-cpp.sh
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>      ninja-rules-py.sh
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    cpp/                  # C++ code which complements the mycpp translation
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>      NINJA_subgraph.py
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>    mycpp/                # Runtime for the translator
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>      NINJA_subgraph.py
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    prebuilt/             # Prebuilt files committed to git, instead of in
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>                          # _gen/
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>    # Temp dirs (see below)
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>    _bin/
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>    _build/
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    _gen/
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    _test/
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>### End User Build System Has Few Dependencies
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>Distro maintainers or end users should build from the `oils-for-unix` tarball,
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>not the repo.  ([The Oils Repo Is Different From the Tarball
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>Releases](https://github.com/oils-for-unix/oils/wiki/The-Oils-Repo-Is-Different-From-the-Tarball-Releases).)
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>We ship these files in the tarball:
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>    configure
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>    _build/
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>      oils.sh  # generated shell script
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>    install
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>So instead of running `ninja`, end users run `_build/oils.sh`, which invokes
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>the same "actions" as `ninja`.  
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>This means they don't need to install `ninja` &amp;mdash; they only need a C++
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>compiler and a shell.
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>### Build Dependencies
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>TODO: this section is out of date.  We now use "wedges" in `~/wedge`.
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>These tools are built from shell scripts in `soil/`.  The `oil_DEPS` dir is
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>"parallel" to Oils because it works better with container bind mounds.
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>    ../oil_DEPS/
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>      re2c/           # to build the lexer
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>      cmark/          # for building docs
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>      spec-bin/       # shells to run spec tests against
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>      mypy/           # MyPy repo
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>      mycpp-venv/     # MyPy binaries deps in a VirtualEnv
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>      py3/            # for mycpp and pea/
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>      cpython-full/   # for bootstrapping Oils-CPython
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>## Dev Tools
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>### Several Kinds of Tests
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>Unit tests are named `foo_test.py` and live next to `foo.py`.
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>    test/             # Test automation
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>      gold/           # Gold Test cases
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>      gold.sh         
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>      sh_spec.py      # shell spec test framework
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>      spec.sh         # Types of test runner: spec, unit, gold, wild
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>      unit.sh         
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>      wild.sh
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>    testdata/
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>    spec/             # Spec test cases
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>      bin/            # tools used in many spec tests
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>      testdata/       # scripts for specific test cases
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>      stateful/       # Tests that use pexpect
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>### Scripts
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>We use a lot of automation to improve the dev process.  It's largely written in
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>shell, of course!
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>    benchmarks/       # Benchmarks should be run on multiple machines.
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>    metrics/          # Metrics don't change between machines (e.g. code size)
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>    client/           # Demonstration of OSH as a headless server.
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>    deps/             # Dev dependencies and Docker images
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>    devtools/         # For Oils developers (not end users)
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>      release.sh      # The (large) release process.
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>      services/       # talk to cloud services
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>    demo/             # Demonstrations of bash/shell features.  Could be
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>                      # moved to tests/ if automated.
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>      old/            # A junk drawer.
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>    web/              # HTML/JS/CSS for tests and tools
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>    soil/             # Multi-cloud continuous build (e.g. sourcehut, Github)
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>### Temp Dirs
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>Directories that begin with `_` are **not** stored in `git`.  The dev tools
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>above create and use these dirs.
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>    _bin/             # Native executables are put here
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>      cxx-dbg/
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>    _build/           # Temporary build files
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>    _cache/           # Dev dependency tarballs
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>    _devbuild/        # Generated Python code, etc.
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>    _gen/             # Generated C++ code that mirrors the repo
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>      frontend/
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>    _release/         # Source release tarballs are put here
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>      VERSION/        # Published at oilshell.org/release/$VERSION/
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>        benchmarks/
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>        doc/
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>        metrics/
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>        test/
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>          spec.wwz
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>          wild.wwz
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>          ...
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>        web/          # Static files, copy of $REPO_ROOT/web
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>          table/
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>    _test/            # Unit tests, mycpp examples
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>      tasks/
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>    _tmp/             # Output of other test suites; temp files
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>      spec/
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>      wild/
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>        raw/
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>        www/
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>      osh-parser/
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>      osh-runtime/
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>      vm-baseline/
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>      startup/
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>      ...
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>## Docs
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>    doc/              # A mix of docs
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>    doctools/         # Tools that use lazylex/ to transform Markdown/HTML
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>    data_lang/        # doctools/ builds upon the "HTM8" subset in this dir
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>    README.md         # This page, which is For Oils developers
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>    LICENSE.txt       # For end users
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>    INSTALL.txt
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>## Related
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>- [README.md](oils-repo/README.html).  If you want to modify Oils, start here.
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>  We welcome contributions!
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#executable-spec">Executable Spec</a>
+<a class="ind1" href="#a-collection-of-interpreters">A Collection of Interpreters</a>
+<a class="ind1" href="#dsls-code-generators">DSLs / Code Generators</a>
+<a class="ind0" href="#multiple-build-systems">Multiple Build Systems</a>
+<a class="ind1" href="#dev-build-runs-under-cpython">Dev Build Runs Under CPython</a>
+<a class="ind1" href="#generate-c-and-build-native-code-with-a-ninja-wrapper">Generate C++, and Build Native Code with a <code>ninja</code> Wrapper</a>
+<a class="ind1" href="#end-user-build-system-has-few-dependencies">End User Build System Has Few Dependencies</a>
+<a class="ind1" href="#build-dependencies">Build Dependencies</a>
+<a class="ind0" href="#dev-tools">Dev Tools</a>
+<a class="ind1" href="#several-kinds-of-tests">Several Kinds of Tests</a>
+<a class="ind1" href="#scripts">Scripts</a>
+<a class="ind1" href="#temp-dirs">Temp Dirs</a>
+<a class="ind0" href="#docs">Docs</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 205 lines, 157 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

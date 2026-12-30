@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ref/index.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">ref</a>
+  /
+    index.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ref/index.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#help-command"><code>help</code> command</a>
+<a class="ind0" href="#about">About</a>
+<a class="ind1" href="#terminology">Terminology</a>
+<div class="file-counts"> 144 lines, 104 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>title</th>
+      <th>all_docs_url</th>
+      <th>css_files</th>
+      <th>default_highlighter</th>
+      <th>preserve_anchor_case</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>Oils Reference</td>
+    <td>..</td>
+    <td>../../web/base.css ../../web/manual.css ../../web/ref-index.css</td>
+    <td>oils-sh</td>
+    <td>yes</td>
+  </tr>
+</table>
+<div class="doc-ref-header">
+<p><strong>Oils Reference</strong> —
+<a href="toc-osh.html">OSH</a> | <a href="toc-ysh.html">YSH</a> | <a href="toc-data.html">Data Notation</a></p>
+</div>
+<style>
+  .highlight {
+      background-color: #eee;
+      padding-top: 0.1em;
+      padding-bottom: 0.1em;
+      padding-left: 1em;
+      padding-right: 1em;
+      /*
+      font-size: 1.2em;
+      */
+  }
+</style>
+<p>This reference has <strong>three</strong> tables of contents.  They link to topics within 16
+chapters.</p>
+<p><span class="in-progress">(in progress)</span></p>
+<div class="highlight">
+<p><a href="toc-data.html"><strong>Data Notation Table of Contents</strong></a></p>
+</div>
+<ol>
+<li><a href="chap-j8.html">JSON / J8 Notation</a></li>
+<li><a href="chap-errors.html">Errors</a></li>
+</ol>
+<div class="highlight">
+<p><a href="toc-osh.html"><strong>OSH Table of Contents</strong></a> - Compatible</p>
+<p><a href="toc-ysh.html"><strong>YSH Table of Contents</strong></a> - New and Powerful</p>
+</div>
+<ol start="3">
+<li><a href="chap-type-method.html">Types and Methods</a></li>
+<li><a href="chap-builtin-func.html">Builtin Functions</a></li>
+<li><a href="chap-builtin-cmd.html">Builtin Commands</a></li>
+<li><a href="chap-front-end.html">Front End</a></li>
+<li><a href="chap-cmd-lang.html">Command Language</a></li>
+<li><a href="chap-stdlib.html">Standard Library</a></li>
+<li><a href="chap-osh-assign.html">OSH Assignment</a></li>
+<li><a href="chap-ysh-cmd.html">YSH Command Language Keywords</a></li>
+<li><a href="chap-word-lang.html">Word Language</a></li>
+<li><a href="chap-expr-lang.html">YSH Expression Language</a></li>
+<li><a href="chap-mini-lang.html">Mini Languages</a></li>
+<li><a href="chap-option.html">Global Shell Options</a></li>
+<li><a href="chap-special-var.html">Special Variables</a></li>
+<li><a href="chap-plugin.html">Plugins and Hooks</a></li>
+</ol>
+<div class="highlight">
+<p><a href="chap-index.html"><strong>Index</strong></a> - resolves topic name conflicts</p>
+</div>
+<p><a href="feature-index.html">Topics By Feature</a> - topics for modules, env vars, etc.</p>
+<h2 id="help-command"><code>help</code> command</h2>
+<p>When you type <a href="chap-builtin-cmd.html#help"><code>help</code></a> in OSH or YSH, it shows a URL to this reference,
+or text extracted from it.</p>
+<h2 id="about">About</h2>
+<p><a href="https://github.com/oils-for-unix/oils/blob/master/doc/">The source files</a> for this reference are in Markdown:</p>
+<pre><code>REPO/
+  doc/
+    release-index.md     # /release/$VERSION/
+
+    index.md             # All Docs on Oils, /release/$VERSION/doc/
+    getting-started.md
+    ...
+
+    ref/
+      index.md           # this page, the Oils Reference
+      toc-osh.md         # OSH topics
+      toc-ysh.md         # YSH topics
+      toc-data.md        # Data language topics
+
+      chap-cmd-lang.md   # chapter on the command language
+      chap-front-end.md
+      ...
+</code></pre>
+<p>The URLs mirror the source, with minor differences:</p>
+<pre><code>/release/$VERSION/
+  index.html
+  doc/
+    index.html
+    getting-started.html
+    ...
+
+    ref/
+      index.html
+      toc-osh.html
+      toc-ysh.html
+      toc-data.html
+
+      chap-cmd-lang.html
+      chap-front-end.html
+      ...
+</code></pre>
+<p>You can link to topics with internal anchors:</p>
+<ul>
+<li><a href="chap-cmd-lang.html#simple-command">chap-cmd-lang.html#simple-command</a></li>
+<li><a href="chap-builtin-cmd.html#compgen">chap-builtin-cmd.html#compgen</a></li>
+</ul>
+<h3 id="terminology">Terminology</h3>
+<p>This reference has a 3-level structure:</p>
+<ol>
+<li><em>Chapter</em> - A big HTML page.
+<ul>
+<li>A chapter may apply to OSH, YSH, or both.</li>
+</ul>
+</li>
+<li><em>Section</em> - An <code>&lt;h2&gt;</code> heading in a chapter</li>
+<li><em>Topic</em> - An <code>&lt;h3&gt;</code> heading in a chapter.
+<ul>
+<li>It has a <strong>globally unique</strong> name like <code>doc-comment</code>, which is used in the
+<code>help</code> builtin.</li>
+<li>A topic may apply to OSH, YSH, or both.</li>
+</ul>
+</li>
+</ol>
+<p>More terminology:</p>
+<ul>
+<li><em>Table of Contents</em> - a doc with a dense list of topic links.</li>
+<li><em>Card</em> - Some topics are exported as <code>help</code> builtin &quot;cards&quot;.  They can be
+inline text, or a URL pointer.  A card may also link to POSIX or bash docs.</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>title: Oils Reference
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: ..
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>css_files: ../../web/base.css ../../web/manual.css ../../web/ref-index.css
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>preserve_anchor_case: yes
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>---
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>&lt;div class="doc-ref-header"&gt;
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>**Oils Reference** &amp;mdash;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>[OSH](toc-osh.html) | [YSH](toc-ysh.html) | [Data Notation](toc-data.html)
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>  .highlight {
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>      background-color: #eee;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>      padding-top: 0.1em;
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>      padding-bottom: 0.1em;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>      padding-left: 1em;
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>      padding-right: 1em;
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>      /*
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>      font-size: 1.2em;
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>      */
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>  }
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>This reference has **three** tables of contents.  They link to topics within 16
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>chapters.
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>&lt;span class="in-progress"&gt;(in progress)&lt;/span&gt;
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>&lt;div class="highlight"&gt;
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>[**Data Notation Table of Contents**](toc-data.html)
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>1. [JSON / J8 Notation](chap-j8.html)
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>1. [Errors](chap-errors.html)
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>&lt;div class="highlight"&gt;
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>[**OSH Table of Contents**](toc-osh.html) - Compatible
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>[**YSH Table of Contents**](toc-ysh.html) - New and Powerful
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>3. [Types and Methods](chap-type-method.html)
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>1. [Builtin Functions](chap-builtin-func.html)
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>1. [Builtin Commands](chap-builtin-cmd.html)
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>1. [Front End](chap-front-end.html)
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>1. [Command Language](chap-cmd-lang.html)
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>1. [Standard Library](chap-stdlib.html)
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>1. [OSH Assignment](chap-osh-assign.html)
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>1. [YSH Command Language Keywords](chap-ysh-cmd.html)
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>1. [Word Language](chap-word-lang.html)
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>1. [YSH Expression Language](chap-expr-lang.html)
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>1. [Mini Languages](chap-mini-lang.html)
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>1. [Global Shell Options](chap-option.html)
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>1. [Special Variables](chap-special-var.html)
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>1. [Plugins and Hooks](chap-plugin.html)
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>&lt;div class="highlight"&gt;
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>[**Index**](chap-index.html) - resolves topic name conflicts
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>[Topics By Feature](feature-index.html) - topics for modules, env vars, etc.
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>## `help` command
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>When you type [`help`][help] in OSH or YSH, it shows a URL to this reference,
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>or text extracted from it.
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>[help]: chap-builtin-cmd.html#help
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>## About
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>[The source files]($oils-src:doc/) for this reference are in Markdown:
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>    REPO/
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>      doc/
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>        release-index.md     # /release/$VERSION/
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>        index.md             # All Docs on Oils, /release/$VERSION/doc/
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>        getting-started.md
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>        ...
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>        ref/
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>          index.md           # this page, the Oils Reference
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>          toc-osh.md         # OSH topics
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>          toc-ysh.md         # YSH topics
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>          toc-data.md        # Data language topics
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>          chap-cmd-lang.md   # chapter on the command language
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>          chap-front-end.md
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>          ...
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>The URLs mirror the source, with minor differences:
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>    /release/$VERSION/
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>      index.html
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>      doc/
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>        index.html
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>        getting-started.html
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>        ...
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>        ref/
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>          index.html
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>          toc-osh.html
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>          toc-ysh.html
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>          toc-data.html
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>          chap-cmd-lang.html
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>          chap-front-end.html
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>          ...
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>You can link to topics with internal anchors:
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>- [chap-cmd-lang.html#simple-command](chap-cmd-lang.html#simple-command)
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>- [chap-builtin-cmd.html#compgen](chap-builtin-cmd.html#compgen)
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>### Terminology
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>This reference has a 3-level structure:
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>1. *Chapter* - A big HTML page.
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>   - A chapter may apply to OSH, YSH, or both.
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>1. *Section* - An `&lt;h2&gt;` heading in a chapter
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>1. *Topic* - An `&lt;h3&gt;` heading in a chapter.  
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>   - It has a **globally unique** name like `doc-comment`, which is used in the
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>     `help` builtin.
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>   - A topic may apply to OSH, YSH, or both.
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>More terminology:
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>- *Table of Contents* - a doc with a dense list of topic links.
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>- *Card* - Some topics are exported as `help` builtin "cards".  They can be
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>  inline text, or a URL pointer.  A card may also link to POSIX or bash docs.
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#help-command"><code>help</code> command</a>
+<a class="ind0" href="#about">About</a>
+<a class="ind1" href="#terminology">Terminology</a>
+<div class="file-counts"> 144 lines, 104 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

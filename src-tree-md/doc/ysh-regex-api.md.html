@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ysh-regex-api.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    ysh-regex-api.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ysh-regex-api.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#perl-like-operator">Perl-Like <code>~</code> operator</a>
+<a class="ind0" href="#python-like-api">Python-like API</a>
+<a class="ind1" href="#search-returns-a-valuematch-object"><code>search()</code> returns a value.Match object</a>
+<a class="ind1" href="#leftmatch-for-iterative-matching-lexers"><code>leftMatch()</code> for Iterative matching / Lexers</a>
+<a class="ind0" href="#more-features">More Features</a>
+<a class="ind1" href="#named-captures">Named Captures</a>
+<a class="ind1" href="#type-conversion-funcs-a-better-scanf">Type Conversion Funcs - A Better <code>scanf()</code></a>
+<a class="ind1" href="#replacement-substitution">Replacement / Substitution</a>
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#appendix-python-like-wrappers-around-the-api">Appendix: Python-like wrappers around the API</a>
+<a class="ind1" href="#slurping-all-matches">Slurping All Matches</a>
+<a class="ind1" href="#split-by-pattern">Split by Pattern</a>
+<a class="ind0" href="#eggex-help-topics">Eggex Help Topics</a>
+<div class="file-counts"> 256 lines, 181 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>YSH Regex API - Convenient and Powerful</h1>
+<p>YSH has <a href="eggex.html">Egg Expressions</a>, a composable and readable syntax for
+regular expressions.  You can use <em>Eggex</em> with both:</p>
+<ul>
+<li>
+<p>A convenient Perl-like operator: <code>'mystr' ~ / [a-z]+/ </code></p>
+<ul>
+<li>access submatches with global <code>_group()</code>   <code>_start()</code>   <code>_end()</code></li>
+</ul>
+</li>
+<li>
+<p>A powerful Python-like API: <code>'mystr'.search(/ [a-z]+ /)</code> and <code>leftMatch()</code></p>
+<ul>
+<li>access submatches with <code>Match</code> object methods <code>m.group()</code>  
+<code>m.start()</code>   <code>m.end()</code></li>
+</ul>
+</li>
+</ul>
+<p>You can also use plain POSIX regular expressions (<a href="/cross-ref.html?tag=ERE#ERE">ERE</a>) instead of
+Eggex.</p>
+<div id="toc">
+</div>
+
+<h2 id="perl-like-operator">Perl-Like <code>~</code> operator</h2>
+<p>The <code>~</code> operator tests if a string matches a pattern.  The captured groups are
+available through &quot;global register&quot; functions starting with <code>_</code>.</p>
+<pre><code>var s = 'days 04-01 and 10-31'
+var eggex = /&lt;capture d+ as month&gt; '-' &lt;capture d+ as day&gt;/
+
+if (s ~ eggex) {
+  = _group(1)  # =&gt; '04', the first capture
+  = _group(2)  # =&gt; '01', the second capture
+
+  = _start(1)  # =&gt; 5, start index of the first capture
+  = _end(1)    # =&gt; 7, end index of the first capture
+}
+</code></pre>
+<p>The eggex pattern has <strong>named capture</strong> <code>as month</code>, so it's more typical to
+write:</p>
+<pre><code>if (s ~ eggex) {
+  = _group('month')  # =&gt; '04'
+  = _group('day')    # =&gt; '01'
+
+  = _start('month')  # =&gt; 5
+  = _end('month')    # =&gt; 7
+}
+</code></pre>
+<p>You can test if a string does <strong>not</strong> match a pattern with <code>!~</code>:</p>
+<pre><code>if (s !~ / space /) {
+  echo 'no whitespace'
+}
+</code></pre>
+<p>The pattern can also be a string, in plain <a href="/cross-ref.html?tag=ERE#ERE">ERE</a> syntax:</p>
+<pre><code>if (s ~ '([[:digit:]]+)') {
+  = _group(1)
+}
+</code></pre>
+<p>Help topics:</p>
+<ul>
+<li><a href="ref/chap-expr-lang.html#match-ops">match-ops</a>
+<ul>
+<li><a href="ref/chap-builtin-func.html#_group"><code>_group()</code></a></li>
+<li><a href="ref/chap-builtin-func.html#_start"><code>_start()</code></a></li>
+<li><a href="ref/chap-builtin-func.html#_end"><code>_end()</code></a></li>
+</ul>
+</li>
+</ul>
+<h2 id="python-like-api">Python-like API</h2>
+<h3 id="search-returns-a-valuematch-object"><code>search()</code> returns a value.Match object</h3>
+<p>The <code>search()</code> method is like the <code>~</code> operator, but it returns either <code>null</code> or
+a <code>Match</code> object.</p>
+<p><code>Match</code> objects have <code>group()</code>, <code>start()</code>, and <code>end()</code> methods.</p>
+<pre><code>var m = 's'.search(eggex)
+if (m) {  # test if it  matched
+  = m.group('month')  # =&gt; '04'
+  = m.group('day')    # =&gt; '01'
+}
+</code></pre>
+<p>You can search from a given starting position:</p>
+<pre><code>var m = 's'.search(eggex, pos=12)
+if (m) {
+  = m.group('month')  # =&gt; '10', first month after pos 12
+  = m.group('day')    # =&gt; '31', first day after pos 12
+}
+</code></pre>
+<p>The <code>search()</code> method is a bit like <code>Str.find()</code>, which searches for a
+substring rather than a pattern.</p>
+<p>Help topics:</p>
+<ul>
+<li><a href="ref/chap-type-method.html#search">Str.search()</a> for a pattern
+<ul>
+<li><a href="ref/chap-type-method.html#group">Match.group()</a></li>
+<li><a href="ref/chap-type-method.html#start">Match.start()</a></li>
+<li><a href="ref/chap-type-method.html#end">Match.end()</a></li>
+</ul>
+</li>
+<li><a href="ref/chap-type-method.html#find">Str.find()</a> a substring</li>
+</ul>
+<h3 id="leftmatch-for-iterative-matching-lexers"><code>leftMatch()</code> for Iterative matching / Lexers</h3>
+<p>The <code>leftMatch()</code> method is like <code>search()</code>, but the string must match the
+pattern at the left-most position.</p>
+<p>It's useful for writing iterative lexers.</p>
+<pre><code>var s = 'hi 123'
+
+var Name  = / &lt;capture [a-z]+ as name&gt; /
+var Num   = / &lt;capture d+ as num&gt; /
+var Space = / &lt;capture s+ as space&gt; /
+
+# 3 kinds of tokens.
+# (For CapWords variables, splicing @Name doesn't require @.)
+var lexer = / Name | Num | Space /
+
+var pos = 0  # start at position 0
+while (true) {
+  var m = s.leftMatch(lexer, pos=pos)
+  if (not m) {
+    break
+  }
+  # Test which subgroup matched
+  var id = null
+  if (m.group('name') !== null) {
+    setvar id = 'name'
+  } elif (m.group('num') !== null) {
+    setvar id = 'num'
+  } elif (m.group('space') !== null) {
+    setvar id = 'space'
+  }
+  # Calculate the token value
+  var end_pos = m.end(0)
+  var val = s[pos:end_pos]
+
+  echo &quot;Token $id $val&quot;
+
+  setvar pos = end_pos  # Advance position
+}
+</code></pre>
+<p>(YSH <code>leftMatch()</code> vs. <code>search()</code> is like Python's <code>re.match()</code> vs.
+<code>re.search().</code>)</p>
+<ul>
+<li>Help topic: <a href="ref/chap-type-method.html#leftMatch">leftMatch()</a></li>
+</ul>
+<h2 id="more-features">More Features</h2>
+<h3 id="named-captures">Named Captures</h3>
+<p>As noted above, you can name a capture group with say <code>&lt;capture d+ as month&gt;</code>,
+and access it with either</p>
+<ul>
+<li><code>_group('month')</code> for the global match</li>
+<li><code>m.group('month')</code> when using <code>Str</code> methods</li>
+</ul>
+<h3 id="type-conversion-funcs-a-better-scanf">Type Conversion Funcs - A Better <code>scanf()</code></h3>
+<p>You can also add <code>: funcName</code> to convert the captured string to a different
+value.</p>
+<pre><code>var pat = / &lt;capture d+ as month: int&gt; /
+if ('10-31' ~ pat) {
+  = _group('month')  # the integer 10, not the string '10'
+}
+</code></pre>
+<p>The <code>func</code> should accept a string, and return any type of value.</p>
+<p>Conversion funcs also work with positional captures: <code>/&lt;capture d+ : int&gt;/</code>.</p>
+<ul>
+<li>Help topic: <a href="ref/chap-expr-lang.html#re-capture">re-capture</a></li>
+</ul>
+<h3 id="replacement-substitution">Replacement / Substitution</h3>
+<p>We plan to use unevaluated string literals like <code>^&quot;hello $1&quot;</code> (&quot;quotations&quot;) as
+the replacement object.</p>
+<p>This is instead of custom Python's custom language like <code>'hello \g&lt;1&gt;</code>.</p>
+<pre><code># var new = s.replace(/&lt;capture d+ as month&gt;/, ^&quot;month is $month&quot;)
+</code></pre>
+<ul>
+<li>Help topic: <a href="ref/chap-type-method.html#replace">replace()</a></li>
+</ul>
+
+<h2 id="summary">Summary</h2>
+<p>YSH is designed to have the <strong>convenience</strong> of Perl and Awk, and the <strong>power</strong>
+of Python and JavaScript.</p>
+<p>Eggexes can be composed by <em>splicing</em>.  Splicing works on expressions, not
+strings.</p>
+<p>Replacement will use shell's string literal syntax, rather than a new
+<code>printf</code>-like mini-language.</p>
+<h2 id="appendix-python-like-wrappers-around-the-api">Appendix: Python-like wrappers around the API</h2>
+<h3 id="slurping-all-matches">Slurping All Matches</h3>
+<p>Python's <code>findall()</code> function can be emulated by using <code>search()</code> in a loop,
+similar to the lexer example above:</p>
+<pre><code>func findAll(s, pat) {
+  var pos = 0
+  var result = []
+  while (true) {
+    var m = s.search(pat, pos=pos)
+    if (not m) {
+      break
+    }
+    var left = m.start(0)
+    var right = m.end(0)
+    call result-&gt;append(s[left:right])
+    setvar pos = right
+  }
+  return (result)
+}
+
+var matches = findAll('days 04-01 and 10-31', / d+ '-' d+ /)
+json write (matches)  # =&gt; ['04-01', '10-31']
+</code></pre>
+<h3 id="split-by-pattern">Split by Pattern</h3>
+<p>Python's <code>re.split()</code> can also be emulated by using <code>search()</code> in a loop.</p>
+<h2 id="eggex-help-topics">Eggex Help Topics</h2>
+<ul>
+<li><a href="ref/chap-expr-lang.html#re-literal">re-literal</a></li>
+<li><a href="ref/chap-expr-lang.html#re-primitive">re-primitive</a></li>
+<li><a href="ref/chap-expr-lang.html#class-literal">class-literal</a></li>
+<li><a href="ref/chap-expr-lang.html#named-class">named-class</a></li>
+<li><a href="ref/chap-expr-lang.html#re-repeat">re-repeat</a></li>
+<li><a href="ref/chap-expr-lang.html#re-compound">re-compound</a></li>
+<li><a href="ref/chap-expr-lang.html#re-capture">re-capture</a></li>
+<li><a href="ref/chap-expr-lang.html#re-splice">re-splice</a></li>
+<li><a href="ref/chap-expr-lang.html#re-flags">re-flags</a></li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>YSH Regex API - Convenient and Powerful
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>=======================================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>YSH has [Egg Expressions](eggex.html), a composable and readable syntax for
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>regular expressions.  You can use *Eggex* with both:
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>- A convenient Perl-like operator: `'mystr' ~ / [a-z]+/ `
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>  - access submatches with global `_group()` &amp;nbsp; `_start()` &amp;nbsp; `_end()`
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>- A powerful Python-like API: `'mystr'.search(/ [a-z]+ /)` and `leftMatch()`
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>  - access submatches with `Match` object methods `m.group()` &amp;nbsp;
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>    `m.start()` &amp;nbsp; `m.end()`
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>You can also use plain POSIX regular expressions ([ERE]($xref)) instead of
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>Eggex.
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>&lt;!--
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>TODO: need $help-topic shortcut
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>- [`_group()`]($help-topic:_group)
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>- [`Match.group()`]($help-topic:group)
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>- [`Str.search()`]($help-topic:search)
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>- [`Str.leftMatch()`]($help-topic:leftMatch)
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>--&gt;
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>## Perl-Like `~` operator
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>The `~` operator tests if a string matches a pattern.  The captured groups are
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>available through "global register" functions starting with `_`.
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>    var s = 'days 04-01 and 10-31'
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>    var eggex = /&lt;capture d+ as month&gt; '-' &lt;capture d+ as day&gt;/
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    if (s ~ eggex) {
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>      = _group(1)  # =&gt; '04', the first capture
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>      = _group(2)  # =&gt; '01', the second capture
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>      = _start(1)  # =&gt; 5, start index of the first capture
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>      = _end(1)    # =&gt; 7, end index of the first capture
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>    }
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>The eggex pattern has **named capture** `as month`, so it's more typical to
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>write:
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    if (s ~ eggex) {
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>      = _group('month')  # =&gt; '04'
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>      = _group('day')    # =&gt; '01'
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>      = _start('month')  # =&gt; 5
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>      = _end('month')    # =&gt; 7
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>    }
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>You can test if a string does **not** match a pattern with `!~`:
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    if (s !~ / space /) {
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>      echo 'no whitespace'
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    }
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>The pattern can also be a string, in plain [ERE]($xref) syntax:
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>    if (s ~ '([[:digit:]]+)') {
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>      = _group(1)
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>    }
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>Help topics:
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>- [match-ops](ref/chap-expr-lang.html#match-ops)
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>  - [`_group()`](ref/chap-builtin-func.html#_group)
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>  - [`_start()`](ref/chap-builtin-func.html#_start)
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>  - [`_end()`](ref/chap-builtin-func.html#_end)
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>## Python-like API
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>### `search()` returns a value.Match object
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>The `search()` method is like the `~` operator, but it returns either `null` or
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>a `Match` object.
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>`Match` objects have `group()`, `start()`, and `end()` methods.
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>    var m = 's'.search(eggex)
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>    if (m) {  # test if it  matched
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>      = m.group('month')  # =&gt; '04'
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>      = m.group('day')    # =&gt; '01'
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>    }
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>You can search from a given starting position:
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>    var m = 's'.search(eggex, pos=12)
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>    if (m) {
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>      = m.group('month')  # =&gt; '10', first month after pos 12
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>      = m.group('day')    # =&gt; '31', first day after pos 12
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>    }
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>The `search()` method is a bit like `Str.find()`, which searches for a
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>substring rather than a pattern.
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>Help topics:
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>- [Str.search()](ref/chap-type-method.html#search) for a pattern
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>  - [Match.group()](ref/chap-type-method.html#group)
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>  - [Match.start()](ref/chap-type-method.html#start)
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>  - [Match.end()](ref/chap-type-method.html#end)
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>- [Str.find()](ref/chap-type-method.html#find) a substring
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>### `leftMatch()` for Iterative matching / Lexers
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>The `leftMatch()` method is like `search()`, but the string must match the
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>pattern at the left-most position.
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>It's useful for writing iterative lexers.
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>    var s = 'hi 123'
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>    var Name  = / &lt;capture [a-z]+ as name&gt; /
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>    var Num   = / &lt;capture d+ as num&gt; /
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>    var Space = / &lt;capture s+ as space&gt; /
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>    # 3 kinds of tokens.
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>    # (For CapWords variables, splicing @Name doesn't require @.)
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>    var lexer = / Name | Num | Space /
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>    var pos = 0  # start at position 0
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>    while (true) {
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>      var m = s.leftMatch(lexer, pos=pos)
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>      if (not m) {
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>        break
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>      }
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>      # Test which subgroup matched
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>      var id = null
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>      if (m.group('name') !== null) {
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>        setvar id = 'name'
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>      } elif (m.group('num') !== null) {
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>        setvar id = 'num'
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>      } elif (m.group('space') !== null) {
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>        setvar id = 'space'
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>      }
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>      # Calculate the token value
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>      var end_pos = m.end(0)
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>      var val = s[pos:end_pos]
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>      echo "Token $id $val"
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>      setvar pos = end_pos  # Advance position
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>    }
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>(YSH `leftMatch()` vs. `search()` is like Python's `re.match()` vs.
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>`re.search().`)
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>- Help topic: [leftMatch()](ref/chap-type-method.html#leftMatch)
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>## More Features
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>### Named Captures
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>As noted above, you can name a capture group with say `&lt;capture d+ as month&gt;`,
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>and access it with either
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>- `_group('month')` for the global match
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>- `m.group('month')` when using `Str` methods
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>### Type Conversion Funcs - A Better `scanf()`
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>You can also add `: funcName` to convert the captured string to a different
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>value.
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>    var pat = / &lt;capture d+ as month: int&gt; /
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>    if ('10-31' ~ pat) {
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>      = _group('month')  # the integer 10, not the string '10'
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>    }
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>The `func` should accept a string, and return any type of value.
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>Conversion funcs also work with positional captures: `/&lt;capture d+ : int&gt;/`.
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>- Help topic: [re-capture](ref/chap-expr-lang.html#re-capture)
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>### Replacement / Substitution
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>We plan to use unevaluated string literals like `^"hello $1"` ("quotations") as
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>the replacement object.
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>This is instead of custom Python's custom language like `'hello \g&lt;1&gt;`.
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>    # var new = s.replace(/&lt;capture d+ as month&gt;/, ^"month is $month")
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>- Help topic: [replace()](ref/chap-type-method.html#replace)
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>&lt;!--
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>Notes:
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>- replace() can be for both substring and eggex?
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>- replace() can also be a func taking a match object?
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>--&gt;
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>## Summary
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>YSH is designed to have the **convenience** of Perl and Awk, and the **power**
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>of Python and JavaScript.
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>Eggexes can be composed by *splicing*.  Splicing works on expressions, not
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>strings.
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>Replacement will use shell's string literal syntax, rather than a new
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>`printf`-like mini-language.
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>## Appendix: Python-like wrappers around the API
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>### Slurping All Matches
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>Python's `findall()` function can be emulated by using `search()` in a loop,
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>similar to the lexer example above:
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>    func findAll(s, pat) {
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>      var pos = 0
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>      var result = []
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>      while (true) {
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>        var m = s.search(pat, pos=pos)
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>        if (not m) {
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>          break
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>        }
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>        var left = m.start(0)
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>        var right = m.end(0)
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>        call result-&gt;append(s[left:right])
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>        setvar pos = right
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>      }
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>      return (result)
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>    }
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>    var matches = findAll('days 04-01 and 10-31', / d+ '-' d+ /)
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>    json write (matches)  # =&gt; ['04-01', '10-31']
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>### Split by Pattern
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>Python's `re.split()` can also be emulated by using `search()` in a loop.
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>## Eggex Help Topics
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>- [re-literal](ref/chap-expr-lang.html#re-literal)
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>- [re-primitive](ref/chap-expr-lang.html#re-primitive)
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>- [class-literal](ref/chap-expr-lang.html#class-literal)
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>- [named-class](ref/chap-expr-lang.html#named-class)
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>- [re-repeat](ref/chap-expr-lang.html#re-repeat)
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>- [re-compound](ref/chap-expr-lang.html#re-compound)
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>- [re-capture](ref/chap-expr-lang.html#re-capture)
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>- [re-splice](ref/chap-expr-lang.html#re-splice)
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>- [re-flags](ref/chap-expr-lang.html#re-flags)
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#perl-like-operator">Perl-Like <code>~</code> operator</a>
+<a class="ind0" href="#python-like-api">Python-like API</a>
+<a class="ind1" href="#search-returns-a-valuematch-object"><code>search()</code> returns a value.Match object</a>
+<a class="ind1" href="#leftmatch-for-iterative-matching-lexers"><code>leftMatch()</code> for Iterative matching / Lexers</a>
+<a class="ind0" href="#more-features">More Features</a>
+<a class="ind1" href="#named-captures">Named Captures</a>
+<a class="ind1" href="#type-conversion-funcs-a-better-scanf">Type Conversion Funcs - A Better <code>scanf()</code></a>
+<a class="ind1" href="#replacement-substitution">Replacement / Substitution</a>
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#appendix-python-like-wrappers-around-the-api">Appendix: Python-like wrappers around the API</a>
+<a class="ind1" href="#slurping-all-matches">Slurping All Matches</a>
+<a class="ind1" href="#split-by-pattern">Split by Pattern</a>
+<a class="ind0" href="#eggex-help-topics">Eggex Help Topics</a>
+<div class="file-counts"> 256 lines, 181 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

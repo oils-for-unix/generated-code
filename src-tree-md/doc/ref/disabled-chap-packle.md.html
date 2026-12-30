@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ref/disabled-chap-packle.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">ref</a>
+  /
+    disabled-chap-packle.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ref/disabled-chap-packle.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#atoms">Atoms</a>
+<a class="ind1" href="#null">Null</a>
+<a class="ind1" href="#bool">Bool</a>
+<a class="ind1" href="#int">Int</a>
+<a class="ind1" href="#float">Float</a>
+<a class="ind1" href="#bytes">Bytes</a>
+<a class="ind1" href="#unicode">Unicode</a>
+<a class="ind0" href="#compound">Compound</a>
+<a class="ind1" href="#list">List</a>
+<a class="ind1" href="#dict">Dict</a>
+<div class="file-counts"> 54 lines, 32 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>in_progress</th>
+      <th>all_docs_url</th>
+      <th>body_css_class</th>
+      <th>default_highlighter</th>
+      <th>preserve_anchor_case</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>yes</td>
+    <td>..</td>
+    <td>width40</td>
+    <td>oils-sh</td>
+    <td>yes</td>
+  </tr>
+</table>
+<h1>Packle</h1>
+<p>This chapter in the <a href="index.html">Oils Reference</a> describes Packle, a binary
+serialization format for object graphs.</p>
+<p>It's a secure subset of Python's <code>pickle</code> format.</p>
+<p>Advantages:</p>
+<ul>
+<li>Strings are length-prefixed, so they don't need to be escaped and unescaped.</li>
+<li>Exact float representation, with NaN, Inf, and -Inf values.</li>
+<li>Represent graphs, not just trees.  (Think &quot;JSON key sharing&quot;)</li>
+<li>Strict Byte strings and strict Unicode, not the mess of JSON strings.</li>
+</ul>
+<div id="toc">
+</div>
+<h2 id="atoms">Atoms</h2>
+<p>TODO: describe wire format.</p>
+<h3 id="null">Null</h3>
+<h3 id="bool">Bool</h3>
+<h3 id="int">Int</h3>
+<h3 id="float">Float</h3>
+<h3 id="bytes">Bytes</h3>
+<h3 id="unicode">Unicode</h3>
+<h2 id="compound">Compound</h2>
+<p>TODO: describe wire format.</p>
+<h3 id="list">List</h3>
+<h3 id="dict">Dict</h3>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>in_progress: yes
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: ..
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>body_css_class: width40
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>preserve_anchor_case: yes
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>---
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>Packle
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>======
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>This chapter in the [Oils Reference](index.html) describes Packle, a binary
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>serialization format for object graphs.
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>It's a secure subset of Python's `pickle` format.
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>Advantages:
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>- Strings are length-prefixed, so they don't need to be escaped and unescaped.
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>- Exact float representation, with NaN, Inf, and -Inf values.
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>- Represent graphs, not just trees.  (Think "JSON key sharing")
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>- Strict Byte strings and strict Unicode, not the mess of JSON strings.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>## Atoms
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>TODO: describe wire format.
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>### Null
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>### Bool
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>### Int
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>### Float
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>### Bytes
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>### Unicode
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>## Compound
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>TODO: describe wire format.
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>### List
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>### Dict
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>[JSON]: https://json.org
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#atoms">Atoms</a>
+<a class="ind1" href="#null">Null</a>
+<a class="ind1" href="#bool">Bool</a>
+<a class="ind1" href="#int">Int</a>
+<a class="ind1" href="#float">Float</a>
+<a class="ind1" href="#bytes">Bytes</a>
+<a class="ind1" href="#unicode">Unicode</a>
+<a class="ind0" href="#compound">Compound</a>
+<a class="ind1" href="#list">List</a>
+<a class="ind1" href="#dict">Dict</a>
+<div class="file-counts"> 54 lines, 32 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

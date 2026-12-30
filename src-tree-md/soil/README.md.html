@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>soil/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">soil</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/soil/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#server-setup">Server Setup</a>
+<a class="ind0" href="#data">Data</a>
+<a class="ind0" href="#tokens-authentication">Tokens / Authentication</a>
+<a class="ind0" href="#code">Code</a>
+<a class="ind0" href="#terminology">Terminology</a>
+<a class="ind0" href="#events">Events</a>
+<a class="ind0" href="#web-interface-security">Web Interface / Security</a>
+<a class="ind0" href="#notes">Notes</a>
+<a class="ind1" href="#idea-for-tuple-space">Idea For Tuple Space?</a>
+<div class="file-counts"> 186 lines, 134 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Soil</h1>
+<p>Continuous testing on many platforms.</p>
+<h2 id="server-setup">Server Setup</h2>
+<pre><code>soil/web-init.sh deploy  # deploy static assets and tools
+</code></pre>
+<h2 id="data">Data</h2>
+<pre><code>https://test.oils-for-unix.org/  # not Soil, Coil could be a better name
+
+  static-api/  # used by the maybe-merge task
+    github/
+      1234/  GITHUB_RUN_ID (or NUMBER)
+        dev-minimal  # file with status 0
+        cpp-small
+
+  github-jobs/
+    index.html  # pretty list of runs, links to commits/ and foo.wwz/index
+    raw.html  # flat
+    1234/  # GITHUB_RUN_NUMBER
+      dev-minimal.wwz/
+        index.html  # worker runs format-wwz-index for TSV -&gt; HTML
+      dev-minimal.{tsv,json}
+      cpp-small.wwz/
+        index.html
+      cpp-small.{tsv,json}
+    commits/
+
+  sourcehut-jobs/
+    index.html
+    raw.html
+    345/  # JOB_ID
+      dev-minimal.wwz/
+        index.html
+      dev-minimal.{tsv,json}
+    344/
+      cpp-small.wwz/
+        index.html
+      cpp-small.{tsv,json}
+    commits/   # index grouped by commit?
+      09ab09ab.html  # links to ../345/dev-minimal.wwz/
+      1010abab.html
+</code></pre>
+<h2 id="tokens-authentication">Tokens / Authentication</h2>
+<ul>
+<li><code>SOIL_GITHUB_API_TOKEN</code> - used by <code>maybe-merge</code> task, to use Github API to fast forward
+<ul>
+<li>appears in <code>.github/workflows/all-builds.yml</code> for <strong>only</strong> the <code>maybe-merge</code> task</li>
+</ul>
+</li>
+<li><code>OILS_GITHUB_KEY</code> - used by all tasks to publish HTML
+<ul>
+<li>
+<ul>
+<li>should really be called <code>OILS_SSH_FROM_GITHUB_ACTIONS</code></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>Running a job starts at either:</p>
+<ul>
+<li><code>.github/workflows/all-builds.yml</code> for Github Actions</li>
+<li><code>.builds/worker{1,2,3,4}.yml</code> for sourcehut</li>
+</ul>
+<p>The YAML files either:</p>
+<ul>
+<li>Directly invoke <code>soil/worker.sh</code> for a raw VM job.</li>
+<li>Invoke wrappers <code>soil/github-actions.sh</code> / <code>soil/sourcehut.sh</code>, which in turn
+uses <code>soil/host-shim.sh</code> to run a job in a container.
+<ul>
+<li>They wrappers also publish via SSH with <code>soil/web-worker.sh</code></li>
+</ul>
+</li>
+</ul>
+<p><code>soil/host-shim.sh</code> pulls and start an OCI container each node, and then runs
+<code>soil/worker.sh</code> inside the container.</p>
+<p><code>soil/worker.sh</code> runs the job, and publishes 3 files to <code>travis-ci.oilshell.org</code>:</p>
+<ol>
+<li>JSON metadata about the commit and build environment</li>
+<li>TSV metadata for each &quot;toil&quot; step</li>
+<li>A <code>.wwz</code> file (servable zip file) of logs</li>
+</ol>
+<p><code>soil/web.sh</code> is a wrapper around <code>soil/web.py</code>, and it runs on the SERVER
+(<code>travis-ci.oilshell.org</code>).  It reads and joins metadata from every job to
+construct <code>index.html</code> and <code>$RUN_NUMBER/index.html</code>.</p>
+<p>The server-side components are deployed by <code>soil/web-init.sh</code>.</p>
+<h2 id="terminology">Terminology</h2>
+<p>Three level hierarchy of executables:</p>
+<ul>
+<li>Run - A group of jobs run per commit, usually on different machines.
+Github has <code>GITHUB_RUN_{NUMBER,ID}</code>, but sourcehut lacks this concept.</li>
+<li>Job - A group of tasks run on the same machine, in the same container, or on a raw VM.</li>
+<li>Task - A shell command that's run within the Oil repo.  Tasks are currently
+run sequentially.</li>
+</ul>
+<p>TODO:</p>
+<ul>
+<li>Tasks need explicit dependencies</li>
+<li>Dynamically schedule tasks, and remove the idea of a job.  It should just be
+a flat list of tasks run per commit, on various machines, with
+dynamically-scheduled and resolved dependencies.</li>
+</ul>
+<h2 id="events">Events</h2>
+<ul>
+<li>
+<p>End Job.</p>
+<ul>
+<li>First upload wwz, tsv, and JSON last</li>
+<li>web.py can rewrites the following files in one pass, based on list-json
+state
+<ul>
+<li>github-jobs/tmp-$$.{index,raw}.html - shell script does mv</li>
+<li>github-jobs/commits/tmp-$$.$HASH.html - shell script does mv
+<ul>
+<li>this is based on github-jobs/$RUN/*.tsv -- similar to format-wwz-index</li>
+<li>or sourcehut-jobs/<em>/</em>.tsv and filtered by commit</li>
+</ul>
+</li>
+<li>github-jobs/tmp-$$.remove.txt - shell script does rm</li>
+</ul>
+</li>
+<li>status-api/github-jobs/$RUN/$job -- PUT this</li>
+</ul>
+</li>
+<li>
+<p>Start job.  TODO: This doesn't exist.</p>
+<ul>
+<li>github-jobs/index.html should show Started / Pass / Fail</li>
+</ul>
+</li>
+</ul>
+<h2 id="web-interface-security">Web Interface / Security</h2>
+<p>This one is a pure uploader, which you can borrow from picdir.</p>
+<pre><code>POST https://test.oils-for-unix.org/results
+  ?jobName=dev-minimal
+  &amp;workerHost=github
+</code></pre>
+<p>It does multi-part file upload of wwz, TSV, JSON, and saves the files.  Start
+with basic auth over HTTPS?  See picdir.</p>
+<pre><code>POST https://test.oils-for-unix.org/event
+
+  ?eventName=start
+  &amp;workerHost=github
+  &amp;runId=1234
+  &amp;jobName=dev-minimal
+
+  ?eventName=start
+  &amp;workerHost=sourcehut
+  &amp;jobId=345
+  &amp;jobName=dev-minimal
+
+  # whether to update the status-api
+  ?eventName=done
+  &amp;workerHost=github
+  &amp;runId=1234
+  &amp;jobName=dev-minimal
+  &amp;status=124
+  &amp;updateStatusApi=1
+</code></pre>
+<p>This PHP script can just run a shell script synchronously?  Events start and
+done are meant to be quick.</p>
+<p>Other events:</p>
+<ul>
+<li>begin pulling container</li>
+<li>done pulling container</li>
+<li>done with task, although we want to get rid of this abstraction</li>
+</ul>
+<h2 id="notes">Notes</h2>
+<h3 id="idea-for-tuple-space">Idea For Tuple Space?</h3>
+<p>Listening to <code>oilshell/oil</code>:</p>
+<ul>
+<li><code>dev-minimal</code>
+<ul>
+<li>Can a contributor quickly get started with the Oil repo?</li>
+<li>They just want to run bin/osh without installing much</li>
+</ul>
+</li>
+<li><code>ovm-tarball</code></li>
+<li><code>cpp</code></li>
+<li><code>other-tests</code></li>
+</ul>
+<p>Listening to <code>oilshell/tarballs</code>:</p>
+<ul>
+<li>Travis
+<ul>
+<li>OS X (bin-darwin)</li>
+</ul>
+</li>
+<li>Sourcehut
+<ul>
+<li>Alpine (bin-alpine)</li>
+<li>OpenBSD (bin-openbsd)</li>
+<li>Alternate architectures like ARM</li>
+</ul>
+</li>
+</ul>
+<p>All of these build both oil.ovm and oil-native.  Need maintainers.  We build
+them as a &quot;start&quot;.</p>
+<p>It would nice to implement this as SQL.</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Soil
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>====
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>Continuous testing on many platforms.
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>## Server Setup
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>    soil/web-init.sh deploy  # deploy static assets and tools
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>## Data
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>    https://test.oils-for-unix.org/  # not Soil, Coil could be a better name
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>      static-api/  # used by the maybe-merge task
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>        github/
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>          1234/  GITHUB_RUN_ID (or NUMBER)
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>            dev-minimal  # file with status 0
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>            cpp-small
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>      github-jobs/
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>        index.html  # pretty list of runs, links to commits/ and foo.wwz/index
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>        raw.html  # flat
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>        1234/  # GITHUB_RUN_NUMBER
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>          dev-minimal.wwz/
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>            index.html  # worker runs format-wwz-index for TSV -&gt; HTML
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>          dev-minimal.{tsv,json}
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>          cpp-small.wwz/
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>            index.html
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>          cpp-small.{tsv,json}
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>        commits/
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>      sourcehut-jobs/
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>        index.html
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>        raw.html
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>        345/  # JOB_ID
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>          dev-minimal.wwz/
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>            index.html
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>          dev-minimal.{tsv,json}
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>        344/
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>          cpp-small.wwz/
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>            index.html
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>          cpp-small.{tsv,json}
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>        commits/   # index grouped by commit?
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>          09ab09ab.html  # links to ../345/dev-minimal.wwz/
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>          1010abab.html
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>## Tokens / Authentication
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>- `SOIL_GITHUB_API_TOKEN` - used by `maybe-merge` task, to use Github API to fast forward
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>  - appears in `.github/workflows/all-builds.yml` for **only** the `maybe-merge` task
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>- `OILS_GITHUB_KEY` - used by all tasks to publish HTML
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>  - - should really be called `OILS_SSH_FROM_GITHUB_ACTIONS`
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>## Code
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>Running a job starts at either:
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>- `.github/workflows/all-builds.yml` for Github Actions
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>- `.builds/worker{1,2,3,4}.yml` for sourcehut
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>The YAML files either:
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>- Directly invoke `soil/worker.sh` for a raw VM job.
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>- Invoke wrappers `soil/github-actions.sh` / `soil/sourcehut.sh`, which in turn
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>  uses `soil/host-shim.sh` to run a job in a container.
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>  - They wrappers also publish via SSH with `soil/web-worker.sh`
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>`soil/host-shim.sh` pulls and start an OCI container each node, and then runs
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>`soil/worker.sh` inside the container.
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>`soil/worker.sh` runs the job, and publishes 3 files to `travis-ci.oilshell.org`:
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>1. JSON metadata about the commit and build environment
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>1. TSV metadata for each "toil" step
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>1. A `.wwz` file (servable zip file) of logs
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>`soil/web.sh` is a wrapper around `soil/web.py`, and it runs on the SERVER 
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>(`travis-ci.oilshell.org`).  It reads and joins metadata from every job to
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>construct `index.html` and `$RUN_NUMBER/index.html`.
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>The server-side components are deployed by `soil/web-init.sh`.
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>## Terminology
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>Three level hierarchy of executables:
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>- Run - A group of jobs run per commit, usually on different machines.
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>  Github has `GITHUB_RUN_{NUMBER,ID}`, but sourcehut lacks this concept.
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>- Job - A group of tasks run on the same machine, in the same container, or on a raw VM.
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>- Task - A shell command that's run within the Oil repo.  Tasks are currently
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>  run sequentially.
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>TODO:
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>- Tasks need explicit dependencies
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>- Dynamically schedule tasks, and remove the idea of a job.  It should just be
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>  a flat list of tasks run per commit, on various machines, with
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>  dynamically-scheduled and resolved dependencies.
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>## Events
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>- End Job.
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>  - First upload wwz, tsv, and JSON last
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>  - web.py can rewrites the following files in one pass, based on list-json
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>    state
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>    - github-jobs/tmp-$$.{index,raw}.html - shell script does mv
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>    - github-jobs/commits/tmp-$$.$HASH.html - shell script does mv
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>      - this is based on github-jobs/$RUN/*.tsv -- similar to format-wwz-index
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>      - or sourcehut-jobs/*/*.tsv and filtered by commit
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>    - github-jobs/tmp-$$.remove.txt - shell script does rm
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>  - status-api/github-jobs/$RUN/$job -- PUT this
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>- Start job.  TODO: This doesn't exist.
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>  - github-jobs/index.html should show Started / Pass / Fail
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>## Web Interface / Security
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>This one is a pure uploader, which you can borrow from picdir.
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>    POST https://test.oils-for-unix.org/results
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>      ?jobName=dev-minimal
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>      &amp;workerHost=github
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>It does multi-part file upload of wwz, TSV, JSON, and saves the files.  Start
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>with basic auth over HTTPS?  See picdir.
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>    POST https://test.oils-for-unix.org/event
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>      ?eventName=start
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>      &amp;workerHost=github
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>      &amp;runId=1234
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>      &amp;jobName=dev-minimal
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>      ?eventName=start
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>      &amp;workerHost=sourcehut
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>      &amp;jobId=345
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>      &amp;jobName=dev-minimal
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>      # whether to update the status-api
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>      ?eventName=done
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>      &amp;workerHost=github
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>      &amp;runId=1234
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>      &amp;jobName=dev-minimal
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>      &amp;status=124
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>      &amp;updateStatusApi=1
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>This PHP script can just run a shell script synchronously?  Events start and
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>done are meant to be quick.
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>Other events:
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>- begin pulling container
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>- done pulling container
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>- done with task, although we want to get rid of this abstraction
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>## Notes
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>### Idea For Tuple Space?
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>Listening to `oilshell/oil`:
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>- `dev-minimal`
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>  - Can a contributor quickly get started with the Oil repo?
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>  - They just want to run bin/osh without installing much
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>- `ovm-tarball`
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>- `cpp`
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>- `other-tests`
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>Listening to `oilshell/tarballs`:
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>- Travis
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>  - OS X (bin-darwin)
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>- Sourcehut
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>  - Alpine (bin-alpine)
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>  - OpenBSD (bin-openbsd)
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>  - Alternate architectures like ARM
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>All of these build both oil.ovm and oil-native.  Need maintainers.  We build
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>them as a "start".
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>It would nice to implement this as SQL.
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#server-setup">Server Setup</a>
+<a class="ind0" href="#data">Data</a>
+<a class="ind0" href="#tokens-authentication">Tokens / Authentication</a>
+<a class="ind0" href="#code">Code</a>
+<a class="ind0" href="#terminology">Terminology</a>
+<a class="ind0" href="#events">Events</a>
+<a class="ind0" href="#web-interface-security">Web Interface / Security</a>
+<a class="ind0" href="#notes">Notes</a>
+<a class="ind1" href="#idea-for-tuple-space">Idea For Tuple Space?</a>
+<div class="file-counts"> 186 lines, 134 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/upgrade-breakage.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    upgrade-breakage.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/upgrade-breakage.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#reasons-for-upgrading">Reasons for Upgrading</a>
+<a class="ind0" href="#syntax-changes">Syntax Changes</a>
+<a class="ind1" href="#if-and-while-take-expressions-not-subshell-commands"><code>if ( )</code> and <code>while ( )</code> take expressions, not subshell commands</a>
+<a class="ind1" href="#is-spliced-command-sub-not-extended-glob"><code>@()</code> is spliced command sub, not extended glob</a>
+<a class="ind1" href="#rcusers-is-a-raw-string-not-joined-strings"><code>r'c:\Users\'</code> is a raw string, not joined strings</a>
+<a class="ind1" href="#globs-cant-start-with">globs can't start with <code>[</code></a>
+<a class="ind0" href="#unsupported">Unsupported</a>
+<a class="ind1" href="#extended-globs-in-word-evaluation">Extended Globs in Word Evaluation</a>
+<a class="ind0" href="#more-quotes-may-be-needed">More Quotes May Be Needed</a>
+<a class="ind1" href="#with-yshupgrade-options">With <code>ysh:upgrade</code> Options</a>
+<a class="ind1" href="#unconditionally">Unconditionally</a>
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#shell-functions-vs-procs">Shell Functions vs. Procs</a>
+<a class="ind1" href="#editor-vs-enveditor">$EDITOR vs. ENV.EDITOR</a>
+<a class="ind1" href="#acknowledgments">Acknowledgments</a>
+<div class="file-counts"> 210 lines, 131 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>What Breaks When You Upgrade to YSH</h1>
+<p>Only a few things break when you put this at the top of a shell script:</p>
+<pre><code>shopt --set ysh:upgrade
+</code></pre>
+<p>This doc enumerates and explains them.</p>
+<div id="toc">
+</div>
+<h2 id="reasons-for-upgrading">Reasons for Upgrading</h2>
+<p>First, let's emphasize the <strong>good</strong> things that happen when you upgrade:</p>
+<ul>
+<li>You can write <code>if (x &gt; 0)</code> instead of <code>if [ &quot;$x&quot; -gt 0 ]</code>.</li>
+<li>You can pass blocks to commands, like <code>cd /tmp { echo $PWD }</code></li>
+<li><a href="simple-word-eval.html">Simple Word Evaluation</a>: You can write <code>$var</code> instead
+of <code>&quot;$var&quot;</code>, and splice arrays with <code>@myarray</code>.</li>
+<li><a href="error-handling.html">Reliable Error Handling</a> becomes the default.</li>
+<li>... and more</li>
+</ul>
+<p>You can also use <code>bin/osh</code> indefinitely, in which case you don't need to read
+this doc.  <a href="/cross-ref.html?tag=osh-language#osh-language">OSH</a> is a highly compatible Unix shell.</p>
+<h2 id="syntax-changes">Syntax Changes</h2>
+<p>Now onto the breakages.  Most of them are <strong>unlikely</strong>, but worth noting.</p>
+<h3 id="if-and-while-take-expressions-not-subshell-commands"><code>if ( )</code> and <code>while ( )</code> take expressions, not subshell commands</h3>
+<p>Code like <code>if ( ls /tmp )</code> is valid shell, but it's almost always a misuse of
+the language.  Parentheses mean <strong>subshell</strong>, not grouping as in C or Python.</p>
+<p>In YSH:</p>
+<ul>
+<li>Use <code>if (x &gt; 0)</code> for true/false expressions</li>
+<li>Use the <code>forkwait</code> builtin for subshells, which are uncommon.  (It's like
+invoking the <code>fork</code> builtin, then the <code>wait</code> builtin.)</li>
+</ul>
+<p>No:</p>
+<pre><code>( cd /tmp; rm *.sh )
+</code></pre>
+<p>Yes:</p>
+<pre><code>forkwait {
+  cd /tmp
+  rm *.sh
+}
+</code></pre>
+<p>Better:</p>
+<pre><code>cd /tmp {  # no process created
+  rm *.sh
+}
+echo $PWD  # restored
+</code></pre>
+<p>(Option <code>parse_paren</code> is part of group <code>ysh:upgrade</code>.)</p>
+<h3 id="is-spliced-command-sub-not-extended-glob"><code>@()</code> is spliced command sub, not extended glob</h3>
+<p>YSH doesn't have implicit word splitting, so we want <code>@(seq 3)</code> to be
+consistent with <code>$(hostname)</code>.  They're related in the same way that <code>@myarray</code>
+and <code>$mystr</code> are.</p>
+<p>This means that <code>@()</code> is no longer extended glob, and <code>,()</code> is an alias.</p>
+<p>No:</p>
+<pre><code>echo @(*.cc|*.h)
+</code></pre>
+<p>Use this YSH alias instead:</p>
+<pre><code>echo ,(*.cc|*.h)
+</code></pre>
+<p>(Option <code>parse_at</code> is part of group <code>ysh:upgrade</code>.)</p>
+<h3 id="rcusers-is-a-raw-string-not-joined-strings"><code>r'c:\Users\'</code> is a raw string, not joined strings</h3>
+<p>The meaning of <code>\</code> within string literals can be confusing, so YSH
+distinguishes them like this:</p>
+<ul>
+<li><code>$'foo\n'</code>
+<ul>
+<li>The <code>$</code> prefix means that C-style backslash escapes are respected.</li>
+</ul>
+</li>
+<li><code>r'c:\Users\'</code>
+<ul>
+<li>The <code>r</code> prefix means the backslashes are literal.</li>
+<li>In shell this is written <code>'c:\Users\'</code>.  YSH accepts this in command mode
+for compatibility, but not expression mode.</li>
+</ul>
+</li>
+</ul>
+<p>The prefix <strong>changes</strong> the meaning of commands like:</p>
+<pre><code>echo r'foo'
+# =&gt; foo in YSH
+# =&gt; rfoo in shell, because of implicit joining
+</code></pre>
+<p>Instead, write <code>'rfoo'</code> if that's what you mean.</p>
+<p>(Option <code>parse_raw_string</code> is part of group <code>ysh:upgrade</code>.)</p>
+<h3 id="globs-cant-start-with">globs can't start with <code>[</code></h3>
+<p>In a command, the <code>[</code> character starts a lazy arg list:</p>
+<pre><code>assert [42 === x]
+</code></pre>
+<p>In shell, <code>[</code> is part of the glob syntax:</p>
+<pre><code>echo [ch]  # extremely rare pattern matching c or h
+</code></pre>
+<p>This is more common, and still works:</p>
+<pre><code>echo *.[ch]
+</code></pre>
+<p>You can still express the former by explicitly invoking <code>glob('[ch]')</code>.</p>
+<p>(Option <code>parse_bracket</code> is part of group <code>ysh:upgrade</code>.)</p>
+<h2 id="unsupported">Unsupported</h2>
+<h3 id="extended-globs-in-word-evaluation">Extended Globs in Word Evaluation</h3>
+<p>Like regular globs, the extended glob syntax is used in two ways:</p>
+<ol>
+<li>Pattern matching
+<ul>
+<li><code>case</code></li>
+<li>Bash boolean expressions like <code>[[ x == !(*.cc|*.h) ]]</code></li>
+</ul>
+</li>
+<li>Word Evaluation
+<ul>
+<li>commands like <code>cp !(*.cc|*.h) /tmp</code></li>
+<li>arrays like <code>local -a myarray=( !(*.cc|*.h) )</code></li>
+<li>Shell-style <code>for</code> loops</li>
+</ul>
+</li>
+</ol>
+<p>Extended globs are <strong>not</strong> supported in <a href="simple-word-eval.html">Simple Word
+Evaluation</a>, so you can't use them in the second way
+after upgrading.</p>
+<p>You may want to use the <code>find</code> command or <a href="eggex.html">Egg expressions</a>
+instead.</p>
+<p>(Option <code>simple_word_eval</code> is part of group <code>ysh:upgrade</code>.)</p>
+<h2 id="more-quotes-may-be-needed">More Quotes May Be Needed</h2>
+<h3 id="with-yshupgrade-options">With <code>ysh:upgrade</code> Options</h3>
+<p>Option <code>parse_at</code>.  In YSH, <code>@</code> is used to splice arrays.  To pass a string
+<code>@foo</code> to a command, quote it like <code>'@foo'</code>.</p>
+<p>Option <code>parse_brace</code>.  Braces after commands start block arguments.  To change
+to a directory named <code>{</code>, quote it like <code>cd '{'</code>.</p>
+<p>Option <code>parse_equals</code>.  A statement like <code>x = 42</code> is a &quot;bare assignment&quot; or
+attribute.  To pass <code>=</code> to a command <code>x</code>, quote it like <code>x '='</code>.</p>
+<h3 id="unconditionally">Unconditionally</h3>
+<ul>
+<li>To avoid confusion with YSH's <code>=</code> operator, a word like <code>=x</code> can't be the first word in a command.
+To invoke such commands, quote them like <code>'=x'</code>.</li>
+<li>YSH has new keywords like <code>proc</code>, <code>const</code>, <code>var</code>, and <code>setvar</code>.  To use them
+as command names, quote them like <code>'proc'</code>.</li>
+</ul>
+<p>There is very little reason to use commands like <code>'=x'</code> and <code>'proc'</code>, so you
+will likely never run into this!</p>
+<h2 id="summary">Summary</h2>
+<p>This concludes the list of features that's broken when you upgrade from OSH to
+YSH.  We tried to keep this list as small as possible.</p>
+<p>There are other features that are <strong>discouraged</strong>, like <code>$(( x + 1 ))</code>, <code>(( i++ ))</code>, <code>[[ $s =~ $pat ]]</code>, and <code>${s%%prefix}</code>.  These have better alternatives in
+the YSH expression language, but they can still be used.  See <a href="idioms.html">YSH vs. Shell
+Idioms</a>.</p>
+<p>Also related: <a href="known-differences.html">Known Differences Between OSH and Other
+Shells</a>.</p>
+<h2 id="appendix">Appendix</h2>
+<p>Here are some notable <strong>non-breaking</strong> changes.</p>
+<h3 id="shell-functions-vs-procs">Shell Functions vs. Procs</h3>
+<p>Procs have truly local variables like Python and JavaScript.  There's no
+<a href="/cross-ref.html?tag=dynamic-scope#dynamic-scope">dynamic scope</a> rule, as with shell functions.</p>
+<p>This is something to be aware of, but isn't technically a breakage because
+shell functions still work the same way in YSH.</p>
+<h3 id="editor-vs-enveditor">$EDITOR vs. ENV.EDITOR</h3>
+<p>In YSH, env vars live in the <a href="ref/chap-special-var.html#ENV">ENV</a> dict.  So instead of <code>$EDITOR</code>, you should
+use <code>$[ENV.EDITOR]</code>.</p>
+<p>But doesn't break when you <code>shopt --set ysh:upgrade</code>, only when you use
+<code>bin/ysh</code>.</p>
+<h3 id="acknowledgments">Acknowledgments</h3>
+<p>Thank you to <code>ca2013</code> for reviewing this doc.</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>What Breaks When You Upgrade to YSH
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>===================================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>Only a few things break when you put this at the top of a shell script:
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>    shopt --set ysh:upgrade
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>This doc enumerates and explains them.
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>## Reasons for Upgrading
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>First, let's emphasize the **good** things that happen when you upgrade:
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>- You can write `if (x &gt; 0)` instead of `if [ "$x" -gt 0 ]`.
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>- You can pass blocks to commands, like `cd /tmp { echo $PWD }`
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>- [Simple Word Evaluation](simple-word-eval.html): You can write `$var` instead
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  of `"$var"`, and splice arrays with `@myarray`.
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>- [Reliable Error Handling](error-handling.html) becomes the default.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- ... and more
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>You can also use `bin/osh` indefinitely, in which case you don't need to read
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>this doc.  [OSH]($xref:osh-language) is a highly compatible Unix shell.
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>## Syntax Changes
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>Now onto the breakages.  Most of them are **unlikely**, but worth noting.
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>### `if ( )` and `while ( )` take expressions, not subshell commands
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>Code like `if ( ls /tmp )` is valid shell, but it's almost always a misuse of
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>the language.  Parentheses mean **subshell**, not grouping as in C or Python.
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>In YSH:
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>- Use `if (x &gt; 0)` for true/false expressions
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>- Use the `forkwait` builtin for subshells, which are uncommon.  (It's like
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>  invoking the `fork` builtin, then the `wait` builtin.)
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>No:
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>    ( cd /tmp; rm *.sh )
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>Yes:
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    forkwait {
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>      cd /tmp
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>      rm *.sh
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>    }
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>Better:
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>    cd /tmp {  # no process created
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>      rm *.sh
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    }
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    echo $PWD  # restored
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>(Option `parse_paren` is part of group `ysh:upgrade`.)
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>### `@()` is spliced command sub, not extended glob 
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>YSH doesn't have implicit word splitting, so we want `@(seq 3)` to be
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>consistent with `$(hostname)`.  They're related in the same way that `@myarray`
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>and `$mystr` are.
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>This means that `@()` is no longer extended glob, and `,()` is an alias.
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>No:
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>    echo @(*.cc|*.h)
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>Use this YSH alias instead:
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    echo ,(*.cc|*.h)
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>(Option `parse_at` is part of group `ysh:upgrade`.)
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>### `r'c:\Users\'` is a raw string, not joined strings
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>The meaning of `\` within string literals can be confusing, so YSH
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>distinguishes them like this:
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>- `$'foo\n'` 
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>  - The `$` prefix means that C-style backslash escapes are respected.
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>- `r'c:\Users\'` 
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>  - The `r` prefix means the backslashes are literal.
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>  - In shell this is written `'c:\Users\'`.  YSH accepts this in command mode
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>    for compatibility, but not expression mode.
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>The prefix **changes** the meaning of commands like:
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>    echo r'foo'
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>    # =&gt; foo in YSH
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>    # =&gt; rfoo in shell, because of implicit joining
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>Instead, write `'rfoo'` if that's what you mean.
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>(Option `parse_raw_string` is part of group `ysh:upgrade`.)
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>### globs can't start with `[`
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>In a command, the `[` character starts a lazy arg list:
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>    assert [42 === x]
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>In shell, `[` is part of the glob syntax:
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>    echo [ch]  # extremely rare pattern matching c or h
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>This is more common, and still works:
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>    echo *.[ch]
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>You can still express the former by explicitly invoking `glob('[ch]')`.
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>(Option `parse_bracket` is part of group `ysh:upgrade`.)
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>## Unsupported
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>### Extended Globs in Word Evaluation
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>Like regular globs, the extended glob syntax is used in two ways:
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>1. Pattern matching 
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>   - `case` 
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>   - Bash boolean expressions like `[[ x == !(*.cc|*.h) ]]`
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>2. Word Evaluation
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>   - commands like `cp !(*.cc|*.h) /tmp`
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>   - arrays like `local -a myarray=( !(*.cc|*.h) )`
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>   - Shell-style `for` loops
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>Extended globs are **not** supported in [Simple Word
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>Evaluation](simple-word-eval.html), so you can't use them in the second way
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>after upgrading.
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>You may want to use the `find` command or [Egg expressions](eggex.html)
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>instead.
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>(Option `simple_word_eval` is part of group `ysh:upgrade`.)
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>## More Quotes May Be Needed
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>### With `ysh:upgrade` Options
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>Option `parse_at`.  In YSH, `@` is used to splice arrays.  To pass a string
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>`@foo` to a command, quote it like `'@foo'`.
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>Option `parse_brace`.  Braces after commands start block arguments.  To change
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>to a directory named `{`, quote it like `cd '{'`.
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>Option `parse_equals`.  A statement like `x = 42` is a "bare assignment" or
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>attribute.  To pass `=` to a command `x`, quote it like `x '='`.
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>### Unconditionally
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>- To avoid confusion with YSH's `=` operator, a word like `=x` can't be the first word in a command.
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>  To invoke such commands, quote them like `'=x'`.
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>- YSH has new keywords like `proc`, `const`, `var`, and `setvar`.  To use them
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>  as command names, quote them like `'proc'`.
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>There is very little reason to use commands like `'=x'` and `'proc'`, so you
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>will likely never run into this!
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>## Summary
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>This concludes the list of features that's broken when you upgrade from OSH to
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>YSH.  We tried to keep this list as small as possible.
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>There are other features that are **discouraged**, like `$(( x + 1 ))`, `(( i++
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>))`, `[[ $s =~ $pat ]]`, and `${s%%prefix}`.  These have better alternatives in
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>the YSH expression language, but they can still be used.  See [YSH vs. Shell
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>Idioms](idioms.html).
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>Also related: [Known Differences Between OSH and Other
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>Shells](known-differences.html).
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>## Appendix
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>Here are some notable **non-breaking** changes.
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>### Shell Functions vs. Procs
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>Procs have truly local variables like Python and JavaScript.  There's no
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>[dynamic scope]($xref:dynamic-scope) rule, as with shell functions.
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>This is something to be aware of, but isn't technically a breakage because
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>shell functions still work the same way in YSH.
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>### $EDITOR vs. ENV.EDITOR 
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>In YSH, env vars live in the [ENV][] dict.  So instead of `$EDITOR`, you should
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>use `$[ENV.EDITOR]`.
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>But doesn't break when you `shopt --set ysh:upgrade`, only when you use
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>`bin/ysh`.
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>[ENV]: ref/chap-special-var.html#ENV
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>### Acknowledgments
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>Thank you to `ca2013` for reviewing this doc.
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#reasons-for-upgrading">Reasons for Upgrading</a>
+<a class="ind0" href="#syntax-changes">Syntax Changes</a>
+<a class="ind1" href="#if-and-while-take-expressions-not-subshell-commands"><code>if ( )</code> and <code>while ( )</code> take expressions, not subshell commands</a>
+<a class="ind1" href="#is-spliced-command-sub-not-extended-glob"><code>@()</code> is spliced command sub, not extended glob</a>
+<a class="ind1" href="#rcusers-is-a-raw-string-not-joined-strings"><code>r'c:\Users\'</code> is a raw string, not joined strings</a>
+<a class="ind1" href="#globs-cant-start-with">globs can't start with <code>[</code></a>
+<a class="ind0" href="#unsupported">Unsupported</a>
+<a class="ind1" href="#extended-globs-in-word-evaluation">Extended Globs in Word Evaluation</a>
+<a class="ind0" href="#more-quotes-may-be-needed">More Quotes May Be Needed</a>
+<a class="ind1" href="#with-yshupgrade-options">With <code>ysh:upgrade</code> Options</a>
+<a class="ind1" href="#unconditionally">Unconditionally</a>
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#shell-functions-vs-procs">Shell Functions vs. Procs</a>
+<a class="ind1" href="#editor-vs-enveditor">$EDITOR vs. ENV.EDITOR</a>
+<a class="ind1" href="#acknowledgments">Acknowledgments</a>
+<div class="file-counts"> 210 lines, 131 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

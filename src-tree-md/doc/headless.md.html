@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/headless.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    headless.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/headless.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#the-general-idea">The General Idea</a>
+<a class="ind0" href="#how-to-write-a-client-for-a-headless-shell">How to Write a Client for a Headless Shell</a>
+<a class="ind1" href="#implement-the-fanos-protocol">Implement the FANOS Protocol</a>
+<a class="ind1" href="#send-commands-and-file-descriptors-to-the-server">Send Commands and File Descriptors to the &quot;Server&quot;</a>
+<a class="ind1" href="#query-shell-state-and-render-it-in-the-ui">Query Shell State and Render it in the UI</a>
+<a class="ind1" href="#example-code">Example Code</a>
+<a class="ind0" href="#related-links">Related Links</a>
+<div class="file-counts"> 94 lines, 61 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Oils Headless Mode: For Alternative UIs</h1>
+<p>A GUI or <a href="https://en.wikipedia.org/wiki/Text-based_user_interface">TUI</a> process can start Oils like this:</p>
+<pre><code>osh --headless
+</code></pre>
+<p>and send messages to it over a Unix domain socket.  In this mode, the language
+and shell state are <strong>decoupled</strong> from the user interface.</p>
+<p>This is a unique feature that other shells don't have!</p>
+<p>Note: This doc is <strong>in progress</strong>.  Join the <code>#shell-gui</code> channel on
+<a href="/cross-ref.html?tag=zulip#zulip">Zulip</a> for current information.</p>
+<div id="toc">
+</div>
+<h2 id="the-general-idea">The General Idea</h2>
+<p>The UI process should handle these things:</p>
+<ul>
+<li>Auto-completion.  It should use Oils for parsing, and not try to parse shell
+itself!</li>
+<li>History: Allow the user to retrieve commands typed in the past.</li>
+<li>Cancelling commands in progress.</li>
+<li>Optional: multiplexing among multiple headless shells.</li>
+</ul>
+<p>The shell process handles these things:</p>
+<ul>
+<li>Parsing and evaluating the language</li>
+<li>Maintaining state (shell options, variables, etc.)</li>
+</ul>
+<h2 id="how-to-write-a-client-for-a-headless-shell">How to Write a Client for a Headless Shell</h2>
+<h3 id="implement-the-fanos-protocol">Implement the FANOS Protocol</h3>
+<p>FANOS stands for <em>File descriptors and Netstrings Over Sockets</em>.  It's a
+<strong>control</strong> protocol that already has 2 implementations, which are very small:</p>
+<ul>
+<li><a href="https://github.com/oils-for-unix/oils/blob/master/client/py_fanos.py">client/py_fanos.py</a>: 102 lines of code</li>
+<li><a href="https://github.com/oils-for-unix/oils/blob/master/cpp/fanos_shared.c">cpp/fanos_shared.c</a>: 215 lines of code</li>
+</ul>
+<h3 id="send-commands-and-file-descriptors-to-the-server">Send Commands and File Descriptors to the &quot;Server&quot;</h3>
+<p>List of commands:</p>
+<ul>
+<li><code>EVAL</code>.  Parse and evaluate a shell command.  The logic is similar to the
+<code>eval</code> and <code>source</code> builtins.
+<ul>
+<li>It can be used for both user-entered commands and &quot;behind the scenes&quot;
+functions for the shell UI.</li>
+<li>The stdin, stdout, and stderr of <strong>the shell and its child processes</strong> will
+be redirected to the descriptors you pass.</li>
+<li>There's no history expansion for now.  The UI can implement this itself,
+and Oils may be able to help.</li>
+</ul>
+</li>
+</ul>
+<p>TODO: More commands.</p>
+<h3 id="query-shell-state-and-render-it-in-the-ui">Query Shell State and Render it in the UI</h3>
+<p>You may want to use commands like these to draw the UI:</p>
+<ul>
+<li><code>echo ${PS1@P}</code> -- render the prompt</li>
+<li><code>echo $PWD $_</code> -- get the current directory and current status</li>
+</ul>
+<p>You can redirect them to a pipe, rather than displaying them in the terminal.</p>
+<p>Remember that a fundamental difference between a REPL and a GUI is that a GUI
+<strong>shows state</strong> explicitly.  This is a good thing and you should take advantage
+of it!</p>
+<h3 id="example-code">Example Code</h3>
+<p>See <a href="https://github.com/oils-for-unix/oils/blob/master/client/headless_demo.py">client/headless_demo.py</a>.  This is pure Python code that's
+divorced from the rest of Oils.</p>
+<h2 id="related-links">Related Links</h2>
+<p>Feel free to edit these pages:</p>
+<ul>
+<li><a href="https://github.com/oils-for-unix/oils/wiki/Headless-Mode">Headless Mode</a> on the wiki.  We want there to be a rich ecosystem of
+interactive shells built upon Oils.</li>
+<li><a href="https://github.com/oils-for-unix/oils/wiki/Interactive-Shell">Interactive Shell</a> on the wiki.  Be inspired by these nice projects, many
+of which have screenshots!</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Oils Headless Mode: For Alternative UIs
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>=======================================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>A GUI or [TUI][] process can start Oils like this:
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>    osh --headless
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>and send messages to it over a Unix domain socket.  In this mode, the language
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>and shell state are **decoupled** from the user interface.
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>This is a unique feature that other shells don't have!
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>[TUI]: https://en.wikipedia.org/wiki/Text-based_user_interface
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>Note: This doc is **in progress**.  Join the `#shell-gui` channel on
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>[Zulip]($xref:zulip) for current information.
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>## The General Idea
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>The UI process should handle these things:
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>- Auto-completion.  It should use Oils for parsing, and not try to parse shell
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>  itself!
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>- History: Allow the user to retrieve commands typed in the past.
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>- Cancelling commands in progress.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>- Optional: multiplexing among multiple headless shells.
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>The shell process handles these things:
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>- Parsing and evaluating the language
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>- Maintaining state (shell options, variables, etc.)
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>## How to Write a Client for a Headless Shell
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>### Implement the FANOS Protocol
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>FANOS stands for *File descriptors and Netstrings Over Sockets*.  It's a
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>**control** protocol that already has 2 implementations, which are very small:
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>- [client/py_fanos.py]($oils-src): 102 lines of code
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>- [cpp/fanos_shared.c]($oils-src): 215 lines of code
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>### Send Commands and File Descriptors to the "Server"
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>List of commands:
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>- `EVAL`.  Parse and evaluate a shell command.  The logic is similar to the
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>  `eval` and `source` builtins.
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>  - It can be used for both user-entered commands and "behind the scenes"
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>    functions for the shell UI.
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>  - The stdin, stdout, and stderr of **the shell and its child processes** will
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>    be redirected to the descriptors you pass.
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>  - There's no history expansion for now.  The UI can implement this itself,
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    and Oils may be able to help.
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>TODO: More commands.
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>### Query Shell State and Render it in the UI
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>You may want to use commands like these to draw the UI:
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>- `echo ${PS1@P}` -- render the prompt
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>- `echo $PWD $_` -- get the current directory and current status
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>You can redirect them to a pipe, rather than displaying them in the terminal.
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>Remember that a fundamental difference between a REPL and a GUI is that a GUI
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>**shows state** explicitly.  This is a good thing and you should take advantage
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>of it!
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>### Example Code
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>See [client/headless_demo.py]($oils-src).  This is pure Python code that's
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>divorced from the rest of Oils.
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>## Related Links
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>Feel free to edit these pages:
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>- [Headless Mode][] on the wiki.  We want there to be a rich ecosystem of
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>  interactive shells built upon Oils.
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>- [Interactive Shell][] on the wiki.  Be inspired by these nice projects, many
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>  of which have screenshots! 
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>[Headless Mode]: https://github.com/oils-for-unix/oils/wiki/Headless-Mode
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>[Interactive Shell]: https://github.com/oils-for-unix/oils/wiki/Interactive-Shell
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#the-general-idea">The General Idea</a>
+<a class="ind0" href="#how-to-write-a-client-for-a-headless-shell">How to Write a Client for a Headless Shell</a>
+<a class="ind1" href="#implement-the-fanos-protocol">Implement the FANOS Protocol</a>
+<a class="ind1" href="#send-commands-and-file-descriptors-to-the-server">Send Commands and File Descriptors to the &quot;Server&quot;</a>
+<a class="ind1" href="#query-shell-state-and-render-it-in-the-ui">Query Shell State and Render it in the UI</a>
+<a class="ind1" href="#example-code">Example Code</a>
+<a class="ind0" href="#related-links">Related Links</a>
+<div class="file-counts"> 94 lines, 61 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/j8-notation.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    j8-notation.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/j8-notation.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#quick-picture">Quick Picture</a>
+<a class="ind0" href="#goals">Goals</a>
+<a class="ind0" href="#reference">Reference</a>
+<a class="ind1" href="#todo-diagrams">TODO / Diagrams</a>
+<a class="ind0" href="#j8-strings-unicode-and-bytes">J8 Strings - Unicode and bytes</a>
+<a class="ind1" href="#review-of-json-strings">Review of JSON strings</a>
+<a class="ind1" href="#j8-description">J8 Description</a>
+<a class="ind1" href="#whats-representable-by-each-style">What's representable by each style?</a>
+<a class="ind1" href="#assymmetry-of-encoders-and-decoders">Assymmetry of Encoders and Decoders</a>
+<a class="ind1" href="#ysh-has-2-of-the-3-styles">YSH has 2 of the 3 styles</a>
+<a class="ind1" href="#j8-strings-vs-posix-shell-strings">J8 Strings vs. POSIX Shell Strings</a>
+<a class="ind0" href="#json8-tree-shaped-records">JSON8 - Tree-Shaped Records</a>
+<a class="ind1" href="#review-of-json">Review of JSON</a>
+<a class="ind1" href="#json8-description">JSON8 Description</a>
+<a class="ind0" href="#j8-lines-lines-of-text">J8 Lines - Lines of Text</a>
+<a class="ind2" href="#related">Related</a>
+<a class="ind0" href="#tsv8-table-shaped-text">TSV8 - Table-Shaped Text</a>
+<a class="ind1" href="#review-of-tsv">Review of TSV</a>
+<a class="ind1" href="#tsv8-description">TSV8 Description</a>
+<a class="ind1" href="#design-notes">Design Notes</a>
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#related-links">Related Links</a>
+<a class="ind1" href="#future-work">Future Work</a>
+<a class="ind0" href="#faq">FAQ</a>
+<a class="ind1" href="#why-are-byte-escapes-spelled-yff-and-not-xff-as-in-c">Why are byte escapes spelled <code>\yff</code>, and not <code>\xff</code> as in C?</a>
+<a class="ind1" href="#why-have-both-u-and-b-strings-if-only-b-is-technically-needed">Why have both <code>u''</code> and <code>b''</code> strings, if only <code>b''</code> is technically needed?</a>
+<a class="ind1" href="#why-not-use-double-quotes-like-u-and-b">Why not use double quotes like <code>u&quot;&quot;</code> and <code>b&quot;&quot;</code>?</a>
+<a class="ind1" href="#how-do-i-write-a-j8-encoder-and-decoder">How do I write a J8 encoder and decoder?</a>
+<a class="ind1" href="#should-a-j8-number-be-mapped-to-an-int-float-or-decimal-type">Should a J8 number be mapped to an Int, Float, or Decimal type?</a>
+<a class="ind0" href="#glossary">Glossary</a>
+<div class="file-counts"> 628 lines, 433 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>J8 Notation - Fixing the JSON-Unix Mismatch</h1>
+<p>J8 Notation is a set of text interchange formats.  It's a syntax for:</p>
+<ol>
+<li><strong>strings</strong> / bytes</li>
+<li>tree-shaped <strong>records</strong> (like <a href="/cross-ref.html?tag=JSON#JSON">JSON</a>)</li>
+<li>line-based <strong>streams</strong> (like Unix)</li>
+<li><strong>tables</strong> (like TSV)</li>
+</ol>
+<p>It's part of the Oils project, and is intended to solve the <em>JSON-Unix
+Mismatch</em>: the Unix kernel deals with bytes, while JSON deals with Unicode
+strings (plus UTF-16 errors).</p>
+<p>It's backward compatible with <a href="/cross-ref.html?tag=JSON#JSON">JSON</a>, and built on top of
+it.</p>
+<p>But just like JSON isn't only for JavaScript, J8 Notation isn't only for Oils.
+Any language understands JSON should also understand J8 Notation.</p>
+<p>(Note: J8 replaced the similar <a href="qsn.html">QSN</a> design in January
+2024.  QSN wasn't as compatible with both JSON and YSH code.)</p>
+<div id="toc">
+</div>
+<h2 id="quick-picture">Quick Picture</h2>
+<style>
+  .uni4 {
+    /* color: #111; */
+  }
+  .dq {
+    color: darkred;
+  }
+  .sq {
+    color: #111;
+  }
+</style>
+<p>There are 3 styles of J8 strings:</p>
+<pre style="font-size: x-large;">
+ <span class=dq>"</span>hi &#x1f642; \u<span class=uni4>D83D</span>\u<span class=uni4>DE42</span><span class=dq>"</span>      <span class="sh-comment"># JSON-style, with surrogate pair</span>
+
+<span class=sq>b'</span>hi &#x1f642; \yF0\y9F\y99\y82<span class=sq>'</span>  <span class="sh-comment"># Can be ANY bytes, including UTF-8</span>
+
+<span class=sq>u'</span>hi &#x1f642; \u{1F642}<span class=sq>'</span>         <span class="sh-comment"># nice alternative syntax</span>
+</pre>
+<p>They all denote the same decoded string — &quot;hi&quot; and two <code>U+1F642</code> smiley
+faces:</p>
+<pre style="font-size: x-large;">
+hi &#x1f642; &#x1f642;
+</pre>
+<p>Why did we add these <code>u''</code> and <code>b''</code> strings?</p>
+<ul>
+<li>We want to represent any string that a Unix kernel can emit (<code>argv</code> arrays,
+env variables, filenames, file contents, etc.)
+<ul>
+<li>J8 encoders emit <code>b''</code> strings to avoid losing information.</li>
+</ul>
+</li>
+<li><code>u''</code> strings are like <code>b''</code> strings, but they can only express valid
+Unicode strings.</li>
+</ul>
+
+<hr />
+<p>Now, starting with J8 strings, we define the formats JSON8:</p>
+<pre><code>{ name: &quot;Alice&quot;,
+  signature: b'\y01 ... \yff',  # binary data
+}
+</code></pre>
+<p>J8 Lines:</p>
+<pre><code>  doc/hello.md
+ &quot;doc/with spaces.md&quot;
+b'doc/with byte \yff.md'
+</code></pre>
+<p>and TSV8:</p>
+<pre><code>!tsv8   size    name
+!type   Int     Str
+        42        doc/hello.md
+        55       &quot;doc/with spaces.md&quot;
+        99      b'doc/with byte \yff.md'
+</code></pre>
+<p>Together, these are called <em>J8 Notation</em>.</p>
+<p>(JSON8 and TSV8 are still to be fully implemented in Oils.).</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li>Fix the <strong>JSON-Unix mismatch</strong>: all text formats should be able to express
+byte strings.
+<ul>
+<li>But it's OK to use plain JSON in Oils, e.g. when filenames are known to be
+strings.</li>
+</ul>
+</li>
+<li>Provide an option to avoid the surrogate pair / <strong>UTF-16 legacy</strong> of JSON.</li>
+<li>Allow expressing metadata about <strong>strings vs. bytes</strong>.</li>
+<li>Turn TSV into an <strong>exterior</strong> <a href="https://www.oilshell.org/blog/2018/11/30.html">data
+frame</a> format.
+<ul>
+<li>Unix tools like <code>awk</code>, <code>cut</code>, and <code>sort</code> already understand tables
+informally.</li>
+</ul>
+</li>
+</ol>
+
+<p>Non-goals:</p>
+<ol>
+<li>&quot;Replace&quot; JSON.  JSON8 is backward compatible with JSON, and sometimes the
+lossy encoding is OK.</li>
+<li>Resolve the strings vs. bytes dilemma in all situations.
+<ul>
+<li>Like JSON, our spec is <strong>syntactic</strong>.  We don't specify a mapping from J8
+strings to interior data types in any particular language.</li>
+</ul>
+</li>
+</ol>
+
+<h2 id="reference">Reference</h2>
+<p>See the <a href="ref/toc-data.html">Data Notation Table of Contents</a> in the <a href="ref/index.html">Oils
+Reference</a>.</p>
+<h3 id="todo-diagrams">TODO / Diagrams</h3>
+<ul>
+<li>Diagram of Evolution
+<ul>
+<li>JSON strings → J8 Strings</li>
+<li>J8 strings as a building block → JSON8 and TSV8</li>
+</ul>
+</li>
+<li>Venn Diagrams of Data Language Relationships
+<ul>
+<li>If you add the left &quot;gutter&quot; column, every TSV is valid TSV8.</li>
+<li>Every TSV8 is also syntactically valid TSV.  For example, you can import it
+into a spreadsheet, and remove/ignore the gutter column and type row.</li>
+<li>TODO: make a screenshot and test it</li>
+</ul>
+</li>
+<li>Doc: How to turn a JSON library into a J8 Notation library.
+<ul>
+<li>Issue: an interior type that can represent byte strings.</li>
+</ul>
+</li>
+</ul>
+<h2 id="j8-strings-unicode-and-bytes">J8 Strings - Unicode and bytes</h2>
+<p>Let's review JSON strings, and then describe J8 strings.</p>
+<h3 id="review-of-json-strings">Review of JSON strings</h3>
+<p>JSON strings are enclosed in double quotes, and may have these escape
+sequences:</p>
+<pre><code>\&quot;   \\   \/
+\b   \f   \n   \r   \t
+\u1234
+</code></pre>
+<p>Properties of JSON:</p>
+<ul>
+<li>The encoded form must also be valid UTF-8.</li>
+<li>The encoded form can't contain literal control characters, including literal
+tabs or newlines.  (This is good for TSV8, because it means a literal tab is
+always a field separator.)</li>
+</ul>
+<h3 id="j8-description">J8 Description</h3>
+<p>There are 3 <strong>styles</strong> of J8 strings:</p>
+<ol>
+<li>JSON strings <code>j&quot;&quot;</code>, which may be written <code>&quot;&quot;</code></li>
+<li><code>b''</code> strings</li>
+<li><code>u''</code> strings</li>
+</ol>
+<p><code>b''</code> strings have these escapes:</p>
+<pre><code>\yff                # byte escape
+\u{1f926}           # code point escape.  UTF-16 escapes like \u1234
+                    # are ILLEGAL
+\'                  # single quote, in addition to \&quot;
+\&quot;  \\  \/          # same as JSON
+\b  \f  \n  \r  \t  
+</code></pre>
+<p>(JSON-style double-quoted do not add the <code>\'</code> escape.  Except for the optional
+<code>j</code> prefix, they remain the same.)</p>
+<p>Examples:</p>
+<pre><code>b''
+b'hello'
+b'\\'
+b'&quot;double&quot; \'single\''
+b'nul byte \y00, unicode \u{1f642}'
+</code></pre>
+<p><code>u''</code> strings have all the same escapes, but <strong>not</strong> <code>\yff</code>.  This implies that
+they're always valid unicode strings.  (If JSON-style <code>\u1234</code> escapes were
+allowed, they wouldn't be.)</p>
+<p>Examples:</p>
+<pre><code>u''
+u'hello'
+u'unicode string \u{1f642}' 
+</code></pre>
+<p>A string <em>without</em> a prefix, like <code>'foo'</code>, is equivalent to <code>u'foo'</code>:</p>
+<pre><code> 'this is a u string'  # discouraged, unless the context is clear
+
+u'this is a u string'  # better to be explicit
+</code></pre>
+<h3 id="whats-representable-by-each-style">What's representable by each style?</h3>
+<style>
+#subset {
+    text-align: center;
+    background-color: #DEE;
+    padding-top: 0.5em; padding-bottom: 0.5em;
+    margin-left: 3em; margin-right: 3em;
+}
+.set {
+  font-size: x-large;     
+}
+</style>
+<p>These relationships might help you understand the 3 styles of strings:</p>
+<div id="subset">
+<p><span class="set">Strings representable by <code>u''</code></span><br/>
+= All Unicode Strings (no more and no less)</p>
+<p><b>⊂</b></p>
+<p><span class="set">Strings representable by <code>&quot;&quot;</code></span> (JSON-style)<br/>
+= All Unicode Strings <b>∪</b> Surrogate Half Errors</p>
+<p><b>⊂</b></p>
+<p><span class="set">Strings representable by <code>b''</code></span><br/>
+= All Byte Strings</p>
+</div>
+<p>Examples:</p>
+<ul>
+<li>The JSON message <code>&quot;\udd26&quot;</code> represents a string that's not Unicode — it
+has a surrogate half error.  This string is <strong>not</strong> representable with <code>u''</code>
+strings.</li>
+<li>The J8 message <code>b'\yff'</code> represents a byte string.  This string is <strong>not</strong>
+representable with JSON strings or <code>u''</code> strings.</li>
+</ul>
+<h3 id="assymmetry-of-encoders-and-decoders">Assymmetry of Encoders and Decoders</h3>
+<p>A few things to notice about J8 <strong>encoders</strong>:</p>
+<ol>
+<li>They can emit only <code>&quot;&quot;</code> strings, possibly using the Unicode replacement char
+<code>U+FFFD</code>.  This is a strict JSON encoder.</li>
+<li>They <em>must</em> emit <code>b''</code> strings to preserve all information, because <code>U+FFFD</code>
+replacement is lossy.</li>
+<li>They <em>never</em> need to emit <code>u''</code> strings.
+<ul>
+<li>This is because <code>&quot;&quot;</code> strings (and <code>b''</code> strings) can represent all values
+that <code>u''</code> strings can.  Still, <code>u''</code> strings may be desirable in some
+situations, like when you want <code>\u{1f642}</code> escapes, or to assert that a
+value must be a valid Unicode string.</li>
+</ul>
+</li>
+</ol>
+<p>On the other hand, J8 <strong>decoders</strong> must accept all 3 kinds of strings.</p>
+<h3 id="ysh-has-2-of-the-3-styles">YSH has 2 of the 3 styles</h3>
+<p>A nice property of YSH is that the <code>u''</code> and <code>b''</code> strings are valid code:</p>
+<pre><code>echo u'hi \u{1f642}'  # u respected in YSH, but not OSH
+
+var myBytes = b'\yff\yfe'
+</code></pre>
+<p>This is useful for correct code generation, and simplifies the language.</p>
+<p>But JSON-style strings aren't valid in YSH.  The two usages of double quotes
+can't really be reconciled, because JSON looks like <code>&quot;line\n&quot;</code> and shell looks
+like <code>&quot;x = ${myvar}&quot;</code>.</p>
+<h3 id="j8-strings-vs-posix-shell-strings">J8 Strings vs. POSIX Shell Strings</h3>
+<p>When the encoded form of a J8 string doesn't contain a <strong>backslash</strong>, it's
+identical to a POSIX shell string.</p>
+<p>In this case, it can make sense to omit the <code>u''</code> prefix.  Example:</p>
+<pre>
+shell_string='hi &#x1f642;'
+
+var ysh_str = u'hi &#x1f642;'
+
+var ysh_str =  'hi &#x1f642;'  <span class="sh-comment"># same thing</span>
+</pre>
+<p>An encoded J8 string has no backslashes when the original string has all these
+properties:</p>
+<ol>
+<li>Valid Unicode (no non-UTF-8 bytes).</li>
+<li>No ASCII control characters.  All bytes are <code>0x20</code> and greater.</li>
+<li>No backslashes or single quotes.  (All other required escapes are control
+characters.)</li>
+</ol>
+<h2 id="json8-tree-shaped-records">JSON8 - Tree-Shaped Records</h2>
+<p>Now that we've defined J8 strings, we can define JSON8, an obvious extension of
+JSON.</p>
+<p>(Not implemented yet.)</p>
+<h3 id="review-of-json">Review of JSON</h3>
+<p>See <a href="https://json.org">https://json.org</a></p>
+<pre><code>[primitive]     null   true   false
+[number]        42  -1.2e-4
+[string]        &quot;hello\n&quot;
+[array]         [1, 2, 3]
+[object]        {&quot;key&quot;: 42}
+</code></pre>
+<h3 id="json8-description">JSON8 Description</h3>
+<p>JSON8 is like JSON, but:</p>
+<ol>
+<li>All strings can be J8 strings — one of the <strong>3 styles</strong> describe
+above.</li>
+<li>Object/Dict keys may be <strong>unquoted</strong>, like <code>{age: 42}</code>
+<ul>
+<li>Unquoted keys must be a valid JS identifier name matching the pattern
+<code>[a-zA-Z_][a-zA-Z0-9_]*</code>.</li>
+</ul>
+</li>
+<li><strong>Trailing commas</strong> are allowed on objects and arrays: <code>{&quot;d&quot;: 42,}</code> and <code>[42,]</code></li>
+<li>End-of-line comments.  We use <code>#</code> to be consistent with shell.</li>
+</ol>
+
+<p>Example:</p>
+<pre><code>{ name: &quot;Bob&quot;,  # comment
+  age: 30,
+  sig: b'\y00\y01 ... \yff',  # trailing comma, binary data
+}
+</code></pre>
+
+<h2 id="j8-lines-lines-of-text">J8 Lines - Lines of Text</h2>
+<p><em>J8 Lines</em> is another format built on J8 strings.  Each line is either:</p>
+<ol>
+<li>An unquoted string, which must be valid UTF-8.  Whitespace is allowed, but
+not other ASCII control chars.</li>
+<li>A quoted J8 string (JSON style <code>&quot;&quot;</code> or J8-style <code>b'' u''</code>)</li>
+<li>An <strong>ignored</strong> empty line</li>
+</ol>
+<p>In all cases, leading and trailing whitespace is ignored.</p>
+<hr />
+<p>For example, 6 strings with weird characters could be represented like this:</p>
+<pre><code>  dir/with spaces.txt       # unquoted string must be UTF-8
+ &quot;dir/with newline \n.txt&quot;  # JSON-style 
+b'dir/with bytes \yff.txt'  # J8-style
+u'dir/unicode \u{3bc}'
+                            # ignored empty line
+ ''                         # empty string, not ignored
+ 'dir/unicode \u{3bc}'      # no prefix implies u''
+</code></pre>
+<p>Note that J8 strings always occupy <strong>one</strong> physical line, because they can't
+contain unescaped control characters, including newlines.</p>
+<p><em>J8 Lines</em> can be viewed as a simpler case of TSV8, described in the next
+section.</p>
+
+<h4 id="related">Related</h4>
+<ul>
+<li><a href="https://jsonlines.org/">https://jsonlines.org/</a> allows not just strings, but any value like <code>{}</code> and
+<code>[]</code>.  We could define an obvious &quot;JSON8 Lines&quot; format, which is different
+than &quot;J8 Lines&quot;.</li>
+</ul>
+<h2 id="tsv8-table-shaped-text">TSV8 - Table-Shaped Text</h2>
+<p>Let's review TSV, and then describe TSV8.</p>
+<h3 id="review-of-tsv">Review of TSV</h3>
+<p>TSV has a very short specification:</p>
+<ul>
+<li><a href="https://www.iana.org/assignments/media-types/text/tab-separated-values">https://www.iana.org/assignments/media-types/text/tab-separated-values</a></li>
+</ul>
+<p>Example:</p>
+<pre><code>name&lt;TAB&gt;age
+alice&lt;TAB&gt;44
+bob&lt;TAB&gt;33
+</code></pre>
+<p>Limitations:</p>
+<ul>
+<li>Fields can't contain tabs or newlines.</li>
+<li>There's no escaping, so unprintable bytes in field values result in an
+unprintable TSV file.</li>
+<li>Spaces are easy to confuse with tabs.</li>
+</ul>
+<h3 id="tsv8-description">TSV8 Description</h3>
+<p>TSV8 is like TSV with:</p>
+<ol>
+<li>A <code>!tsv8</code> prefix and required column names.</li>
+<li>An optional <code>!type</code> line, with types <code>Bool Int Float Str</code>.</li>
+<li>Other optional column attributes.</li>
+<li>Rows of data, each starting with an empty &quot;gutter&quot; column.</li>
+</ol>
+<p>Example:</p>
+<pre><code>!tsv8   age     name    
+!type   Int     Str     # optional types
+!other  x       y       # more column metadata
+        44        alice
+        33        bob
+         1       &quot;a\tb&quot;
+         2      b'nul \y00'
+         3      u'unicode \u{3bc}'
+</code></pre>
+<p>Types:</p>
+<pre><code>[Bool]      false   true
+[Int]       JSON numbers, restricted to [0-9]+
+[Float]     same as JSON
+[Str]       J8 string (any of the 3 styles)
+</code></pre>
+<p>Rules for cells:</p>
+<ol>
+<li>They can be any of 4 forms in J8 Lines:
+<ol>
+<li>Unquoted</li>
+<li>JSON-style <code>&quot;&quot;</code></li>
+<li><code>u''</code></li>
+<li><code>b''</code></li>
+</ol>
+</li>
+<li>Leading and trailing whitespace must be stripped, as in J8 Lines.</li>
+</ol>
+<p>TODO: What about empty cells?  Are they equivalent to <code>null</code>?  TSV apparently
+can't have empty cells, as the rule is <code>[character]+</code>, not <code>[character]+</code>.</p>
+<p>Column attributes:</p>
+<ul>
+<li><code>!format</code> could be Instant / Duration?</li>
+</ul>
+<h3 id="design-notes">Design Notes</h3>
+<p>TODO: This section will be filled in as we implement TSV8.</p>
+<ul>
+<li>
+<p>Null Issues:</p>
+<ul>
+<li>Are bools nullable?  Seems like no reason, but you could be missing</li>
+<li>Are ints nullable?  In SQL they probably are</li>
+<li>Are floats nullable?  Yes, like NA in R.</li>
+<li>Decoders can use a parallel typed column to indicate nulls?</li>
+</ul>
+</li>
+<li>
+<p>It's OK to use plain TSV in YSH programs as well.  You don't have to add
+types if you don't want to.</p>
+</li>
+</ul>
+<h2 id="summary">Summary</h2>
+<p>This document described an upgrade of JSON strings:</p>
+<ul>
+<li>J8 Strings (in 3 styles)</li>
+</ul>
+<p>And data formats that built on top of these strings:</p>
+<ul>
+<li>JSON8 - tree-shaped records</li>
+<li>J8 Lines - Unix streams</li>
+<li>TSV8 - table-shaped data</li>
+</ul>
+<h2 id="appendix">Appendix</h2>
+<h3 id="related-links">Related Links</h3>
+<ul>
+<li><a href="https://json.org/">https://json.org/</a></li>
+<li>JSON extensions
+<ul>
+<li><a href="https://json5.org/">https://json5.org/</a></li>
+<li><a href="https://nigeltao.github.io/blog/2021/json-with-commas-comments.html">JSON with Commas and
+Comments</a></li>
+<li>Survey: <a href="https://github.com/json-next/awesome-json-next">https://github.com/json-next/awesome-json-next</a></li>
+</ul>
+</li>
+</ul>
+<h3 id="future-work">Future Work</h3>
+<p>We could have an SEXP8 format for:</p>
+<ul>
+<li>Concrete syntax trees, with location information</li>
+<li>Textual IRs like WebAssembly</li>
+</ul>
+<h2 id="faq">FAQ</h2>
+<h3 id="why-are-byte-escapes-spelled-yff-and-not-xff-as-in-c">Why are byte escapes spelled <code>\yff</code>, and not <code>\xff</code> as in C?</h3>
+<p>We explicitly avoid confusion between <strong>bytes</strong> and <strong>code points</strong>:</p>
+<ul>
+<li>In JavaScript and Python, <code>\xff</code> is a synonym for the <strong>code point</strong> <code>U+00FF</code>
+(sometimes spelled <code>\u00ff</code>).
+<ul>
+<li>This code point is encoded in UTF-8 with the <strong>two</strong> bytes <code>0xc3 0xbf</code>.</li>
+</ul>
+</li>
+<li>On the other hand, <code>\yff</code> is always <strong>one</strong> byte, <code>0xff</code>.
+<ul>
+<li>It is invalid UTF-8.</li>
+</ul>
+</li>
+</ul>
+<p>So it's not clear if <code>\xff</code> means <code>U+00FF</code> or <code>0xff</code>.  So we chose the new
+notation that <code>\yff</code> to unambiguously mean <code>0xff</code>.</p>
+<p>This confusion is common.  For example, even though <code>&quot;\xff&quot;</code> is invalid JSON,
+one of Chrome's JSON encoders <a href="https://source.chromium.org/chromium/chromium/src/+/main:base/json/json_reader.h;l=27;drc=d0919138b7951c1a154cf802a68aad7904b6f4c9">mistakes it for a code
+point</a>, which is the exactly what we want to avoid.</p>
+<h3 id="why-have-both-u-and-b-strings-if-only-b-is-technically-needed">Why have both <code>u''</code> and <code>b''</code> strings, if only <code>b''</code> is technically needed?</h3>
+<p>A few reasons:</p>
+<ol>
+<li>Apps in languages like Python and Rust could make use of the distinction.
+Oils doesn't have a string/bytes distinction (on the &quot;interior&quot;), but many
+languages do.</li>
+<li>Using <code>u''</code> strings can avoid hacks like
+<a href="http://simonsapin.github.io/wtf-8/">WTF-8</a>, which is often required for
+round-tripping arbitrary JSON messages.  Our <code>u''</code> strings don't require
+WTF-8 because they can't represent surrogate halves.</li>
+<li><code>u''</code> strings add trivial weight to the spec, since compared to <code>b''</code>
+strings, they simply remove <code>\yff</code>.  This is true because <em>encoded</em> J8 strings
+must be valid UTF-8.</li>
+</ol>
+<h3 id="why-not-use-double-quotes-like-u-and-b">Why not use double quotes like <code>u&quot;&quot;</code> and <code>b&quot;&quot;</code>?</h3>
+<p>J8-style strings could have used double quotes.  But single quotes make the new
+styles more visually distinct from <code>&quot;&quot;</code>, and it allows <code>''</code> as a synonym for
+<code>u''</code>.</p>
+<p>Compared to <code>&quot;&quot;</code> strings, <code>''</code> strings don't have a UTF-16 legacy.</p>
+<h3 id="how-do-i-write-a-j8-encoder-and-decoder">How do I write a J8 encoder and decoder?</h3>
+<p>The list of errors at <a href="ref/chap-errors.html">ref/chap-errors.html</a> may be a
+good starting point.</p>
+<p>TODO: describe the Oils implementation.</p>
+<h3 id="should-a-j8-number-be-mapped-to-an-int-float-or-decimal-type">Should a J8 number be mapped to an Int, Float, or Decimal type?</h3>
+<p>J8 Notation is like JSON: it only specifies the syntax of messages on the wire.</p>
+<p>The mapping of text to types is left to implementers, and depends on the
+programming language:</p>
+<ul>
+<li>Languages like C, C++, and Rust have different sizes of ints and floats</li>
+<li>Languages like JavaScript favor floats</li>
+<li>It's valid to map to a Decimal type, if the language runtime supports it</li>
+</ul>
+<p>OSH and YSH happen to use <code>Int</code> and <code>Float</code>, but this is logically separate
+from J8 Notation.</p>
+<h2 id="glossary">Glossary</h2>
+<ul>
+<li><strong>J8 Strings</strong> - the building block for JSON8 and TSV8.  There are 3 similar
+syntaxes: <code>&quot;foo&quot;</code> and <code>b'foo'</code> and <code>u'foo'</code>.</li>
+<li><strong>JSON strings</strong> - double quoted strings <code>&quot;foo&quot;</code>.</li>
+<li><strong>J8-style strings</strong> - either <code>b'foo'</code> or <code>u'foo'</code>.</li>
+</ul>
+<p>Formats built on J8 strings:</p>
+<ul>
+<li><strong>J8 Lines</strong> - unquoted and J8 strings, one per line.</li>
+<li><strong>JSON8</strong> - An upgrade of JSON.</li>
+<li><strong>TSV8</strong> - An upgrade of TSV.</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>J8 Notation - Fixing the JSON-Unix Mismatch
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>===========
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>J8 Notation is a set of text interchange formats.  It's a syntax for:
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>1. **strings** / bytes
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>1. tree-shaped **records** (like [JSON]($xref))
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>1. line-based **streams** (like Unix)
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>1. **tables** (like TSV)
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>It's part of the Oils project, and is intended to solve the *JSON-Unix
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>Mismatch*: the Unix kernel deals with bytes, while JSON deals with Unicode
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>strings (plus UTF-16 errors).
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>It's backward compatible with [JSON]($xref), and built on top of
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>it.
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>But just like JSON isn't only for JavaScript, J8 Notation isn't only for Oils.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>Any language understands JSON should also understand J8 Notation.
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>(Note: J8 replaced the similar [QSN](qsn.html) design in January
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>2024.  QSN wasn't as compatible with both JSON and YSH code.)
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>## Quick Picture
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>  .uni4 {
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>    /* color: #111; */
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>  }
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>  .dq {
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>    color: darkred;
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>  }
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>  .sq {
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    color: #111;
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>  }
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>There are 3 styles of J8 strings:
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>&lt;pre style="font-size: x-large;"&gt;
+</td></tr><tr><td class=num>48</td><td id=L48 class=line> &lt;span class=dq&gt;"&lt;/span&gt;hi &amp;#x1f642; \u&lt;span class=uni4&gt;D83D&lt;/span&gt;\u&lt;span class=uni4&gt;DE42&lt;/span&gt;&lt;span class=dq&gt;"&lt;/span&gt;      &lt;span class="sh-comment"&gt;# JSON-style, with surrogate pair&lt;/span&gt;
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>&lt;span class=sq&gt;b'&lt;/span&gt;hi &amp;#x1f642; \yF0\y9F\y99\y82&lt;span class=sq&gt;'&lt;/span&gt;  &lt;span class="sh-comment"&gt;# Can be ANY bytes, including UTF-8&lt;/span&gt;
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>&lt;span class=sq&gt;u'&lt;/span&gt;hi &amp;#x1f642; \u{1F642}&lt;span class=sq&gt;'&lt;/span&gt;         &lt;span class="sh-comment"&gt;# nice alternative syntax&lt;/span&gt;
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>&lt;/pre&gt;
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>They all denote the same decoded string &amp;mdash; "hi" and two `U+1F642` smiley
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>faces:
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>&lt;pre style="font-size: x-large;"&gt;
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>hi &amp;#x1f642; &amp;#x1f642;
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>&lt;/pre&gt;
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>Why did we add these `u''` and `b''` strings?
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>- We want to represent any string that a Unix kernel can emit (`argv` arrays,
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>  env variables, filenames, file contents, etc.)
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>  - J8 encoders emit `b''` strings to avoid losing information.  
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>- `u''` strings are like `b''` strings, but they can only express valid
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>  Unicode strings.  
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>&lt;!-- They can't express arbitrary binary data, and there's no such thing as a
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>surrogate pair or half. --&gt;
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>---
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>Now, starting with J8 strings, we define the formats JSON8:
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>    { name: "Alice",
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>      signature: b'\y01 ... \yff',  # binary data
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>    }
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>J8 Lines:
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>      doc/hello.md
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>     "doc/with spaces.md"
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>    b'doc/with byte \yff.md'
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>and TSV8:
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>    !tsv8   size    name
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>    !type   Int     Str
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>            42        doc/hello.md
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>            55       "doc/with spaces.md"
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>            99      b'doc/with byte \yff.md'
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>Together, these are called *J8 Notation*.
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>(JSON8 and TSV8 are still to be fully implemented in Oils.).
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>## Goals
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>1. Fix the **JSON-Unix mismatch**: all text formats should be able to express
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>   byte strings.
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>   - But it's OK to use plain JSON in Oils, e.g. when filenames are known to be
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>     strings.
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>1. Provide an option to avoid the surrogate pair / **UTF-16 legacy** of JSON.
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>1. Allow expressing metadata about **strings vs. bytes**.
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>1. Turn TSV into an **exterior** [data
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>   frame](https://www.oilshell.org/blog/2018/11/30.html) format.
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>   - Unix tools like `awk`, `cut`, and `sort` already understand tables
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>     informally.
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>&lt;!--
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>   - TSV8 cells can represent arbitrary binary data, including tabs and
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>     newlines.
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>--&gt;
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>Non-goals:
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>1. "Replace" JSON.  JSON8 is backward compatible with JSON, and sometimes the
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>   lossy encoding is OK.
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>1. Resolve the strings vs. bytes dilemma in all situations.
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>   - Like JSON, our spec is **syntactic**.  We don't specify a mapping from J8
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>     strings to interior data types in any particular language.
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>&lt;!--
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>## J8 Notation in As Few Words As Possible
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>J8 Strings are a superset of JSON strings:
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>Only valid unicode:
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>&lt;pre style="font-size: x-large;"&gt;
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>u'hi &amp;#x1f926; \u{1f926}'                  &amp;rarr; hi &amp;#x1f926; &amp;#x1f926;
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>&lt;/pre&gt;
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>JSON: unicode + surrogate halves:
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>&lt;pre style="font-size: x-large;"&gt;
+</td></tr><tr><td class=num>139</td><td id=L139 class=line> "hi &amp;#x1f926; \ud83e\udd26"               &amp;rarr; hi &amp;#x1f926; &amp;#x1f926;
+</td></tr><tr><td class=num>140</td><td id=L140 class=line> "\ud83e"
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>&lt;/pre&gt;
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>Any byte string:
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>&lt;pre style="font-size: x-large;"&gt;
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>b'hi &amp;#x1f926; \u{1f926} \yf0\y9f\ya4\ya6' &amp;rarr; hi &amp;#x1f926; &amp;#x1f926; &amp;#x1f926;
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>b'\yff'
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>&lt;/pre&gt;
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>## Structured Formats
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>### JSON8
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>### TSV8
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>1. Required first row with column names
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>1. Optional second row with column types
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>1. Gutter Column
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>--&gt;
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>## Reference
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>See the [Data Notation Table of Contents](ref/toc-data.html) in the [Oils
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>Reference](ref/index.html).
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>### TODO / Diagrams
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>- Diagram of Evolution
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>  - JSON strings &amp;rarr; J8 Strings
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>  - J8 strings as a building block &amp;rarr; JSON8 and TSV8
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>- Venn Diagrams of Data Language Relationships
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>  - If you add the left "gutter" column, every TSV is valid TSV8.
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>  - Every TSV8 is also syntactically valid TSV.  For example, you can import it
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>    into a spreadsheet, and remove/ignore the gutter column and type row.
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>  - TODO: make a screenshot and test it
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>- Doc: How to turn a JSON library into a J8 Notation library.
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>  - Issue: an interior type that can represent byte strings.
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>## J8 Strings - Unicode and bytes
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>Let's review JSON strings, and then describe J8 strings.
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>### Review of JSON strings
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>JSON strings are enclosed in double quotes, and may have these escape
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>sequences:
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>    \"   \\   \/
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>    \b   \f   \n   \r   \t
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>    \u1234
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>Properties of JSON:
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>- The encoded form must also be valid UTF-8.
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>- The encoded form can't contain literal control characters, including literal
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>  tabs or newlines.  (This is good for TSV8, because it means a literal tab is
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>  always a field separator.)
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>### J8 Description
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>There are 3 **styles** of J8 strings:
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>1. JSON strings `j""`, which may be written `""`
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>1. `b''` strings
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>1. `u''` strings
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>`b''` strings have these escapes:
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>    \yff                # byte escape
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>    \u{1f926}           # code point escape.  UTF-16 escapes like \u1234
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>                        # are ILLEGAL
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>    \'                  # single quote, in addition to \"
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>    \"  \\  \/          # same as JSON
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>    \b  \f  \n  \r  \t  
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>(JSON-style double-quoted do not add the `\'` escape.  Except for the optional
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>`j` prefix, they remain the same.)
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>Examples:
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>    b''
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>    b'hello'
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>    b'\\'
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>    b'"double" \'single\''
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>    b'nul byte \y00, unicode \u{1f642}'
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>`u''` strings have all the same escapes, but **not** `\yff`.  This implies that
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>they're always valid unicode strings.  (If JSON-style `\u1234` escapes were
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>allowed, they wouldn't be.)
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>Examples:
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>    u''
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>    u'hello'
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>    u'unicode string \u{1f642}' 
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>A string *without* a prefix, like `'foo'`, is equivalent to `u'foo'`:
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>     'this is a u string'  # discouraged, unless the context is clear
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>    u'this is a u string'  # better to be explicit
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>### What's representable by each style?
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>#subset {
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>    text-align: center;
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>    background-color: #DEE;
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>    padding-top: 0.5em; padding-bottom: 0.5em;
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>    margin-left: 3em; margin-right: 3em;
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>}
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>.set {
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>  font-size: x-large;     
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>}
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>These relationships might help you understand the 3 styles of strings:
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>&lt;div id="subset"&gt;
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>&lt;span class="set"&gt;Strings representable by `u''`&lt;/span&gt;&lt;br/&gt;
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>&amp;equals; All Unicode Strings (no more and no less)
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>&lt;b&gt;&amp;subset;&lt;/b&gt;
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>&lt;span class="set"&gt;Strings representable by `""`&lt;/span&gt; (JSON-style)&lt;br/&gt;
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>&amp;equals; All Unicode Strings &lt;b&gt;&amp;cup;&lt;/b&gt; Surrogate Half Errors
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>&lt;b&gt;&amp;subset;&lt;/b&gt;
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>&lt;span class="set"&gt;Strings representable by `b''`&lt;/span&gt;&lt;br/&gt;
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>&amp;equals; All Byte Strings
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>Examples:
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>- The JSON message `"\udd26"` represents a string that's not Unicode &amp;mdash; it
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>  has a surrogate half error.  This string is **not** representable with `u''`
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>  strings.
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>- The J8 message `b'\yff'` represents a byte string.  This string is **not**
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>  representable with JSON strings or `u''` strings.
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>### Assymmetry of Encoders and Decoders
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>A few things to notice about J8 **encoders**:
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>1. They can emit only `""` strings, possibly using the Unicode replacement char
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>   `U+FFFD`.  This is a strict JSON encoder.
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>1. They *must* emit `b''` strings to preserve all information, because `U+FFFD`
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>   replacement is lossy.
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>1. They *never* need to emit `u''` strings.
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>   - This is because `""` strings (and `b''` strings) can represent all values
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>     that `u''` strings can.  Still, `u''` strings may be desirable in some
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>     situations, like when you want `\u{1f642}` escapes, or to assert that a
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>     value must be a valid Unicode string.
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>On the other hand, J8 **decoders** must accept all 3 kinds of strings.
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>### YSH has 2 of the 3 styles
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>A nice property of YSH is that the `u''` and `b''` strings are valid code:
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>    echo u'hi \u{1f642}'  # u respected in YSH, but not OSH
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>    var myBytes = b'\yff\yfe'
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>This is useful for correct code generation, and simplifies the language.
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>But JSON-style strings aren't valid in YSH.  The two usages of double quotes
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>can't really be reconciled, because JSON looks like `"line\n"` and shell looks
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>like `"x = ${myvar}"`.
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>### J8 Strings vs. POSIX Shell Strings
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>When the encoded form of a J8 string doesn't contain a **backslash**, it's
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>identical to a POSIX shell string.  
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>In this case, it can make sense to omit the `u''` prefix.  Example:
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>&lt;pre&gt;
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>shell_string='hi &amp;#x1f642;'
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>var ysh_str = u'hi &amp;#x1f642;'
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>var ysh_str =  'hi &amp;#x1f642;'  &lt;span class="sh-comment"&gt;# same thing&lt;/span&gt;
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>&lt;/pre&gt;
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>An encoded J8 string has no backslashes when the original string has all these
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>properties:
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>1. Valid Unicode (no non-UTF-8 bytes).
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>1. No ASCII control characters.  All bytes are `0x20` and greater.
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>1. No backslashes or single quotes.  (All other required escapes are control
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>   characters.)
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>## JSON8 - Tree-Shaped Records
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>Now that we've defined J8 strings, we can define JSON8, an obvious extension of
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>JSON.
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>(Not implemented yet.)
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>### Review of JSON
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>See &lt;https://json.org&gt;
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>    [primitive]     null   true   false
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>    [number]        42  -1.2e-4
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>    [string]        "hello\n"
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>    [array]         [1, 2, 3]
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>    [object]        {"key": 42}
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>### JSON8 Description
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>JSON8 is like JSON, but:
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>1. All strings can be J8 strings &amp;mdash; one of the **3 styles** describe
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>   above.
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>1. Object/Dict keys may be **unquoted**, like `{age: 42}`
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>   - Unquoted keys must be a valid JS identifier name matching the pattern
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>     `[a-zA-Z_][a-zA-Z0-9_]*`.
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>1. **Trailing commas** are allowed on objects and arrays: `{"d": 42,}` and `[42,]`
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>1. End-of-line comments.  We use `#` to be consistent with shell.
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>&lt;!--
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>Note that // is consistent with JavaScript / JSON5, but it actually conflicts
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>with Scheme symbols, which we use for NIL8.  These are both valid Scheme, and
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>probably NIL8:
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>    (/ 5 3)
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>    (// 5 3)  # This should not start a comment!
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>--&gt;
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>Example:
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>```
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>{ name: "Bob",  # comment
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>  age: 30,
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>  sig: b'\y00\y01 ... \yff',  # trailing comma, binary data
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>}
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>```
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>&lt;!--
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>!json8  # optional prefix to distinguish from JSON
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>I think using unquoted keys is a good enough signal, or MIME type.
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>--&gt;
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>## J8 Lines - Lines of Text
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>*J8 Lines* is another format built on J8 strings.  Each line is either:
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>1. An unquoted string, which must be valid UTF-8.  Whitespace is allowed, but
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>   not other ASCII control chars.
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>2. A quoted J8 string (JSON style `""` or J8-style `b'' u''`)
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>3. An **ignored** empty line
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>In all cases, leading and trailing whitespace is ignored.
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>---
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>For example, 6 strings with weird characters could be represented like this:
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>      dir/with spaces.txt       # unquoted string must be UTF-8
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>     "dir/with newline \n.txt"  # JSON-style 
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>    b'dir/with bytes \yff.txt'  # J8-style
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>    u'dir/unicode \u{3bc}'
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>                                # ignored empty line
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>     ''                         # empty string, not ignored
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>     'dir/unicode \u{3bc}'      # no prefix implies u''
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>Note that J8 strings always occupy **one** physical line, because they can't
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>contain unescaped control characters, including newlines.
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>*J8 Lines* can be viewed as a simpler case of TSV8, described in the next
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>section.
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>&lt;!--
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>TODO: show grammar, which disallows anything but significant tabs/newlines, and
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>insignificant spaces)
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>--&gt;
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>#### Related
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>- &lt;https://jsonlines.org/&gt; allows not just strings, but any value like `{}` and
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>  `[]`.  We could define an obvious "JSON8 Lines" format, which is different
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>  than "J8 Lines".
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>## TSV8 - Table-Shaped Text
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>Let's review TSV, and then describe TSV8.
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>### Review of TSV
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>TSV has a very short specification:
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>- &lt;https://www.iana.org/assignments/media-types/text/tab-separated-values&gt;
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>Example:
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>```
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>name&lt;TAB&gt;age
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>alice&lt;TAB&gt;44
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>bob&lt;TAB&gt;33
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>```
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>Limitations:
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>- Fields can't contain tabs or newlines.
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>- There's no escaping, so unprintable bytes in field values result in an
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>  unprintable TSV file.
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>- Spaces are easy to confuse with tabs.
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>### TSV8 Description
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>TSV8 is like TSV with:
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>1. A `!tsv8` prefix and required column names.
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>2. An optional `!type` line, with types `Bool Int Float Str`.
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>3. Other optional column attributes.
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>4. Rows of data, each starting with an empty "gutter" column.
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>Example:
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>```
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>!tsv8   age     name    
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>!type   Int     Str     # optional types
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>!other  x       y       # more column metadata
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>        44        alice
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>        33        bob
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>         1       "a\tb"
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>         2      b'nul \y00'
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>         3      u'unicode \u{3bc}'
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>```
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>Types:
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>```
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>[Bool]      false   true
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>[Int]       JSON numbers, restricted to [0-9]+
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>[Float]     same as JSON
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>[Str]       J8 string (any of the 3 styles)
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>```
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>Rules for cells:
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>1. They can be any of 4 forms in J8 Lines:
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>   1. Unquoted
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>   1. JSON-style `""`
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>   1. `u''`
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>   1. `b''`
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>1. Leading and trailing whitespace must be stripped, as in J8 Lines.
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>TODO: What about empty cells?  Are they equivalent to `null`?  TSV apparently
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>can't have empty cells, as the rule is `[character]+`, not `[character]+`.
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>Column attributes:
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>- `!format` could be Instant / Duration?
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>### Design Notes
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>TODO: This section will be filled in as we implement TSV8.
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>- Null Issues:
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>  - Are bools nullable?  Seems like no reason, but you could be missing
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>  - Are ints nullable?  In SQL they probably are
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>  - Are floats nullable?  Yes, like NA in R.
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>  - Decoders can use a parallel typed column to indicate nulls?
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>- It's OK to use plain TSV in YSH programs as well.  You don't have to add
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>  types if you don't want to.
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>## Summary
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>This document described an upgrade of JSON strings:
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>- J8 Strings (in 3 styles)
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>And data formats that built on top of these strings:
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>- JSON8 - tree-shaped records
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>- J8 Lines - Unix streams
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>- TSV8 - table-shaped data
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>## Appendix
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>### Related Links
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>- &lt;https://json.org/&gt;
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>- JSON extensions
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>  - &lt;https://json5.org/&gt;
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>  - [JSON with Commas and
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>  Comments](https://nigeltao.github.io/blog/2021/json-with-commas-comments.html)
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>  - Survey: &lt;https://github.com/json-next/awesome-json-next&gt;
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>### Future Work
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>We could have an SEXP8 format for:
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>- Concrete syntax trees, with location information
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>- Textual IRs like WebAssembly
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>## FAQ
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>### Why are byte escapes spelled `\yff`, and not `\xff` as in C?
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>We explicitly avoid confusion between **bytes** and **code points**:
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>- In JavaScript and Python, `\xff` is a synonym for the **code point** `U+00FF`
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>  (sometimes spelled `\u00ff`).
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>  - This code point is encoded in UTF-8 with the **two** bytes `0xc3 0xbf`.
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>- On the other hand, `\yff` is always **one** byte, `0xff`.
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>  - It is invalid UTF-8.
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>So it's not clear if `\xff` means `U+00FF` or `0xff`.  So we chose the new
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>notation that `\yff` to unambiguously mean `0xff`.
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>This confusion is common.  For example, even though `"\xff"` is invalid JSON,
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>one of Chrome's JSON encoders [mistakes it for a code
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>point][chrome-json-mistake], which is the exactly what we want to avoid.
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>[chrome-json-mistake]: https://source.chromium.org/chromium/chromium/src/+/main:base/json/json_reader.h;l=27;drc=d0919138b7951c1a154cf802a68aad7904b6f4c9
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>### Why have both `u''` and `b''` strings, if only `b''` is technically needed?
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>A few reasons:
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>1. Apps in languages like Python and Rust could make use of the distinction.
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>   Oils doesn't have a string/bytes distinction (on the "interior"), but many
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>   languages do.
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>1. Using `u''` strings can avoid hacks like
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>   [WTF-8](http://simonsapin.github.io/wtf-8/), which is often required for
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>   round-tripping arbitrary JSON messages.  Our `u''` strings don't require
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>   WTF-8 because they can't represent surrogate halves.
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>1. `u''` strings add trivial weight to the spec, since compared to `b''`
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>   strings, they simply remove `\yff`.  This is true because *encoded* J8 strings
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>   must be valid UTF-8.
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>### Why not use double quotes like `u""` and `b""`?
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>J8-style strings could have used double quotes.  But single quotes make the new
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>styles more visually distinct from `""`, and it allows `''` as a synonym for
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>`u''`.
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>Compared to `""` strings, `''` strings don't have a UTF-16 legacy.
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>### How do I write a J8 encoder and decoder?
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>
+</td></tr><tr><td class=num>596</td><td id=L596 class=line>The list of errors at [ref/chap-errors.html](ref/chap-errors.html) may be a
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>good starting point.
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>TODO: describe the Oils implementation.
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>### Should a J8 number be mapped to an Int, Float, or Decimal type?
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>J8 Notation is like JSON: it only specifies the syntax of messages on the wire.
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>The mapping of text to types is left to implementers, and depends on the
+</td></tr><tr><td class=num>606</td><td id=L606 class=line>programming language:
+</td></tr><tr><td class=num>607</td><td id=L607 class=line>
+</td></tr><tr><td class=num>608</td><td id=L608 class=line>- Languages like C, C++, and Rust have different sizes of ints and floats
+</td></tr><tr><td class=num>609</td><td id=L609 class=line>- Languages like JavaScript favor floats
+</td></tr><tr><td class=num>610</td><td id=L610 class=line>- It's valid to map to a Decimal type, if the language runtime supports it
+</td></tr><tr><td class=num>611</td><td id=L611 class=line>
+</td></tr><tr><td class=num>612</td><td id=L612 class=line>OSH and YSH happen to use `Int` and `Float`, but this is logically separate
+</td></tr><tr><td class=num>613</td><td id=L613 class=line>from J8 Notation.
+</td></tr><tr><td class=num>614</td><td id=L614 class=line>
+</td></tr><tr><td class=num>615</td><td id=L615 class=line>## Glossary
+</td></tr><tr><td class=num>616</td><td id=L616 class=line>
+</td></tr><tr><td class=num>617</td><td id=L617 class=line>- **J8 Strings** - the building block for JSON8 and TSV8.  There are 3 similar
+</td></tr><tr><td class=num>618</td><td id=L618 class=line>  syntaxes: `"foo"` and `b'foo'` and `u'foo'`.
+</td></tr><tr><td class=num>619</td><td id=L619 class=line>- **JSON strings** - double quoted strings `"foo"`.
+</td></tr><tr><td class=num>620</td><td id=L620 class=line>- **J8-style strings** - either `b'foo'` or `u'foo'`.
+</td></tr><tr><td class=num>621</td><td id=L621 class=line>
+</td></tr><tr><td class=num>622</td><td id=L622 class=line>Formats built on J8 strings:
+</td></tr><tr><td class=num>623</td><td id=L623 class=line>
+</td></tr><tr><td class=num>624</td><td id=L624 class=line>- **J8 Lines** - unquoted and J8 strings, one per line.
+</td></tr><tr><td class=num>625</td><td id=L625 class=line>- **JSON8** - An upgrade of JSON.
+</td></tr><tr><td class=num>626</td><td id=L626 class=line>- **TSV8** - An upgrade of TSV.
+</td></tr><tr><td class=num>627</td><td id=L627 class=line>
+</td></tr><tr><td class=num>628</td><td id=L628 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#quick-picture">Quick Picture</a>
+<a class="ind0" href="#goals">Goals</a>
+<a class="ind0" href="#reference">Reference</a>
+<a class="ind1" href="#todo-diagrams">TODO / Diagrams</a>
+<a class="ind0" href="#j8-strings-unicode-and-bytes">J8 Strings - Unicode and bytes</a>
+<a class="ind1" href="#review-of-json-strings">Review of JSON strings</a>
+<a class="ind1" href="#j8-description">J8 Description</a>
+<a class="ind1" href="#whats-representable-by-each-style">What's representable by each style?</a>
+<a class="ind1" href="#assymmetry-of-encoders-and-decoders">Assymmetry of Encoders and Decoders</a>
+<a class="ind1" href="#ysh-has-2-of-the-3-styles">YSH has 2 of the 3 styles</a>
+<a class="ind1" href="#j8-strings-vs-posix-shell-strings">J8 Strings vs. POSIX Shell Strings</a>
+<a class="ind0" href="#json8-tree-shaped-records">JSON8 - Tree-Shaped Records</a>
+<a class="ind1" href="#review-of-json">Review of JSON</a>
+<a class="ind1" href="#json8-description">JSON8 Description</a>
+<a class="ind0" href="#j8-lines-lines-of-text">J8 Lines - Lines of Text</a>
+<a class="ind2" href="#related">Related</a>
+<a class="ind0" href="#tsv8-table-shaped-text">TSV8 - Table-Shaped Text</a>
+<a class="ind1" href="#review-of-tsv">Review of TSV</a>
+<a class="ind1" href="#tsv8-description">TSV8 Description</a>
+<a class="ind1" href="#design-notes">Design Notes</a>
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#related-links">Related Links</a>
+<a class="ind1" href="#future-work">Future Work</a>
+<a class="ind0" href="#faq">FAQ</a>
+<a class="ind1" href="#why-are-byte-escapes-spelled-yff-and-not-xff-as-in-c">Why are byte escapes spelled <code>\yff</code>, and not <code>\xff</code> as in C?</a>
+<a class="ind1" href="#why-have-both-u-and-b-strings-if-only-b-is-technically-needed">Why have both <code>u''</code> and <code>b''</code> strings, if only <code>b''</code> is technically needed?</a>
+<a class="ind1" href="#why-not-use-double-quotes-like-u-and-b">Why not use double quotes like <code>u&quot;&quot;</code> and <code>b&quot;&quot;</code>?</a>
+<a class="ind1" href="#how-do-i-write-a-j8-encoder-and-decoder">How do I write a J8 encoder and decoder?</a>
+<a class="ind1" href="#should-a-j8-number-be-mapped-to-an-int-float-or-decimal-type">Should a J8 number be mapped to an Int, Float, or Decimal type?</a>
+<a class="ind0" href="#glossary">Glossary</a>
+<div class="file-counts"> 628 lines, 433 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

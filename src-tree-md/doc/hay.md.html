@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/hay.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    hay.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/hay.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#example">Example</a>
+<a class="ind0" href="#understanding-hay">Understanding Hay</a>
+<a class="ind1" href="#analogies">Analogies</a>
+<a class="ind1" href="#prior-art">Prior Art</a>
+<a class="ind1" href="#comparison">Comparison</a>
+<a class="ind0" href="#overview">Overview</a>
+<a class="ind1" href="#two-kinds-of-nodes-and-three-kinds-of-evaluation">Two Kinds of Nodes, and Three Kinds of Evaluation</a>
+<a class="ind1" href="#two-stages-of-evaluation">Two Stages of Evaluation</a>
+<a class="ind1" href="#result-schema">Result Schema</a>
+<a class="ind0" href="#three-ways-to-invoke-hay">Three Ways to Invoke Hay</a>
+<a class="ind1" href="#inline-hay-has-no-restrictions">Inline Hay Has No Restrictions</a>
+<a class="ind1" href="#in-separate-files">In Separate Files</a>
+<a class="ind1" href="#in-a-block">In A Block</a>
+<a class="ind0" href="#security-model-restricted-sandboxed">Security Model: Restricted != Sandboxed</a>
+<a class="ind0" href="#reference">Reference</a>
+<a class="ind1" href="#shell-builtins">Shell Builtins</a>
+<a class="ind1" href="#functions">Functions</a>
+<a class="ind1" href="#options">Options</a>
+<a class="ind0" href="#usage-interleaving-hay-and-ysh">Usage: Interleaving Hay and YSH</a>
+<a class="ind1" href="#conditionals">Conditionals</a>
+<a class="ind1" href="#iteration">Iteration</a>
+<a class="ind1" href="#remove-duplication-with-proc">Remove Duplication with <code>proc</code></a>
+<a class="ind0" href="#more-usage-patterns">More Usage Patterns</a>
+<a class="ind1" href="#using-ysh-for-the-second-stage">Using YSH for the Second Stage</a>
+<a class="ind1" href="#using-python-for-the-second-stage">Using Python for the Second Stage</a>
+<a class="ind1" href="#locating-errors-in-the-original-hay-file">Locating Errors in the Original <code>.hay</code> File</a>
+<a class="ind1" href="#debian-d-dirs">Debian <code>.d</code> Dirs</a>
+<a class="ind1" href="#parallel-loading">Parallel Loading</a>
+<a class="ind0" href="#style">Style</a>
+<a class="ind1" href="#attributes-vs-procs">Attributes vs. Procs</a>
+<a class="ind1" href="#attributes-vs-flags">Attributes vs. Flags</a>
+<a class="ind1" href="#dicts-vs-blocks">Dicts vs. Blocks</a>
+<a class="ind1" href="#ysh-vs-shell">YSH vs. Shell</a>
+<a class="ind0" href="#future-work">Future Work</a>
+<a class="ind0" href="#links">Links</a>
+<div class="file-counts"> 714 lines, 499 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Hay - Custom Languages for Unix Systems</h1>
+<p><em>Hay</em> lets you use the syntax of the YSH to declare <strong>data</strong> and
+interleaved <strong>code</strong>.  It allows the shell to better serve its role as
+essential <strong>glue</strong>.  For example, these systems all combine Unix processes in
+various ways:</p>
+<ul>
+<li>local build systems (Ninja, CMake, Debian package builds, Docker/OCI builds)</li>
+<li>remote build services (VM-based continuous integration like sourcehut, Github
+Actions)</li>
+<li>local process supervisors (SysV init, systemd)</li>
+<li>remote process supervisors / cluster managers (Slurm, Kubernetes)</li>
+</ul>
+<p>Slogans:</p>
+<ul>
+<li><em>Hay Ain't YAML</em>.
+<ul>
+<li>It evaluates to <a href="/cross-ref.html?tag=JSON#JSON">JSON</a> + Shell Scripts.</li>
+</ul>
+</li>
+<li><em>We need a better <strong>control plane</strong> language for the cloud</em>.</li>
+<li><em>YSH adds the missing declarative part to shell</em>.</li>
+</ul>
+<p>This doc describes how to use Hay, with motivating examples.</p>
+<p>As of 2022, this is a new feature of YSH, and <strong>it needs user feedback</strong>.
+Nothing is set in stone, so you can influence the language and its features!</p>
+
+
+<div id="toc">
+</div>
+<h2 id="example">Example</h2>
+<p>Hay could be used to configure a hypothetical Linux package manager:</p>
+<pre><code># cpython.hay -- A package definition
+
+hay define Package/TASK  # define a tree of Hay node types
+
+Package cpython {        # a node with attributes, and children
+
+  version = '3.9'
+  url = 'https://python.org'
+
+  TASK build {           # a child node, with YSH code
+    ./configure
+    make
+  }
+}
+</code></pre>
+<p>This program evaluates to a JSON tree, which you can consume from programs in
+any language, including YSH:</p>
+<pre><code>{ &quot;type&quot;: &quot;Package&quot;,
+  &quot;args&quot;: [ &quot;cpython&quot; ],
+  &quot;attrs&quot;: { &quot;version&quot;: &quot;3.9&quot;, &quot;url&quot;: &quot;https://python.org&quot; },
+  &quot;children&quot;: [
+     { &quot;type&quot;: &quot;TASK&quot;,
+       &quot;args&quot;: [ &quot;build&quot; ],
+       &quot;code_str&quot;: &quot;  ./configure\n  make\n&quot;
+     }
+  ]
+}
+</code></pre>
+<p>That is, a package manager can use the attributes to create a build
+environment, then execute shell code within it.  This is a <em>staged evaluation
+model</em>.</p>
+<h2 id="understanding-hay">Understanding Hay</h2>
+<p>A goal of Hay is to restore the <strong>simplicity</strong> of Unix to distributed systems.
+It's all just <strong>code and data</strong>!</p>
+<p>This means that it's a bit abstract, so here are a few ways of understanding
+it.</p>
+<h3 id="analogies">Analogies</h3>
+<p>The relation between Hay and YSH is like the relationship between these pairs
+of languages:</p>
+<ul>
+<li><a href="/cross-ref.html?tag=YAML#YAML">YAML</a> / <a href="https://pkg.go.dev/text/template">Go templates</a>, which are used in Helm config for Kubernetes.
+<ul>
+<li>YAML data specifies a <strong>service</strong>, and templates specify <strong>variants</strong>.</li>
+</ul>
+</li>
+<li>Two common ways of building C and C++ code:
+<ul>
+<li><a href="/cross-ref.html?tag=make#make">Make</a> / <a href="/cross-ref.html?tag=autotools#autotools">Autotools</a></li>
+<li><a href="/cross-ref.html?tag=ninja#ninja">Ninja</a> / <a href="https://cmake.org">CMake</a></li>
+<li>Make and Ninja specify a <strong>build graph</strong>, while autotools and CMake detect
+a <strong>configured variant</strong> with respect to your system.</li>
+</ul>
+</li>
+</ul>
+<p>Each of these is <em>70's-style macro programming</em> — a stringly-typed
+language generating another stringly-typed language, with all the associated
+problems.</p>
+<p>In contrast, Hay and YSH are really the same language, with the same syntax,
+and the same Python- and JavaScript-like dynamic <strong>types</strong>.  Hay is just YSH
+that <strong>builds up data</strong> instead of executing commands.</p>
+<p>(Counterpoint: Ninja is intended for code generation, and it makes sense for
+YSH to generate simple languages.)</p>
+<h3 id="prior-art">Prior Art</h3>
+<p>See the <a href="https://github.com/oilshell/oil/wiki/Survey-of-Config-Languages">Survey of Config Languages</a> on the wiki, which puts them in
+these categories:</p>
+<ol>
+<li>Languages for String Data
+<ul>
+<li>INI, XML, <a href="/cross-ref.html?tag=YAML#YAML">YAML</a>, ...</li>
+</ul>
+</li>
+<li>Languages for Typed Data
+<ul>
+<li><a href="/cross-ref.html?tag=JSON#JSON">JSON</a>, TOML, ...</li>
+</ul>
+</li>
+<li>Programmable String-ish Languages
+<ul>
+<li>Go templates, CMake, autotools/m4, ...</li>
+</ul>
+</li>
+<li>Programmable Typed Data
+<ul>
+<li>Nix expressions, Starlark, Cue, ...</li>
+</ul>
+</li>
+<li>Internal DSLs in General Purpose Languages
+<ul>
+<li>Hay, Guile Scheme for Guix, Ruby blocks, ...</li>
+</ul>
+</li>
+</ol>
+<p>Excerpts:</p>
+<p><a href="/cross-ref.html?tag=YAML#YAML">YAML</a> is a data format that is (surprisingly) the de-facto control plane
+language for the cloud.  It's an approximate superset of <a href="/cross-ref.html?tag=JSON#JSON">JSON</a>.</p>
+<p><a href="https://github.com/vstakhov/libucl">UCL</a> (universal config language) and <a href="https://github.com/hashicorp/hcl">HCL</a> (HashiCorp config language) are
+influenced by the <a href="https://en.wikipedia.org/wiki/Nginx">Nginx</a> config file syntax.  If you can read any of these
+languages, you can read Hay.</p>
+<p><a href="/cross-ref.html?tag=nix#nix">Nix</a> has a <a href="https://wiki.nixos.org/wiki/Nix_Expression_Language">functional language</a> to configure Linux distros.  In
+contrast, Hay is multi-paradigm and imperative.</p>
+<p>The <a href="https://github.com/bazelbuild/starlark">Starlark</a> language is a dialect of Python used by the <a href="https://bazel.build/">Bazel</a> build
+system.  It uses imperative code to specify build graph variants, and you can
+use this same pattern in Hay.  That is, if statements, for loops, and functions
+are useful in Starlark and Hay.</p>
+<p><a href="https://www.ruby-lang.org/en/">Ruby</a>'s use of <a href="http://radar.oreilly.com/2014/04/make-magic-with-ruby-dsls.html">first-class
+blocks</a>
+inspired YSH.  They're used in systems like Vagrant (VM dev environments) and
+Rake (a build system).</p>
+<p>In <a href="https://en.wikipedia.org/wiki/Lisp_(programming_language)">Lisp</a>, code and data are expressed with the same syntax, and can be
+interleaved.
+<a href="https://guix.gnu.org/manual/en/html_node/G_002dExpressions.html">G-Expressions</a>
+in Guix use a <em>staged evaluation model</em>, like Hay.</p>
+<h3 id="comparison">Comparison</h3>
+<p>The biggest difference between Hay and <a href="https://github.com/vstakhov/libucl">UCL</a> / <a href="https://github.com/hashicorp/hcl">HCL</a> is that it's
+<strong>embedded in a shell</strong>.  In other words, Hay languages are <em>internal DSLs</em>,
+while those languages are <em>external</em>.</p>
+<p>This means:</p>
+<ol>
+<li>You can <strong>interleave</strong> shell code with Hay data.  We'll discuss the many
+uses of this below.
+<ul>
+<li>On the other hand, it's OK to configure simple systems with plain data
+like <a href="/cross-ref.html?tag=JSON#JSON">JSON</a>.  Hay is for when that stops working!</li>
+</ul>
+</li>
+<li>Hay isn't a library you embed in another program.  Instead, you use
+Unix-style <strong>process-based</strong> composition.
+<ul>
+<li>For example, <a href="https://github.com/hashicorp/hcl">HCL</a> is written in Go, which may be hard to embed in a C
+or Rust program.</li>
+<li>Note that a process is a good <strong>security</strong> boundary.  It can be
+additionally run in an OS container or VM.</li>
+</ul>
+</li>
+</ol>
+
+<p>The sections below elaborate on these points.</p>
+
+<h2 id="overview">Overview</h2>
+<p>Hay nodes have a regular structure:</p>
+<ul>
+<li>They start with a &quot;command&quot;, which is called the <strong>type</strong>.</li>
+<li>They accept <strong>string</strong> arguments and <strong>block</strong> arguments.  There must be at
+least one argument.</li>
+</ul>
+<h3 id="two-kinds-of-nodes-and-three-kinds-of-evaluation">Two Kinds of Nodes, and Three Kinds of Evaluation</h3>
+<p>There are two kinds of node with this structure.</p>
+<p>(1) <code>SHELL</code> nodes contain <strong>unevaluated</strong> code, and their type is ALL CAPS.
+The code is turned into a string that can be executed elsewhere.</p>
+<pre><code>TASK build {
+  ./configure
+  make
+}
+# =&gt;
+# ... {&quot;code_str&quot;: &quot;  ./configure\n  make\n&quot;}
+</code></pre>
+<p>(2) <code>Attr</code> nodes contain <strong>data</strong>, and their type starts with a capital letter.
+They eagerly evaluate a block in a new <strong>stack frame</strong> and turn it into an
+<strong>attributes dict</strong>.</p>
+<pre><code>Package cpython {
+  version = '3.9'
+}
+# =&gt;
+# ... {&quot;attrs&quot;: {&quot;version&quot;: &quot;3.9&quot;}} ...
+</code></pre>
+<p>These blocks have a special rule to allow <em>bare assignments</em> like <code>version = '3.9'</code>.  That is, you don't need keywords like <code>const</code> or <code>var</code>.</p>
+<p>(3) In contrast to these two types of Hay nodes, YSH builtins that take a block
+usually evaluate it eagerly:</p>
+<pre><code>cd /tmp {  # run in a new directory
+  echo $PWD
+}
+</code></pre>
+<p>Builtins are spelled with <code>lower</code> case letters, so <code>SHELL</code> and <code>Attr</code> nodes
+won't be confused with them.</p>
+<h3 id="two-stages-of-evaluation">Two Stages of Evaluation</h3>
+<p>So Hay is designed to be used with a <em>staged evaluation model</em>:</p>
+<ol>
+<li>The first stage follows the rules above:
+<ul>
+<li>Tree of Hay nodes → <a href="/cross-ref.html?tag=JSON#JSON">JSON</a> + Unevaluated shell.</li>
+<li>You can use variables, conditionals, loops, and more.</li>
+</ul>
+</li>
+<li>Your app or system controls the second stage.  You can invoke YSH again to
+execute shell inside a VM, inside a Linux container, or on a remote machine.</li>
+</ol>
+<p>These two stages conceptually different, but use the <strong>same</strong> syntax and
+evaluator!  Again, the evaluator runs in a mode where it <strong>builds up data</strong>
+rather than executing commands.</p>
+<h3 id="result-schema">Result Schema</h3>
+<p>Here's a description of the result of Hay evaluation (the first stage).</p>
+<pre><code># The source may be &quot;cpython.hay&quot;
+FileResult = (source Str, children List[NodeResult])
+
+NodeResult =
+  # package cpython { version = '3.9' }
+  Attr (type                Str,
+        args                List[Str],
+        attrs               Map[Str, Any],
+        children            List[NodeResult])
+
+  # TASK build { ./configure; make }
+| Shell(type                Str,
+        args                List[Str],
+        location_str        Str,
+        location_start_line Int,
+        code_str            Str)
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li>Except for user-defined attributes, the result is statically typed.</li>
+<li>Shell nodes are always leaf nodes.</li>
+<li>Attr nodes may or may not be leaf nodes.</li>
+</ul>
+<h2 id="three-ways-to-invoke-hay">Three Ways to Invoke Hay</h2>
+<h3 id="inline-hay-has-no-restrictions">Inline Hay Has No Restrictions</h3>
+<p>You can put Hay blocks and normal shell code in the same file.  Retrieve the
+result of Hay evaluation with the <code>_hay()</code> function.</p>
+<pre><code># myscript.ysh
+
+hay define Rule
+
+Rule mylib.o {
+  inputs = ['mylib.c']
+
+  # not recommended, but allowed
+  echo 'hi'
+  ls /tmp/$(whoami)
+}
+
+echo 'bye'  # other shell code
+
+const result = _hay()
+json write (result)
+</code></pre>
+<p>In this case, there are no restrictions on the commands you can run.</p>
+<h3 id="in-separate-files">In Separate Files</h3>
+<p>You can put hay definitions in their own file:</p>
+<pre><code># my-config.hay
+
+Rule mylib.o {
+  inputs = ['mylib.c']
+}
+
+echo 'hi'  # allowed for debugging
+# ls /tmp/$(whoami) would fail due to restrictions on hay evaluation
+</code></pre>
+<p>In this case, you can use <code>echo</code> and <code>write</code>, but the interpreted is
+<strong>restricted</strong> (see below).</p>
+<p>Parse it with <code>parseHay()</code>, and evaluate it with <code>evalHay()</code>:</p>
+<pre><code># my-evaluator.ysh
+
+hay define Rule  # node types for the file
+const h = parseHay('build.hay')
+const result = evalHay(h)
+
+json write (result)
+# =&gt;
+# {
+#   &quot;children&quot;: [
+#     { &quot;type&quot;: &quot;Rule&quot;,
+#       &quot;args&quot;: [&quot;mylib.o&quot;],
+#       &quot;attrs&quot;: {&quot;inputs&quot;: [&quot;mylib.c&quot;]}
+#     }
+#   ]
+# }
+</code></pre>
+<h3 id="in-a-block">In A Block</h3>
+<p>Instead of creating separate files, you can also use the <code>hay eval</code> builtin:</p>
+<pre><code>hay define Rule
+
+hay eval :result {  # assign to the variable 'result'
+  Rule mylib.o {
+    inputs = ['mylib.c']
+  }
+}
+
+json write (result)  # same as above
+</code></pre>
+<p>This is mainly for testing and demos.</p>
+<h2 id="security-model-restricted-sandboxed">Security Model: Restricted != Sandboxed</h2>
+<p>The &quot;restrictions&quot; are <strong>not</strong> a security boundary!  (They could be, but we're
+not making promises now.)</p>
+<p>Even with <code>evalHay()</code> and <code>hay eval</code>, the config file is evaluated in the
+<strong>same interpreter</strong>.  But the following restrictions apply:</p>
+<ul>
+<li>External commands aren't allowed</li>
+<li>Builtins other than <code>echo</code> and <code>write</code> aren't allowed
+<ul>
+<li>For example, the <code>.hay</code> file can't invoke <code>shopt</code> to change global shell
+options</li>
+</ul>
+</li>
+<li>A new stack frame is created, so the <code>.hay</code> file can't mutate your locals
+<ul>
+<li>However it can still mutate globals with <code>setglobal</code>!</li>
+</ul>
+</li>
+</ul>
+<p>In summary, Hay evaluation is restricted to prevent basic mistakes, but your
+code isn't completely separate from the evaluated Hay file.</p>
+<p>If you want to evaluate untrusted code, use a <strong>separate process</strong>, and run it
+in a container or VM.</p>
+<h2 id="reference">Reference</h2>
+<p>Here is a list of all the mechanisms mentioned.</p>
+<h3 id="shell-builtins">Shell Builtins</h3>
+<ul>
+<li><code>hay</code>
+<ul>
+<li><code>hay define</code> to define node types.</li>
+<li><code>hay pp</code> to pretty print the node types.</li>
+<li><code>hay reset</code> to delete both the node types <strong>and</strong> the current evaluation
+result.</li>
+<li><code>hay eval :result { ... }</code> to evaluate in restricted mode, and put the
+result in a variable.</li>
+</ul>
+</li>
+<li>Implementation detail: the <code>haynode</code> builtin is run when types like
+<code>Package</code> and <code>TASK</code> are invoked.  That is, all node types are aliases for
+this same builtin.</li>
+</ul>
+<h3 id="functions">Functions</h3>
+<ul>
+<li><code>parseHay()</code> parses a file, just as <code>bin/ysh</code> does.</li>
+<li><code>evalHay()</code> evaluates the parsed file in restricted mode, like <code>hay eval</code>.</li>
+<li><code>_hay()</code> retrieves the current result
+<ul>
+<li>It's useful interactive debugging.</li>
+<li>The name starts with <code>_</code> because it's a &quot;register&quot; mutated by the
+interpreter.</li>
+</ul>
+</li>
+</ul>
+<h3 id="options">Options</h3>
+<p>Hay is parsed and evaluated with option group <code>ysh:all</code>, which includes
+<code>parse_proc</code> and <code>parse_equals</code>.</p>
+
+<h2 id="usage-interleaving-hay-and-ysh">Usage: Interleaving Hay and YSH</h2>
+<p>Why would you want to interleave data and code?  One reason is to naturally
+express variants of a configuration.  Here are some examples.</p>
+<p><strong>Build variants</strong>.  There are many variants of the YSH binary:</p>
+<ul>
+<li><code>dbg</code> and <code>opt</code>. the compiler optimization level, and whether debug symbols
+are included.</li>
+<li><code>asan</code> and <code>ubsan</code>.  Dynamic analysis with Clang sanitizers.</li>
+<li><code>-D GC_EVERY_ALLOC</code>. Make a build that helps debug the garbage collector.</li>
+</ul>
+<p>So the Ninja build graph to produce these binaries is <strong>shaped</strong> similarly, but
+it <strong>varies</strong> with compiler and linker flags.</p>
+<p><strong>Service variants</strong>.  A common problem in distributed systems is how to
+develop and debug services locally.</p>
+<p>Do your service dependencies live in the cloud, or are they run locally?  What
+about state?  Common variants:</p>
+<ul>
+<li><code>local</code>. Part or all of the service runs locally, so you may pass flags like
+<code>--auth-service localhost:8001</code> to binaries.</li>
+<li><code>staging</code>. A complete copy of the service, in a different cloud, with a
+different database.</li>
+<li><code>prod</code>. The live instance running with user data.</li>
+</ul>
+<p>Again, these collections of services are all <strong>shaped</strong> similarly, but the
+flags <strong>vary</strong> based on where binaries are physically running.</p>
+<hr />
+<p>This model can be referred to as <a href="https://www.oilshell.org/blog/2021/04/build-ci-comments.html">&quot;graph metaprogramming&quot; or &quot;staged
+programming&quot;</a>.  In YSH, it's done with dynamically typed
+data like integers and dictionaries.  In contrast, systems like CMake and
+autotools are more stringly typed.</p>
+<p>The following <strong>examples</strong> are meant to be &quot;evocative&quot;; they're not based on
+real code.  Again, user feedback can improve them!</p>
+<h3 id="conditionals">Conditionals</h3>
+<p>Conditionals can go on the inside of a block:</p>
+<pre><code>Service auth.example.com {    # node taking a block
+  if (variant === 'local') {  # condition
+    port = 8001
+  } else {
+    port = 80
+  }
+}
+</code></pre>
+<p>Or on the outside:</p>
+<pre><code>Service web {               # node
+  root = '/home/www'
+}
+
+if (variant === 'local') {  # condition
+  Service auth-local {      # node
+    port = 8001
+  }
+}
+</code></pre>
+<h3 id="iteration">Iteration</h3>
+<p>Iteration can also go on the inside of a block:</p>
+<pre><code>Rule foo.o {   # node
+  inputs = []  # populate with all .cc files except one
+
+  # variables ending with _ are &quot;hidden&quot; from block evaluation
+  for name_ in *.cc {
+    if (name_ !== 'skipped.cc') {
+      call inputs-&gt;append(name_)
+    }
+  }
+}
+</code></pre>
+<p>Or on the outside:</p>
+<pre><code>for name_ in *.cc {                # loop
+  Rule $(basename $name_ .cc).o {  # node
+    inputs = [name_]
+  }
+}
+</code></pre>
+<h3 id="remove-duplication-with-proc">Remove Duplication with <code>proc</code></h3>
+<p>Procs can wrap blocks:</p>
+<pre><code>proc myrule(name) {
+  Rule dbg/$name.o {      # node
+    inputs = [&quot;$name.c&quot;]
+    flags = ['-O0']
+  }
+
+  Rule opt/$name.o {      # node
+    inputs = [&quot;$name.c&quot;]
+    flags = ['-O2']
+  }
+}
+
+myrule foo  # call proc
+myrule bar  # call proc
+</code></pre>
+<p>Or they can be invoked from within blocks:</p>
+<pre><code>proc set-port (port_num; out) {
+  call out-&gt;setValue(&quot;localhost:$port_num&quot;)
+}
+
+Service foo {        # node
+  set-port 80 (&amp;p1)  # call proc
+  set-port 81 (&amp;p2)  # call proc
+}
+</code></pre>
+<h2 id="more-usage-patterns">More Usage Patterns</h2>
+<h3 id="using-ysh-for-the-second-stage">Using YSH for the Second Stage</h3>
+<p>The general pattern is:</p>
+<pre><code>./my-evaluator.ysh my-config.hay | json read (&amp;result)
+</code></pre>
+<p>The evaluator does the following:</p>
+<ol>
+<li>Sets up the execution context with <code>hay define</code></li>
+<li>Parses <code>my-config.hay</code> with <code>parseHay()</code></li>
+<li>Evaluates it with <code>evalHay()</code></li>
+<li>Prints the result as JSON.</li>
+</ol>
+<p>Then a separate YSH processes reads this JSON and executes application code.</p>
+<p>TODO: Show code example.</p>
+<h3 id="using-python-for-the-second-stage">Using Python for the Second Stage</h3>
+<p>In Python, you would:</p>
+<ol>
+<li>Use the <code>subprocess</code> module to invoke <code>./my-evaluator.ysh my-config.hay</code>.</li>
+<li>Use the <code>json</code> module to parse the result.</li>
+<li>Then execute application code using the data.</li>
+</ol>
+<p>TODO: Show code example.</p>
+<h3 id="locating-errors-in-the-original-hay-file">Locating Errors in the Original <code>.hay</code> File</h3>
+<p>The YSH interpreter has 2 flags starting with <code>--location</code> that give you
+control over error messages.</p>
+<pre><code>ysh --location-str 'foo.hay' --location-start-line 42 -- stage2.ysh
+</code></pre>
+<p>Set them to the values of fields <code>location_str</code> and <code>location_start_line</code> in
+the result of <code>SHELL</code> node evaluation.</p>
+<h3 id="debian-d-dirs">Debian <code>.d</code> Dirs</h3>
+<p>Debian has a pattern of splitting configuration into a <strong>directory</strong> of
+concatenated files.  It's easier for shell scripts to add to a directory than
+add to a file.</p>
+<p>This can be done with an evaluator that simply enumerates all files:</p>
+<pre><code>var results = []
+for path in myconfig.d/*.hay {
+  const code = parseHay(path)
+  const result = eval(hay)
+  call results-&gt;append(result)
+}
+
+# Now iterate through results
+</code></pre>
+<h3 id="parallel-loading">Parallel Loading</h3>
+<p>TODO: Example of using <code>xargs -P</code> to spawn processes with <code>parseHay()</code> and
+<code>evalHay()</code>.  Then merge the JSON results.</p>
+<h2 id="style">Style</h2>
+<h3 id="attributes-vs-procs">Attributes vs. Procs</h3>
+<p>Assigning attributes and invoking procs can look similar:</p>
+<pre><code>Package grep {
+  version = '1.0'  # An attribute?
+
+  version 1.0  # or call proc 'version'?
+}
+</code></pre>
+<p>The first style is better for typed data like integers and dictionaries.  The
+latter style isn't useful here, but it could be if <code>version 1.0</code> created
+complex Hay nodes.</p>
+<h3 id="attributes-vs-flags">Attributes vs. Flags</h3>
+<p>Hay nodes shouldn't take flags or <code>--</code>.  Flags are for key-value pairs, and
+blocks are better for expressing such data.</p>
+<p>No:</p>
+<pre><code>Package --version 1.0 grep {
+  license = 'GPL'
+}
+</code></pre>
+<p>Yes:</p>
+<pre><code>Package grep {
+  version = '1.0'
+  license = 'GPL'
+}
+</code></pre>
+<h3 id="dicts-vs-blocks">Dicts vs. Blocks</h3>
+<p>Superficially, dicts and blocks are similar:</p>
+<pre><code>Package grep {
+  mydict = {name: 'value'}  # a dict
+
+  mynode foo {              # a node taking a block
+    name = 'value'
+  }
+}
+</code></pre>
+<p>Use dicts in cases where you don't know the names or types up front, like</p>
+<pre><code>files = {'README.md': true, '__init__.py': false}
+</code></pre>
+<p>Use blocks when there's a <strong>schema</strong>.  Blocks are also different because:</p>
+<ul>
+<li>You can use <code>if</code> statements and <code>for</code> loops in them.</li>
+<li>You can call <code>TASK build; TASK test</code> within a block, creating multiple
+objects of the same type.</li>
+<li>Later: custom validation</li>
+</ul>
+<h3 id="ysh-vs-shell">YSH vs. Shell</h3>
+<p>Hay files are parsed as YSH, not OSH.  That includes <code>SHELL</code> nodes:</p>
+<pre><code>TASK build {
+  cp @deps /tmp   # YSH splicing syntax
+}
+</code></pre>
+<p>If you want to use POSIX shell or bash, use two arguments, the second of which
+is a multi-line string:</p>
+<pre><code>TASK build '''
+  cp &quot;${deps[@]}&quot; /tmp
+'''
+</code></pre>
+<p>The YSH style gives you <em>static parsing</em>, which catches some errors earlier.</p>
+<h2 id="future-work">Future Work</h2>
+<ul>
+<li><code>hay proc</code> for arbitrary schema validation, including JSON schema</li>
+<li>Examples of running hay in a secure process / container, in various languages</li>
+<li>Sandboxing:
+<ul>
+<li>More find-grained rules?</li>
+<li>&quot;restricted&quot; could come with a security guarantee.  I've avoided making
+such guarantees,  but I think it's possible as YSH matures.  The
+interpreter uses dependency inversion to isolate I/O.</li>
+</ul>
+</li>
+<li>More location info, including the source file.</li>
+</ul>
+<p><a href="https://github.com/oils-for-unix/oils/wiki/Where-To-Send-Feedback">Please send
+feedback</a> about
+Hay.  It will inform and prioritize this work!</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Blog posts tagged #<a href="/blog/tags.html?tag=hay#hay">hay</a>.  Hay is a general mechanism, so it's
+useful to explain it with concrete examples.</li>
+<li><a href="https://trs.jpl.nasa.gov/bitstream/handle/2014/7660/03-1728.pdf">Data Definition and Code Generation in Tcl</a> (2003, PDF)
+<ul>
+<li>Like Hay, it has the (Type, Name, Attributes) data model.</li>
+</ul>
+</li>
+<li><a href="https://github.com/oils-for-unix/oils/wiki/Config-Dialect">https://github.com/oils-for-unix/oils/wiki/Config-Dialect</a>.  Design notes and related links on the wiki.</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Hay - Custom Languages for Unix Systems
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>=======================================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>*Hay* lets you use the syntax of the YSH to declare **data** and
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>interleaved **code**.  It allows the shell to better serve its role as
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>essential **glue**.  For example, these systems all combine Unix processes in
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>various ways:
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>- local build systems (Ninja, CMake, Debian package builds, Docker/OCI builds)
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>- remote build services (VM-based continuous integration like sourcehut, Github
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>  Actions)
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>- local process supervisors (SysV init, systemd)
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>- remote process supervisors / cluster managers (Slurm, Kubernetes)
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>Slogans:
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>- *Hay Ain't YAML*.
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>  - It evaluates to [JSON][] + Shell Scripts.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>- *We need a better **control plane** language for the cloud*.
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>- *YSH adds the missing declarative part to shell*.
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>This doc describes how to use Hay, with motivating examples.
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>As of 2022, this is a new feature of YSH, and **it needs user feedback**.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>Nothing is set in stone, so you can influence the language and its features!
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>[JSON]: $xref:JSON
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>&lt;!--
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>  - although also Tcl, Lua, Python, Ruby
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>- DSLs, Config Files, and More
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>- For Dialects of YSH
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>Use case examples
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>--&gt;
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>&lt;!-- cmark.py expands this --&gt;
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>## Example
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>Hay could be used to configure a hypothetical Linux package manager:
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>    # cpython.hay -- A package definition
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    hay define Package/TASK  # define a tree of Hay node types
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    Package cpython {        # a node with attributes, and children
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>      version = '3.9'
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>      url = 'https://python.org'
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>      TASK build {           # a child node, with YSH code
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>        ./configure
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>        make
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>      }
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    }
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>This program evaluates to a JSON tree, which you can consume from programs in
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>any language, including YSH:
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>    { "type": "Package",
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>      "args": [ "cpython" ],
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>      "attrs": { "version": "3.9", "url": "https://python.org" },
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>      "children": [
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>         { "type": "TASK",
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>           "args": [ "build" ],
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>           "code_str": "  ./configure\n  make\n"
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>         }
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>      ]
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>    }
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>That is, a package manager can use the attributes to create a build
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>environment, then execute shell code within it.  This is a *staged evaluation
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>model*.
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>## Understanding Hay
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>A goal of Hay is to restore the **simplicity** of Unix to distributed systems.
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>It's all just **code and data**!
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>This means that it's a bit abstract, so here are a few ways of understanding
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>it.
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>### Analogies
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>The relation between Hay and YSH is like the relationship between these pairs
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>of languages:
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>- [YAML][] / [Go templates][], which are used in Helm config for Kubernetes.
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>  - YAML data specifies a **service**, and templates specify **variants**.
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>- Two common ways of building C and C++ code:
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>  - [Make]($xref:make) / [Autotools]($xref:autotools)
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>  - [Ninja]($xref:ninja) / [CMake][]
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>  - Make and Ninja specify a **build graph**, while autotools and CMake detect
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>    a **configured variant** with respect to your system.
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>Each of these is *70's-style macro programming* &amp;mdash; a stringly-typed
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>language generating another stringly-typed language, with all the associated
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>problems.
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>In contrast, Hay and YSH are really the same language, with the same syntax,
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>and the same Python- and JavaScript-like dynamic **types**.  Hay is just YSH
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>that **builds up data** instead of executing commands.
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>(Counterpoint: Ninja is intended for code generation, and it makes sense for
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>YSH to generate simple languages.)
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>[Go templates]: https://pkg.go.dev/text/template
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>[CMake]: https://cmake.org
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>### Prior Art
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>See the [Survey of Config Languages]($wiki) on the wiki, which puts them in
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>these categories:
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>1. Languages for String Data
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>   - INI, XML, [YAML][], ...
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>1. Languages for Typed Data 
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>   - [JSON][], TOML, ...
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>1. Programmable String-ish Languages 
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>   - Go templates, CMake, autotools/m4, ...
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>1. Programmable Typed Data 
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>   - Nix expressions, Starlark, Cue, ...
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>1. Internal DSLs in General Purpose Languages
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>   - Hay, Guile Scheme for Guix, Ruby blocks, ...
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>Excerpts:
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>[YAML][] is a data format that is (surprisingly) the de-facto control plane
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>language for the cloud.  It's an approximate superset of [JSON][].
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>[UCL][] (universal config language) and [HCL][] (HashiCorp config language) are
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>influenced by the [Nginx][] config file syntax.  If you can read any of these
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>languages, you can read Hay.
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>[Nix][] has a [functional language][nix-lang] to configure Linux distros.  In
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>contrast, Hay is multi-paradigm and imperative.
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>[nix-lang]: https://wiki.nixos.org/wiki/Nix_Expression_Language
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>The [Starlark][] language is a dialect of Python used by the [Bazel][] build
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>system.  It uses imperative code to specify build graph variants, and you can
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>use this same pattern in Hay.  That is, if statements, for loops, and functions
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>are useful in Starlark and Hay.
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>[Ruby][]'s use of [first-class
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>blocks](http://radar.oreilly.com/2014/04/make-magic-with-ruby-dsls.html)
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>inspired YSH.  They're used in systems like Vagrant (VM dev environments) and
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>Rake (a build system).
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>In [Lisp][], code and data are expressed with the same syntax, and can be
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>interleaved.
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>[G-Expressions](https://guix.gnu.org/manual/en/html_node/G_002dExpressions.html)
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>in Guix use a *staged evaluation model*, like Hay.
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>[YAML]: $xref:YAML
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>[UCL]: https://github.com/vstakhov/libucl
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>[Nginx]: https://en.wikipedia.org/wiki/Nginx
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>[HCL]: https://github.com/hashicorp/hcl
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>[Nix]: $xref:nix
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>[Starlark]: https://github.com/bazelbuild/starlark
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>[Bazel]: https://bazel.build/
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>[Ruby]: https://www.ruby-lang.org/en/
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>[Lisp]: https://en.wikipedia.org/wiki/Lisp_(programming_language)
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>### Comparison
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>The biggest difference between Hay and [UCL][] / [HCL][] is that it's
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>**embedded in a shell**.  In other words, Hay languages are *internal DSLs*,
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>while those languages are *external*.
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>This means:
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>1. You can **interleave** shell code with Hay data.  We'll discuss the many
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>   uses of this below.
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>   - On the other hand, it's OK to configure simple systems with plain data
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>     like [JSON][].  Hay is for when that stops working!
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>1. Hay isn't a library you embed in another program.  Instead, you use
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>   Unix-style **process-based** composition.
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>   - For example, [HCL][] is written in Go, which may be hard to embed in a C
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>     or Rust program.
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>   - Note that a process is a good **security** boundary.  It can be
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>     additionally run in an OS container or VM.
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>&lt;!--
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>   - Code on the **outside** of Hay blocks may use the ["staged programming" / "graph metaprogramming" pattern][build-ci-comments] mentioned above.
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>   - Code on the **inside** is *unevaluated*.  You can execute it in another
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>     context, like a remote machine, Linux container, or virtual machine.
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>--&gt;
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>The sections below elaborate on these points.
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>[shell-pipelines]: https://www.oilshell.org/blog/2017/01/15.html
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>&lt;!--
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>    - YSH has an imperative programming model.  It's a little like Starlark.
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>    - Guile / GNU Make.
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>    - Tensorflow.
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>--&gt;
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>## Overview
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>Hay nodes have a regular structure:
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>- They start with a "command", which is called the **type**.
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>- They accept **string** arguments and **block** arguments.  There must be at
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>  least one argument.
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>### Two Kinds of Nodes, and Three Kinds of Evaluation
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>There are two kinds of node with this structure.
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>(1) `SHELL` nodes contain **unevaluated** code, and their type is ALL CAPS.
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>The code is turned into a string that can be executed elsewhere.
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>    TASK build {
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>      ./configure
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>      make
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>    }
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>    # =&gt;
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>    # ... {"code_str": "  ./configure\n  make\n"}
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>(2) `Attr` nodes contain **data**, and their type starts with a capital letter.
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>They eagerly evaluate a block in a new **stack frame** and turn it into an
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>**attributes dict**.
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>    Package cpython {
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>      version = '3.9'
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>    }
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>    # =&gt;
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>    # ... {"attrs": {"version": "3.9"}} ...
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>These blocks have a special rule to allow *bare assignments* like `version =
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>'3.9'`.  That is, you don't need keywords like `const` or `var`.
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>(3) In contrast to these two types of Hay nodes, YSH builtins that take a block
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>usually evaluate it eagerly:
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>    cd /tmp {  # run in a new directory
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>      echo $PWD
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>    }
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>Builtins are spelled with `lower` case letters, so `SHELL` and `Attr` nodes
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>won't be confused with them.
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>### Two Stages of Evaluation
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>So Hay is designed to be used with a *staged evaluation model*:
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>1. The first stage follows the rules above:
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>   - Tree of Hay nodes &amp;rarr; [JSON]($xref) + Unevaluated shell.
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>   - You can use variables, conditionals, loops, and more.
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>2. Your app or system controls the second stage.  You can invoke YSH again to
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>   execute shell inside a VM, inside a Linux container, or on a remote machine.
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>These two stages conceptually different, but use the **same** syntax and
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>evaluator!  Again, the evaluator runs in a mode where it **builds up data**
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>rather than executing commands.
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>### Result Schema
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>Here's a description of the result of Hay evaluation (the first stage).
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>    # The source may be "cpython.hay"
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>    FileResult = (source Str, children List[NodeResult])
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>    NodeResult =
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>      # package cpython { version = '3.9' }
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>      Attr (type                Str,
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>            args                List[Str],
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>            attrs               Map[Str, Any],
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>            children            List[NodeResult])
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>      # TASK build { ./configure; make }
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>    | Shell(type                Str,
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>            args                List[Str],
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>            location_str        Str,
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>            location_start_line Int,
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>            code_str            Str)
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>Notes:
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>- Except for user-defined attributes, the result is statically typed.
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>- Shell nodes are always leaf nodes.
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>- Attr nodes may or may not be leaf nodes.
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>## Three Ways to Invoke Hay
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>### Inline Hay Has No Restrictions
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>You can put Hay blocks and normal shell code in the same file.  Retrieve the
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>result of Hay evaluation with the `_hay()` function.
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>    # myscript.ysh
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>    hay define Rule
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>    Rule mylib.o {
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>      inputs = ['mylib.c']
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>      # not recommended, but allowed
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>      echo 'hi'
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>      ls /tmp/$(whoami)
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>    }
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>    echo 'bye'  # other shell code
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>    const result = _hay()
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>    json write (result)
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>In this case, there are no restrictions on the commands you can run.
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>### In Separate Files 
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>You can put hay definitions in their own file:
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>    # my-config.hay
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>    Rule mylib.o {
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>      inputs = ['mylib.c']
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>    }
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>    echo 'hi'  # allowed for debugging
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>    # ls /tmp/$(whoami) would fail due to restrictions on hay evaluation
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>In this case, you can use `echo` and `write`, but the interpreted is
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>**restricted** (see below).
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>Parse it with `parseHay()`, and evaluate it with `evalHay()`:
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>    # my-evaluator.ysh
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>    hay define Rule  # node types for the file
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>    const h = parseHay('build.hay')
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>    const result = evalHay(h)
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>    json write (result)
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>    # =&gt;
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>    # {
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>    #   "children": [
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>    #     { "type": "Rule",
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>    #       "args": ["mylib.o"],
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>    #       "attrs": {"inputs": ["mylib.c"]}
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>    #     }
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>    #   ]
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>    # }
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>### In A Block
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>Instead of creating separate files, you can also use the `hay eval` builtin: 
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>    hay define Rule
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>    hay eval :result {  # assign to the variable 'result'
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>      Rule mylib.o {
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>        inputs = ['mylib.c']
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>      }
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>    }
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>    json write (result)  # same as above
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>This is mainly for testing and demos.
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>## Security Model: Restricted != Sandboxed
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>The "restrictions" are **not** a security boundary!  (They could be, but we're
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>not making promises now.)
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>Even with `evalHay()` and `hay eval`, the config file is evaluated in the
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>**same interpreter**.  But the following restrictions apply:
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>- External commands aren't allowed
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>- Builtins other than `echo` and `write` aren't allowed
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>  - For example, the `.hay` file can't invoke `shopt` to change global shell
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>    options
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>- A new stack frame is created, so the `.hay` file can't mutate your locals
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>  - However it can still mutate globals with `setglobal`!
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>In summary, Hay evaluation is restricted to prevent basic mistakes, but your
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>code isn't completely separate from the evaluated Hay file.
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>If you want to evaluate untrusted code, use a **separate process**, and run it
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>in a container or VM.
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>## Reference
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>Here is a list of all the mechanisms mentioned.
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>### Shell Builtins
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>- `hay`
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>  - `hay define` to define node types.
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>  - `hay pp` to pretty print the node types.
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>  - `hay reset` to delete both the node types **and** the current evaluation
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>    result.
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>  - `hay eval :result { ... }` to evaluate in restricted mode, and put the
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>    result in a variable.
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>- Implementation detail: the `haynode` builtin is run when types like
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>  `Package` and `TASK` are invoked.  That is, all node types are aliases for
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>  this same builtin.
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>### Functions
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>- `parseHay()` parses a file, just as `bin/ysh` does.
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>- `evalHay()` evaluates the parsed file in restricted mode, like `hay eval`.
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>- `_hay()` retrieves the current result
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>  - It's useful interactive debugging.
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>  - The name starts with `_` because it's a "register" mutated by the
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>    interpreter.
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>### Options
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>Hay is parsed and evaluated with option group `ysh:all`, which includes
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>`parse_proc` and `parse_equals`.
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>&lt;!--
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>- The `parse_brace` and `parse_equals` options are what let us inside attribute nodes
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>- `_running_hay`
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>--&gt;
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>## Usage: Interleaving Hay and YSH
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>Why would you want to interleave data and code?  One reason is to naturally
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>express variants of a configuration.  Here are some examples.
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>**Build variants**.  There are many variants of the YSH binary:
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>- `dbg` and `opt`. the compiler optimization level, and whether debug symbols
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>  are included.
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>- `asan` and `ubsan`.  Dynamic analysis with Clang sanitizers.
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>- `-D GC_EVERY_ALLOC`. Make a build that helps debug the garbage collector.
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>So the Ninja build graph to produce these binaries is **shaped** similarly, but
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>it **varies** with compiler and linker flags.
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>**Service variants**.  A common problem in distributed systems is how to
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>develop and debug services locally.
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>Do your service dependencies live in the cloud, or are they run locally?  What
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>about state?  Common variants:
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>- `local`. Part or all of the service runs locally, so you may pass flags like
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>  `--auth-service localhost:8001` to binaries.
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>- `staging`. A complete copy of the service, in a different cloud, with a
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>  different database.
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>- `prod`. The live instance running with user data.
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>Again, these collections of services are all **shaped** similarly, but the
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>flags **vary** based on where binaries are physically running.
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>---
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>This model can be referred to as ["graph metaprogramming" or "staged
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>programming"][build-ci-comments].  In YSH, it's done with dynamically typed
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>data like integers and dictionaries.  In contrast, systems like CMake and
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>autotools are more stringly typed.
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>[build-ci-comments]: https://www.oilshell.org/blog/2021/04/build-ci-comments.html
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>The following **examples** are meant to be "evocative"; they're not based on
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>real code.  Again, user feedback can improve them!
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>### Conditionals
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>Conditionals can go on the inside of a block:
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>    Service auth.example.com {    # node taking a block
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>      if (variant === 'local') {  # condition
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>        port = 8001
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>      } else {
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>        port = 80
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>      }
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>    }
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>Or on the outside:
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>    Service web {               # node
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>      root = '/home/www'
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>    }
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>    if (variant === 'local') {  # condition
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>      Service auth-local {      # node
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>        port = 8001
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>      }
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>    }
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>### Iteration
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>Iteration can also go on the inside of a block:
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>    Rule foo.o {   # node
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>      inputs = []  # populate with all .cc files except one
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>      # variables ending with _ are "hidden" from block evaluation
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>      for name_ in *.cc {
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>        if (name_ !== 'skipped.cc') {
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>          call inputs-&gt;append(name_)
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>        }
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>      }
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>    }
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>Or on the outside:
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>    for name_ in *.cc {                # loop
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>      Rule $(basename $name_ .cc).o {  # node
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>        inputs = [name_]
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>      }
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>    }
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>### Remove Duplication with `proc`
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>Procs can wrap blocks:
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>    proc myrule(name) {
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>      Rule dbg/$name.o {      # node
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>        inputs = ["$name.c"]
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>        flags = ['-O0']
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>      }
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>      Rule opt/$name.o {      # node
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>        inputs = ["$name.c"]
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>        flags = ['-O2']
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>      }
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>    }
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>    myrule foo  # call proc
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>    myrule bar  # call proc
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>Or they can be invoked from within blocks:
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>    proc set-port (port_num; out) {
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>      call out-&gt;setValue("localhost:$port_num")
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>    }
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>    Service foo {        # node
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>      set-port 80 (&amp;p1)  # call proc
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>      set-port 81 (&amp;p2)  # call proc
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>    }
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>## More Usage Patterns
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>### Using YSH for the Second Stage
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>The general pattern is:
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>    ./my-evaluator.ysh my-config.hay | json read (&amp;result)
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>The evaluator does the following:
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>1. Sets up the execution context with `hay define`
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>1. Parses `my-config.hay` with `parseHay()`
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>1. Evaluates it with `evalHay()`
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>1. Prints the result as JSON.
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>Then a separate YSH processes reads this JSON and executes application code.
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>TODO: Show code example.
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>### Using Python for the Second Stage
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>In Python, you would:
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>1. Use the `subprocess` module to invoke `./my-evaluator.ysh my-config.hay`. 
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>2. Use the `json` module to parse the result.
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>3. Then execute application code using the data.
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>TODO: Show code example.
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>### Locating Errors in the Original `.hay` File
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>The YSH interpreter has 2 flags starting with `--location` that give you
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>control over error messages.
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>    ysh --location-str 'foo.hay' --location-start-line 42 -- stage2.ysh
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>Set them to the values of fields `location_str` and `location_start_line` in
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>the result of `SHELL` node evaluation.
+</td></tr><tr><td class=num>596</td><td id=L596 class=line>
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>### Debian `.d` Dirs
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>Debian has a pattern of splitting configuration into a **directory** of
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>concatenated files.  It's easier for shell scripts to add to a directory than
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>add to a file.
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>This can be done with an evaluator that simply enumerates all files:
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>    var results = []
+</td></tr><tr><td class=num>606</td><td id=L606 class=line>    for path in myconfig.d/*.hay {
+</td></tr><tr><td class=num>607</td><td id=L607 class=line>      const code = parseHay(path)
+</td></tr><tr><td class=num>608</td><td id=L608 class=line>      const result = eval(hay)
+</td></tr><tr><td class=num>609</td><td id=L609 class=line>      call results-&gt;append(result)
+</td></tr><tr><td class=num>610</td><td id=L610 class=line>    }
+</td></tr><tr><td class=num>611</td><td id=L611 class=line>
+</td></tr><tr><td class=num>612</td><td id=L612 class=line>    # Now iterate through results
+</td></tr><tr><td class=num>613</td><td id=L613 class=line>
+</td></tr><tr><td class=num>614</td><td id=L614 class=line>### Parallel Loading
+</td></tr><tr><td class=num>615</td><td id=L615 class=line>
+</td></tr><tr><td class=num>616</td><td id=L616 class=line>TODO: Example of using `xargs -P` to spawn processes with `parseHay()` and
+</td></tr><tr><td class=num>617</td><td id=L617 class=line>`evalHay()`.  Then merge the JSON results.
+</td></tr><tr><td class=num>618</td><td id=L618 class=line>
+</td></tr><tr><td class=num>619</td><td id=L619 class=line>## Style
+</td></tr><tr><td class=num>620</td><td id=L620 class=line>
+</td></tr><tr><td class=num>621</td><td id=L621 class=line>### Attributes vs. Procs
+</td></tr><tr><td class=num>622</td><td id=L622 class=line>
+</td></tr><tr><td class=num>623</td><td id=L623 class=line>Assigning attributes and invoking procs can look similar:
+</td></tr><tr><td class=num>624</td><td id=L624 class=line>
+</td></tr><tr><td class=num>625</td><td id=L625 class=line>    Package grep {
+</td></tr><tr><td class=num>626</td><td id=L626 class=line>      version = '1.0'  # An attribute?
+</td></tr><tr><td class=num>627</td><td id=L627 class=line>
+</td></tr><tr><td class=num>628</td><td id=L628 class=line>      version 1.0  # or call proc 'version'?
+</td></tr><tr><td class=num>629</td><td id=L629 class=line>    }
+</td></tr><tr><td class=num>630</td><td id=L630 class=line>
+</td></tr><tr><td class=num>631</td><td id=L631 class=line>The first style is better for typed data like integers and dictionaries.  The
+</td></tr><tr><td class=num>632</td><td id=L632 class=line>latter style isn't useful here, but it could be if `version 1.0` created
+</td></tr><tr><td class=num>633</td><td id=L633 class=line>complex Hay nodes.
+</td></tr><tr><td class=num>634</td><td id=L634 class=line>
+</td></tr><tr><td class=num>635</td><td id=L635 class=line>### Attributes vs. Flags
+</td></tr><tr><td class=num>636</td><td id=L636 class=line>
+</td></tr><tr><td class=num>637</td><td id=L637 class=line>Hay nodes shouldn't take flags or `--`.  Flags are for key-value pairs, and
+</td></tr><tr><td class=num>638</td><td id=L638 class=line>blocks are better for expressing such data.
+</td></tr><tr><td class=num>639</td><td id=L639 class=line>
+</td></tr><tr><td class=num>640</td><td id=L640 class=line>No:
+</td></tr><tr><td class=num>641</td><td id=L641 class=line>
+</td></tr><tr><td class=num>642</td><td id=L642 class=line>    Package --version 1.0 grep {
+</td></tr><tr><td class=num>643</td><td id=L643 class=line>      license = 'GPL'
+</td></tr><tr><td class=num>644</td><td id=L644 class=line>    }
+</td></tr><tr><td class=num>645</td><td id=L645 class=line>
+</td></tr><tr><td class=num>646</td><td id=L646 class=line>Yes:
+</td></tr><tr><td class=num>647</td><td id=L647 class=line>
+</td></tr><tr><td class=num>648</td><td id=L648 class=line>    Package grep {
+</td></tr><tr><td class=num>649</td><td id=L649 class=line>      version = '1.0'
+</td></tr><tr><td class=num>650</td><td id=L650 class=line>      license = 'GPL'
+</td></tr><tr><td class=num>651</td><td id=L651 class=line>    }
+</td></tr><tr><td class=num>652</td><td id=L652 class=line>
+</td></tr><tr><td class=num>653</td><td id=L653 class=line>### Dicts vs. Blocks
+</td></tr><tr><td class=num>654</td><td id=L654 class=line>
+</td></tr><tr><td class=num>655</td><td id=L655 class=line>Superficially, dicts and blocks are similar:
+</td></tr><tr><td class=num>656</td><td id=L656 class=line>
+</td></tr><tr><td class=num>657</td><td id=L657 class=line>    Package grep {
+</td></tr><tr><td class=num>658</td><td id=L658 class=line>      mydict = {name: 'value'}  # a dict
+</td></tr><tr><td class=num>659</td><td id=L659 class=line>
+</td></tr><tr><td class=num>660</td><td id=L660 class=line>      mynode foo {              # a node taking a block
+</td></tr><tr><td class=num>661</td><td id=L661 class=line>        name = 'value'
+</td></tr><tr><td class=num>662</td><td id=L662 class=line>      }
+</td></tr><tr><td class=num>663</td><td id=L663 class=line>    }
+</td></tr><tr><td class=num>664</td><td id=L664 class=line>
+</td></tr><tr><td class=num>665</td><td id=L665 class=line>Use dicts in cases where you don't know the names or types up front, like
+</td></tr><tr><td class=num>666</td><td id=L666 class=line>
+</td></tr><tr><td class=num>667</td><td id=L667 class=line>    files = {'README.md': true, '__init__.py': false}
+</td></tr><tr><td class=num>668</td><td id=L668 class=line>
+</td></tr><tr><td class=num>669</td><td id=L669 class=line>Use blocks when there's a **schema**.  Blocks are also different because:
+</td></tr><tr><td class=num>670</td><td id=L670 class=line>
+</td></tr><tr><td class=num>671</td><td id=L671 class=line>- You can use `if` statements and `for` loops in them.
+</td></tr><tr><td class=num>672</td><td id=L672 class=line>- You can call `TASK build; TASK test` within a block, creating multiple
+</td></tr><tr><td class=num>673</td><td id=L673 class=line>  objects of the same type.
+</td></tr><tr><td class=num>674</td><td id=L674 class=line>- Later: custom validation
+</td></tr><tr><td class=num>675</td><td id=L675 class=line>
+</td></tr><tr><td class=num>676</td><td id=L676 class=line>### YSH vs. Shell
+</td></tr><tr><td class=num>677</td><td id=L677 class=line>
+</td></tr><tr><td class=num>678</td><td id=L678 class=line>Hay files are parsed as YSH, not OSH.  That includes `SHELL` nodes:
+</td></tr><tr><td class=num>679</td><td id=L679 class=line>
+</td></tr><tr><td class=num>680</td><td id=L680 class=line>    TASK build {
+</td></tr><tr><td class=num>681</td><td id=L681 class=line>      cp @deps /tmp   # YSH splicing syntax
+</td></tr><tr><td class=num>682</td><td id=L682 class=line>    }
+</td></tr><tr><td class=num>683</td><td id=L683 class=line>
+</td></tr><tr><td class=num>684</td><td id=L684 class=line>If you want to use POSIX shell or bash, use two arguments, the second of which
+</td></tr><tr><td class=num>685</td><td id=L685 class=line>is a multi-line string:
+</td></tr><tr><td class=num>686</td><td id=L686 class=line>
+</td></tr><tr><td class=num>687</td><td id=L687 class=line>    TASK build '''
+</td></tr><tr><td class=num>688</td><td id=L688 class=line>      cp "${deps[@]}" /tmp
+</td></tr><tr><td class=num>689</td><td id=L689 class=line>    '''
+</td></tr><tr><td class=num>690</td><td id=L690 class=line>
+</td></tr><tr><td class=num>691</td><td id=L691 class=line>The YSH style gives you *static parsing*, which catches some errors earlier.
+</td></tr><tr><td class=num>692</td><td id=L692 class=line>
+</td></tr><tr><td class=num>693</td><td id=L693 class=line>## Future Work
+</td></tr><tr><td class=num>694</td><td id=L694 class=line>
+</td></tr><tr><td class=num>695</td><td id=L695 class=line>- `hay proc` for arbitrary schema validation, including JSON schema
+</td></tr><tr><td class=num>696</td><td id=L696 class=line>- Examples of running hay in a secure process / container, in various languages
+</td></tr><tr><td class=num>697</td><td id=L697 class=line>- Sandboxing:
+</td></tr><tr><td class=num>698</td><td id=L698 class=line>  - More find-grained rules?
+</td></tr><tr><td class=num>699</td><td id=L699 class=line>  - "restricted" could come with a security guarantee.  I've avoided making
+</td></tr><tr><td class=num>700</td><td id=L700 class=line>    such guarantees,  but I think it's possible as YSH matures.  The
+</td></tr><tr><td class=num>701</td><td id=L701 class=line>    interpreter uses dependency inversion to isolate I/O.
+</td></tr><tr><td class=num>702</td><td id=L702 class=line>- More location info, including the source file.
+</td></tr><tr><td class=num>703</td><td id=L703 class=line>
+</td></tr><tr><td class=num>704</td><td id=L704 class=line>[Please send
+</td></tr><tr><td class=num>705</td><td id=L705 class=line>feedback](https://github.com/oils-for-unix/oils/wiki/Where-To-Send-Feedback) about
+</td></tr><tr><td class=num>706</td><td id=L706 class=line>Hay.  It will inform and prioritize this work!  
+</td></tr><tr><td class=num>707</td><td id=L707 class=line>
+</td></tr><tr><td class=num>708</td><td id=L708 class=line>## Links
+</td></tr><tr><td class=num>709</td><td id=L709 class=line>
+</td></tr><tr><td class=num>710</td><td id=L710 class=line>- Blog posts tagged #[hay]($blog-tag).  Hay is a general mechanism, so it's
+</td></tr><tr><td class=num>711</td><td id=L711 class=line>  useful to explain it with concrete examples.
+</td></tr><tr><td class=num>712</td><td id=L712 class=line>- [Data Definition and Code Generation in Tcl](https://trs.jpl.nasa.gov/bitstream/handle/2014/7660/03-1728.pdf) (2003, PDF) 
+</td></tr><tr><td class=num>713</td><td id=L713 class=line>  - Like Hay, it has the (Type, Name, Attributes) data model.
+</td></tr><tr><td class=num>714</td><td id=L714 class=line>- &lt;https://github.com/oils-for-unix/oils/wiki/Config-Dialect&gt;.  Design notes and related links on the wiki.
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#example">Example</a>
+<a class="ind0" href="#understanding-hay">Understanding Hay</a>
+<a class="ind1" href="#analogies">Analogies</a>
+<a class="ind1" href="#prior-art">Prior Art</a>
+<a class="ind1" href="#comparison">Comparison</a>
+<a class="ind0" href="#overview">Overview</a>
+<a class="ind1" href="#two-kinds-of-nodes-and-three-kinds-of-evaluation">Two Kinds of Nodes, and Three Kinds of Evaluation</a>
+<a class="ind1" href="#two-stages-of-evaluation">Two Stages of Evaluation</a>
+<a class="ind1" href="#result-schema">Result Schema</a>
+<a class="ind0" href="#three-ways-to-invoke-hay">Three Ways to Invoke Hay</a>
+<a class="ind1" href="#inline-hay-has-no-restrictions">Inline Hay Has No Restrictions</a>
+<a class="ind1" href="#in-separate-files">In Separate Files</a>
+<a class="ind1" href="#in-a-block">In A Block</a>
+<a class="ind0" href="#security-model-restricted-sandboxed">Security Model: Restricted != Sandboxed</a>
+<a class="ind0" href="#reference">Reference</a>
+<a class="ind1" href="#shell-builtins">Shell Builtins</a>
+<a class="ind1" href="#functions">Functions</a>
+<a class="ind1" href="#options">Options</a>
+<a class="ind0" href="#usage-interleaving-hay-and-ysh">Usage: Interleaving Hay and YSH</a>
+<a class="ind1" href="#conditionals">Conditionals</a>
+<a class="ind1" href="#iteration">Iteration</a>
+<a class="ind1" href="#remove-duplication-with-proc">Remove Duplication with <code>proc</code></a>
+<a class="ind0" href="#more-usage-patterns">More Usage Patterns</a>
+<a class="ind1" href="#using-ysh-for-the-second-stage">Using YSH for the Second Stage</a>
+<a class="ind1" href="#using-python-for-the-second-stage">Using Python for the Second Stage</a>
+<a class="ind1" href="#locating-errors-in-the-original-hay-file">Locating Errors in the Original <code>.hay</code> File</a>
+<a class="ind1" href="#debian-d-dirs">Debian <code>.d</code> Dirs</a>
+<a class="ind1" href="#parallel-loading">Parallel Loading</a>
+<a class="ind0" href="#style">Style</a>
+<a class="ind1" href="#attributes-vs-procs">Attributes vs. Procs</a>
+<a class="ind1" href="#attributes-vs-flags">Attributes vs. Flags</a>
+<a class="ind1" href="#dicts-vs-blocks">Dicts vs. Blocks</a>
+<a class="ind1" href="#ysh-vs-shell">YSH vs. Shell</a>
+<a class="ind0" href="#future-work">Future Work</a>
+<a class="ind0" href="#links">Links</a>
+<div class="file-counts"> 714 lines, 499 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

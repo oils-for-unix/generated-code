@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/pretty-printing.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    pretty-printing.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/pretty-printing.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#screenshots">Screenshots</a>
+<a class="ind0" href="#background-go-fmt-style-versus-ppl-style">Background - <code>go fmt</code> style versus PPL style</a>
+<a class="ind1" href="#why-ppl-style">Why PPL style?</a>
+<a class="ind1" href="#warning">Warning</a>
+<a class="ind0" href="#four-printers-what-and-why">Four Printers - What and Why?</a>
+<a class="ind1" href="#print-ysh-data-types-in-a-json-like-format">Print YSH data types in a JSON-like format</a>
+<a class="ind1" href="#replace-our-ad-hoc-zephyr-asdl-pretty-printer">Replace our ad hoc Zephyr ASDL pretty printer</a>
+<a class="ind1" href="#osh-ysh-code-formatter">OSH-YSH Code Formatter</a>
+<a class="ind1" href="#experimental-export-the-oils-syntax-graph-to-users-with-nil8">Experimental: Export the Oils &quot;Syntax Graph&quot; to Users with &quot;NIL8&quot;</a>
+<a class="ind0" href="#implementation-notes">Implementation Notes</a>
+<a class="ind1" href="#do-the-printers-depend-on-each-other">Do the printers depend on each other?</a>
+<a class="ind1" href="#code-skeleton">Code Skeleton</a>
+<a class="ind0" href="#design-questions">Design Questions</a>
+<a class="ind1" href="#non-wrapping-printers-aka-indenters-same-ppl-ir">Non-Wrapping Printers aka &quot;Indenters&quot; - same PPL IR?</a>
+<a class="ind1" href="#columnar-layouts-spending-more-time">Columnar Layouts (spending more time)</a>
+<a class="ind1" href="#two-levels-of-coarse-parsing-for-ysh-not-at-first">Two Levels of Coarse Parsing for YSH?  (not at first)</a>
+<a class="ind1" href="#nil8-uses-cases-for-both-code-and-data">NIL8 - Uses cases for both Code and Data</a>
+<a class="ind0" href="#conclusion">Conclusion</a>
+<a class="ind0" href="#related">Related</a>
+<a class="ind1" href="#docs">Docs</a>
+<a class="ind1" href="#fun-computer-science-problems-in-oils">Fun Computer Science Problems in Oils</a>
+<a class="ind0" href="#appendix-older-notes">Appendix: Older Notes</a>
+<a class="ind1" href="#dynamically-typed-ysh-data-value_t">Dynamically Typed YSH Data (<code>value_t</code>)</a>
+<a class="ind2" href="#step-1-count-references">Step 1: Count References</a>
+<a class="ind2" href="#step-2-convert-to-homogeneous-representation">Step 2: Convert To Homogeneous Representation</a>
+<a class="ind2" href="#hnode-schema">hnode Schema</a>
+<a class="ind2" href="#step-3-figure-out-whats-on-each-line">Step 3: Figure out what's on each line</a>
+<a class="ind1" href="#statically-typed-asdl-data">Statically Typed ASDL Data</a>
+<a class="ind2" href="#step-1-ref-counting-cycle-detection">Step 1 - Ref Counting / Cycle Detection?</a>
+<a class="ind2" href="#step-2-asdl-records-valuerecord">Step 2 - ASDL records -&gt; value.Record</a>
+<a class="ind2" href="#step-2a-optional-abbreviation">Step 2a: Optional Abbreviation?</a>
+<a class="ind2" href="#steps-3-and-4-homogeneous-representation-line-wrapping">Steps 3 and 4 - Homogeneous Representation, Line Wrapping</a>
+<div class="file-counts"> 607 lines, 412 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Up to 4 Pretty Printers?</h1>
+<p><em>(March 2024)</em></p>
+<p>Oils <strong>parses</strong> a lot of text, and it's becoming apparent than we need a
+<strong>print</strong> a lot too!  The text should be nicely formatted because a shell is a
+user interface.</p>
+<p>This doc describes 4 possible pretty printers in Oils.  Traditional shells
+don't have appear to have any pretty printing.</p>
+<div id="toc">
+</div> 
+<h2 id="screenshots">Screenshots</h2>
+<p>Let's be concrete first, because there's a lot of brainstorming below.</p>
+<p><a href="/cross-ref.html?tag=YSH#YSH">YSH</a> prints its JSON-like data structures with the <code>=</code> keyword, which
+takes a Python-like expression on the right:</p>
+<p><img src="https://app.oilshell.org/picdir/resize?name=14qke97__ysh-issues.png&amp;max-width=600" alt="ysh issues.json" /></p>
+<p>Right now, it looks bad on big data structures.  It should look something like
+<code>nodejs</code> or <code>jq</code>:</p>
+<p><img src="https://app.oilshell.org/picdir/resize?name=13b35jj__nodejs-issues.png&amp;max-width=600" alt="node.js issues.json" /></p>
+<p><img src="https://app.oilshell.org/picdir/resize?name=11wsgpm__jq-issues.png&amp;max-width=600" alt="jq issues.json" /></p>
+<p>We may want to omit the quotes, like <code>nodejs</code>.  (This syntax isn't meant to be
+parsed.  <a href="/cross-ref.html?tag=JSON8#JSON8">JSON8</a> may have unquoted dict keys, although it's not
+essential).</p>
+<h2 id="background-go-fmt-style-versus-ppl-style">Background - <code>go fmt</code> style versus PPL style</h2>
+<p>To back up a bit, I'm writing this doc organize my thoughts, and to explain
+problems and requirements to contributors.</p>
+<p>There are at least two schools of thought on pretty printers, which
+this lobste.rs thread has a good discussion of:</p>
+<ul>
+<li><em>Why is Prettier Rock Solid?</em> <a href="https://lobste.rs/s/aevptj/why_is_prettier_rock_solid">https://lobste.rs/s/aevptj/why_is_prettier_rock_solid</a>
+<ul>
+<li>HN comments: <a href="https://news.ycombinator.com/item?id=39437424">https://news.ycombinator.com/item?id=39437424</a>.  Aside: a top
+comment shows why we don't want to take responsibility for <em>all</em> formatting
+decisions in our OSH-YSH printer!   Users are opinionated.  The JavaScript
+formatter Prettier is criticized for a bug, and for being <strong>slow</strong>.</li>
+</ul>
+</li>
+</ul>
+<p>More comments on a blog post by Justin Pombrio (which I circulated):</p>
+<ul>
+<li><em>A Twist on Wadler's Printer</em>
+<a href="https://lobste.rs/s/1r0aak/twist_on_wadler_s_printer">https://lobste.rs/s/1r0aak/twist_on_wadler_s_printer</a></li>
+</ul>
+<p>Let's call the two styles the &quot;<code>go fmt</code> style&quot; and the &quot;PPL style&quot; (functional
+pretty printing language).</p>
+<p>I was probably &quot;biased&quot; toward <code>go fmt</code>, because the two formatters we actually
+<strong>use</strong> in Oils are influenced by it:</p>
+<ol>
+<li><code>clang-format</code> for our C++ code.
+<ul>
+<li>This is the best formatter I've used.  It's fast, and e.g. does a good job
+on C macros.</li>
+</ul>
+</li>
+<li><code>yapf</code> for our Python code.
+<ul>
+<li>It's intentionally a &quot;clone&quot; for <code>clang-format</code>.  (It's slow, mostly due
+to being written in Python, and creating lots of tiny objects!)</li>
+</ul>
+</li>
+</ol>
+<p>(Details: they have line wrapping algorithms, while <code>go fmt</code> doesn't.  I'm not
+calling them &quot;graph search&quot; printers, because I think of line wrapping as a
+<strong>subproblem</strong> of pretty printing.)</p>
+
+<h3 id="why-ppl-style">Why PPL style?</h3>
+<p>However, Justin's post helped me understand Wadler's printer, a popular example
+of the PPL style.  This style might have some advantages for Oils:</p>
+<ul>
+<li>There's no user-provided layout for data structures — either
+<a href="/cross-ref.html?tag=YSH#YSH">YSH</a> data or <a href="/cross-ref.html?tag=zephyr-asdl#zephyr-asdl">Zephyr ASDL</a> data.  So we need to synthesize a
+layout from scratch.</li>
+<li>We have multiple languages to format, and the PPL style separates <strong>policy</strong>
+(language rules) and <strong>mechanism</strong> (line wrapping).  So we should try a more
+principled architecture, hopefully without sacrificing quality.</li>
+<li>The two styles may not be as distinct as they seem at first.  They may be
+complementary.
+<ul>
+<li>We can probably use a PPL for the <strong>expression subproblem</strong> of the OSH-YSH
+shell formatter.  The rest of the formatter will have rules that <strong>don't</strong>
+have to do with line wrapping (aligning EOL comments like <code>go fmt</code> does,
+etc.)</li>
+<li>I think a <strong>non-wrapping</strong> pretty printer — an &quot;indenter&quot; — can
+use something similar to the PPL IRs.  Notes below.</li>
+</ul>
+</li>
+<li>PPLs <em>could be</em> slower (asymptotically and in practice) than the custom
+algorithms, but I think that can be solved with a simple rule in practice:
+<ol>
+<li>Compute the total size of the data structure/doc up front.</li>
+<li>If it's small, spend extra time to make it look pretty, by using an
+<strong>expressive and slow</strong> PPL.  We can be quadratic or worse, perhaps.  We
+might want <code>node.js</code>-like columnar layout.</li>
+<li>If it's big, use a <strong>simple and fast</strong> PPL subset.</li>
+</ol>
+</li>
+</ul>
+<p>(Does that last idea work?)</p>
+<h3 id="warning">Warning</h3>
+<p>Sometimes I pile on too many requirements, which I mentioned in the latest
+release announcement:</p>
+<ul>
+<li><a href="https://www.oilshell.org/blog/2024/02/release-0.20.0.html#zulip-why-am-i-working-on-json">Oils 0.20.0 &gt; Why I'm Working on JSON</a></li>
+</ul>
+<p>We should do the simplest things first, and I think the PPL approach will allow
+that.</p>
+<p>BTW there are many threads on <code>#data-languages</code> on <a href="/cross-ref.html?tag=Zulip#Zulip">Zulip</a> where I'm
+brainstorming and learning about pretty printing.</p>
+<h2 id="four-printers-what-and-why">Four Printers - What and Why?</h2>
+<p>Here's a sketch of what I think we need.  It goes from <strong>concrete</strong> →
+<strong>experimental</strong> and research-y.</p>
+<h3 id="print-ysh-data-types-in-a-json-like-format">Print YSH data types in a JSON-like format</h3>
+<p><strong>What is it?</strong>  This is the <code>=</code> keyword shown in the screenshots above.  (BTW,
+Lua uses the same syntax <code>=</code> to evaluate expressions.)</p>
+<p><strong>Motivation</strong>: We should look as good as <code>node.js</code> or <code>jq</code>.</p>
+<hr />
+<p>Currently we use our JSON printer with the options <code>SHOW_NON_DATA | SHOW_CYCLES</code>.</p>
+<ul>
+<li><code>SHOW_NOW_DATA</code> prints non-data objects, like <code>&lt;Func 0x123&gt;</code>.  This syntax
+can't be parsed.</li>
+<li><code>SHOW_CYCLES</code> prints cycles with <code>--&gt;</code>, instead of raising an error, like
+JSON does.</li>
+</ul>
+<p>Example:</p>
+<pre><code>ysh$ var d = {}
+ysh$ setvar d.eggex = /dot+/  # Eggex object
+
+ysh$ = d
+(Dict 0x7feb87cb4050)   {&quot;eggex&quot;:&lt;Eggex 0x7feb87dbfd00&gt;}
+
+ysh$ setvar d.cycle = d
+
+ysh$ = d
+(Dict 0x7feb87cb4050)   {&quot;eggex&quot;:&lt;Eggex 0x7feb87dbfd00&gt;,&quot;cycle&quot;:{ --&gt; 0x7feb87cb4050 }}
+</code></pre>
+<p>We should <strong>replace</strong> this with a new pretty printer that wraps lines, and has
+<span style="color: darkcyan; font-weight: bold">COLOR</span>.</p>
+<h3 id="replace-our-ad-hoc-zephyr-asdl-pretty-printer">Replace our ad hoc Zephyr ASDL pretty printer</h3>
+<p><strong>What is it?</strong>  <a href="/cross-ref.html?tag=zephyr-asdl#zephyr-asdl">Zephyr ASDL</a> is the statically typed schema language we
+use to implement Oils.  It's &quot;one level down&quot; from the shell.</p>
+<p>We used it to define the syntax of shell with <strong>algebraic data types</strong>.  We
+create a <a href="/cross-ref.html?tag=LST#LST">lossless syntax tree</a>, which is also an <strong>IR</strong> for shell.</p>
+<p><strong>Motivation</strong>: We already wrote an ad hoc pretty printer, and it should be
+replaced!  It tries to fit records on a single line, and if that fails, it uses
+multiple lines.  I think it's slow.</p>
+<p>If we already have a YSH data printer, this printer should &quot;obviously&quot; be
+unified with it.  We should have a nice separation of policy and mechanism.</p>
+<hr />
+<p>Use <code>osh -n myscript.sh</code> to see what it does:</p>
+<p><img src="https://app.oilshell.org/picdir/resize?name=1lwb0bf__osh-n.png&amp;max-width=600" alt="osh -n" /></p>
+<p>Notes:</p>
+<ul>
+<li>The algorithm is in <a href="https://github.com/oils-for-unix/oils/blob/master/asdl/format.py">asdl/format.py</a>, and the &quot;homogeneous IR&quot; is
+in <a href="https://github.com/oils-for-unix/oils/blob/master/asdl/hnode.asdl">asdl/hnode.asdl</a>.
+<ul>
+<li>Each generated class definition has a <code>PrettyTree()</code> method, which converts
+the <strong>typed</strong> <code>self</code> or <code>this</code> to the homogeneous <code>hnode</code> tree.</li>
+<li><code>AbbreviatedTree()</code> is a bit like the <strong>modular</strong> printers discussed in the
+<code>lobste.rs</code> thread.  It makes certain common data structures more
+readable, with type-specific logic.  It's in Python only — can that
+logic also be in C++?</li>
+<li>The syntax tree is actually a <strong>graph</strong>, and I recently added logic to
+<strong>omit duplicate</strong> nodes.  This is unlike the JSON printer, which prints
+duplicate nodes, as Python and node.js do.</li>
+</ul>
+</li>
+<li>The slowness hasn't really mattered, because this format isn't exposed to
+users.  It's only for <strong>debugging</strong> Oils itself.  But it's useful, and we may
+want to expose it.</li>
+<li>Also used in <code>pp asdl (obj)</code>, another debugging feature.</li>
+<li>TODO: Add a simple benchmark?  The new printer will probably be faster than
+the old one.
+<ul>
+<li><code>osh -n benchmarks/testdata/configure-coreutils</code> tests a huge shell file</li>
+</ul>
+</li>
+</ul>
+
+<h3 id="osh-ysh-code-formatter">OSH-YSH Code Formatter</h3>
+<p><strong>What is it?</strong> A formatter for shell code.  I think it's more essential to
+have a <a href="/cross-ref.html?tag=YSH#YSH">YSH</a> formatter, but an <a href="/cross-ref.html?tag=OSH#OSH">OSH</a> formatter is also possible.
+They both use the same <a href="/cross-ref.html?tag=LST#LST">lossless syntax tree</a>.</p>
+<p><strong>Motivation</strong> - Formatters make a new language easier to use, and there are
+many users who don't know shell well.</p>
+<p>For example, I don't know TypeScript well, and I had a good experience with
+<code>deno fmt</code>.  It reduced the <strong>mental load</strong> of adopting a new tool.</p>
+<hr />
+<p>Justin had a nice idea on on <code>lobste.rs</code> - we should create <strong>coarse tree</strong>
+with these elements:</p>
+<ul>
+<li><code>{ }</code> affect indentation in <a href="/cross-ref.html?tag=YSH#YSH">YSH</a>
+<ul>
+<li>In <a href="/cross-ref.html?tag=OSH#OSH">OSH</a>, we should also understand <code>then elif else fi</code>, <code>do done</code>,
+etc.</li>
+</ul>
+</li>
+<li><code>( )</code> in <a href="/cross-ref.html?tag=YSH#YSH">YSH</a> changes the lexer from <a href="command-vs-expression-mode.html">command mode to expression
+mode</a></li>
+<li><strong>Newlines</strong> can't appear in atomic <code>text()</code> / chunks</li>
+<li>Comments need to be preserved at the end of lines
+<ul>
+<li>They may also be aligned on consecutive lines (with heuristics)</li>
+</ul>
+</li>
+<li>Keywords like <code>while for if</code> begin blocks of code</li>
+</ul>
+<p>Why?  We don't don't want to take responsibility for every formatting decision!</p>
+<p>I actually think the command mode / statement formatter should be
+<strong>non-wrapping</strong>, while expressions can wrap.  Commands will likely be more
+common than expressions in most YSH code.</p>
+<hr />
+<p>The formatter will be invoked with <code>ysh --tool format myfile.ysh</code>.</p>
+<p>It can also be used with the output of <code>osh --tool ysh-ify</code>, which roughly
+translates <a href="/cross-ref.html?tag=OSH#OSH">OSH</a> to <a href="/cross-ref.html?tag=YSH#YSH">YSH</a> (doesn't preserve semantics).  This may
+help generate <strong>test data</strong>, since there's plenty of shell code in the wild,
+but not much <a href="/cross-ref.html?tag=YSH#YSH">YSH</a> code.</p>
+<h3 id="experimental-export-the-oils-syntax-graph-to-users-with-nil8">Experimental: Export the Oils &quot;Syntax Graph&quot; to Users with &quot;NIL8&quot;</h3>
+<p><strong>What is it?</strong> A more human AND machine-readable format for the syntax tree,
+which is actually a <strong>graph</strong>.</p>
+<p><strong>Motivation</strong>: The pretty-printed AST could be a <strong>parseable</strong> format.  Allow
+users to reuse all the hard work we did <a href="/blog/tags.html?tag=parsing-shell#parsing-shell">parsing
+shell</a>!</p>
+<hr />
+<p>Printing raw <a href="/cross-ref.html?tag=zephyr-asdl#zephyr-asdl">ASDL</a> data is useful, but it could be more readable with custom
+logic to print the natural <strong>layers</strong> of the graph.  There are 4 logical layers
+in <a href="https://github.com/oils-for-unix/oils/blob/master/frontend/syntax.asdl">frontend/syntax.asdl</a>:</p>
+<ol>
+<li><code>source_t</code> describes whether shell code comes from <code>foo.sh</code> or <code>ysh -c 'echo mycode'</code></li>
+<li><code>SourceLine</code> represents physical lines of code</li>
+<li><code>Token</code> refers to portions of lines</li>
+<li>The syntax tree of <code>command_t word_t word_part_t expr_t</code>.  The leaves are
+tokens.</li>
+</ol>
+<p>And instead of a pretty format meant for humans, we may want to print an
+s-expression-like format I'm calling <strong>&quot;NIL8&quot;</strong>.</p>
+<p>NIL8 can be parsed.  You may want to write tree-shaking code to deploy
+<a href="/cross-ref.html?tag=YSH#YSH">YSH</a> into containers.</p>
+<p>More on NIL8 below.  Again, it's experimental.</p>
+<h2 id="implementation-notes">Implementation Notes</h2>
+<h3 id="do-the-printers-depend-on-each-other">Do the printers depend on each other?</h3>
+<ul>
+<li>The <a href="/cross-ref.html?tag=YSH#YSH">YSH</a> printer (1) naturally comes before the <a href="/cross-ref.html?tag=zephyr-asdl#zephyr-asdl">ASDL</a> printer (2).</li>
+<li>The code formatter (3) is concrete and useful to end users.</li>
+<li>The NIL8 printer (4) comes after the <a href="/cross-ref.html?tag=zephyr-asdl#zephyr-asdl">ASDL</a> printer (2), but it's experimental.
+<ul>
+<li>It depends on a bunch of other work in Oils/YSH.</li>
+</ul>
+</li>
+</ul>
+<p>Risks:</p>
+<ul>
+<li>No real risks for (1) and (2)
+<ul>
+<li>They're &quot;engineering&quot; — Justin's blog post is very close!  It could
+be ported almost literally to typed Python.  It will translate
+automatically to C++.  (And it would be interesting to compare our
+garbage-collected C++ with Rust's <code>Rc&lt;T&gt;</code>)</li>
+<li><a href="/cross-ref.html?tag=zephyr-asdl#zephyr-asdl">ASDL</a> involves code generation in both Python and C++.  We have a custom
+build system for this (using Ninja for C++).</li>
+</ul>
+</li>
+<li>The OSH/YSH formatter has non-trivial decisions
+<ul>
+<li>End-of-line comments.  (Shell doesn't have block comments, which simplifies
+things.)</li>
+<li>Multi-line strings in YSH have a special rule -- the indentation of the
+closing <code>'''</code> is significant</li>
+<li>Shell here docs may be tricky</li>
+<li>This formatter probably requires the most &quot;elbow grease&quot;.  This is why I
+said that the statement formatter should initially be <strong>non-wrapping</strong> —
+it reduces the scope of the problem.</li>
+</ul>
+</li>
+</ul>
+<h3 id="code-skeleton">Code Skeleton</h3>
+<p>I added some stubs in the code:</p>
+<ul>
+<li><a href="https://github.com/oils-for-unix/oils/blob/master/data_lang/pretty.asdl">data_lang/pretty.asdl</a> - How we would express the IR</li>
+<li><a href="https://github.com/oils-for-unix/oils/blob/master/data_lang/pretty.py">data_lang/pretty.py</a> - YSH conversion.</li>
+<li><a href="https://github.com/oils-for-unix/oils/blob/master/data_lang/pretty-benchmark.sh">data_lang/pretty-benchmark.sh</a> - Our naive ASDL pretty printer is
+slow.  It can take more than 3 seconds on a big file, vs. ~100ms to parse it.
+(It does print over 100 MB of text though.)</li>
+</ul>
+<p>To generate Python code from the ASDL schema, run <code>build/py.sh all</code>.
+Otherwise, Oils is a plain Python 2 program, with a few C extensions.</p>
+<p>C++ translation is a separate step, and it's now pretty polished.</p>
+<p>For new contributors:</p>
+<ul>
+<li><a href="https://github.com/oilshell/oil/wiki/Contributing">Contributing</a> on the wiki</li>
+<li><a href="https://github.com/oilshell/oil/wiki/Where-Contributors-Have-Problems">Where Contributors Have Problems</a></li>
+</ul>
+<p>There is also a stub for the formatter:</p>
+<ul>
+<li><a href="https://github.com/oils-for-unix/oils/blob/master/tools/fmt.py">tools/fmt.py</a> - Stub file for the formatter.
+<ul>
+<li>Code copied from <a href="https://github.com/oils-for-unix/oils/blob/master/tools/ysh_ify.py">tools/ysh_ify.py</a>.</li>
+</ul>
+</li>
+</ul>
+<h2 id="design-questions">Design Questions</h2>
+<p>This section has some less concrete thoughts.</p>
+<h3 id="non-wrapping-printers-aka-indenters-same-ppl-ir">Non-Wrapping Printers aka &quot;Indenters&quot; - same PPL IR?</h3>
+<p>I think the PPL IRs are also useful if you're not line wrapping?  You can just
+fix indentation.</p>
+<h3 id="columnar-layouts-spending-more-time">Columnar Layouts (spending more time)</h3>
+<p><code>nodejs</code> does this in its <code>console.log()</code>.</p>
+<p><img src="https://app.oilshell.org/picdir/resize?name=uscdu6__python-nodejs.png&amp;max-width=600" alt="python node.js" /></p>
+<p>Future work?  We should get the basic pretty printer working first.</p>
+<h3 id="two-levels-of-coarse-parsing-for-ysh-not-at-first">Two Levels of Coarse Parsing for YSH?  (not at first)</h3>
+<p>Making the coarse tree has some similarity to syntax highlighting.  I wrote a
+simple syntax highlighter for 5+ languages called <code>micro-syntax</code>, and it should
+support <a href="/cross-ref.html?tag=YSH#YSH">YSH</a> too.</p>
+<p>Sketch:</p>
+<ol>
+<li>First make the <strong>really coarse tree</strong>, something like: <code>Comment | Code | StringLiteral</code></li>
+<li>Then make a <strong>less coarse</strong> tree for pretty printing:
+<ul>
+<li>Lex code into <code>{} ()</code></li>
+<li>Categorize comments into <code>EndLineComment</code> | <code>BeginLineComment</code></li>
+</ul>
+</li>
+</ol>
+<p>Then do a trivial linear pass to fix up indentation.  The <code>{ }</code> or <code>do done</code>
+tokens determine indentation.</p>
+<hr />
+<p>Though honestly it's probably better to just <strong>reuse</strong> our elaborate parser at
+first.  I like to &quot;compress&quot; different algorithms together, but it may not be
+worth it here.</p>
+<h3 id="nil8-uses-cases-for-both-code-and-data">NIL8 - Uses cases for both Code and Data</h3>
+<p>What is &quot;NIL8&quot;?  We don't know if it's a good idea yet, but it may be part of
+<a href="j8-notation.html">J8 Notation</a>.</p>
+<p>Think:</p>
+<ul>
+<li>A mash-up of <a href="/cross-ref.html?tag=JSON#JSON">JSON</a> and S-expressions
+<ul>
+<li><em>NIL8 Isn't Lisp</em></li>
+<li><em>Narrow Intermediate Language</em></li>
+</ul>
+</li>
+<li>WebAssembly text format
+<ul>
+<li>An IR for an <strong>imperative</strong> language, with a Lisp-y syntax.</li>
+</ul>
+</li>
+<li>An <strong>exterior</strong> S-expression format
+<ul>
+<li>Blog: <a href="https://www.oilshell.org/blog/2023/06/ysh-design.html">Oils is Exterior-First</a></li>
+<li>I posted POSE (portable s-expressions) on lobste.rs for this reason:
+<a href="https://lobste.rs/s/lwf4jv/pose_portable_s_expressions_pose_spec">https://lobste.rs/s/lwf4jv/pose_portable_s_expressions_pose_spec</a> (no
+comments)</li>
+</ul>
+</li>
+</ul>
+<p>If NIL8 can represent both the <a href="/cross-ref.html?tag=LST#LST">lossless syntax tree</a> and a new IR
+for a <a href="/cross-ref.html?tag=mycpp#mycpp">mycpp</a> rewrite (&quot;yaks&quot;), that's a good test of the design.</p>
+<p>Note that the AST is a <strong>statically typed</strong> data structure, which means we may
+also want to export the <a href="/cross-ref.html?tag=zephyr-asdl#zephyr-asdl">ASDL</a> <strong>schema</strong> as NIL8!</p>
+<p>Links:</p>
+<ul>
+<li><a href="https://oilshell.zulipchat.com/#narrow/stream/403584-data-languages/topic/NIL8.20Infix.20Rule">#data-languages &gt; NIL8 Infix Rule</a></li>
+<li><a href="https://github.com/oils-for-unix/oils/commit/b9cecf88838d4c89ce1dbd8f4bcdd8e92e10d442">Commit describing infix rule</a></li>
+</ul>
+<p>At a high level, we're trying to nudge users toward a <strong>small</strong> set of syntaxes
+for shell-like programming, rather than inventing ad hoc syntax every time.
+String literals are a pain point: people often implement them badly, or not at
+all.</p>
+<h2 id="conclusion">Conclusion</h2>
+<p>I think we should have shared infrastructure for 3 printers:</p>
+<ol>
+<li><a href="/cross-ref.html?tag=YSH#YSH">YSH</a> data structures</li>
+<li><a href="/cross-ref.html?tag=zephyr-asdl#zephyr-asdl">ASDL</a> data structures</li>
+<li><a href="/cross-ref.html?tag=OSH#OSH">OSH</a> and <a href="/cross-ref.html?tag=YSH#YSH">YSH</a> code</li>
+</ol>
+<p>And then there's this idea of &quot;replacing&quot; or rationalizing the <a href="/cross-ref.html?tag=zephyr-asdl#zephyr-asdl">ASDL</a> syntax
+tree with &quot;NIL8&quot;:</p>
+<ul>
+<li>It can be parsed, not just printed.
+<ul>
+<li>To parse, you can reuse an existing <a href="/cross-ref.html?tag=JSON#JSON">JSON</a> string lexer.  IMO, this
+is the fiddliest part of parsing.</li>
+</ul>
+</li>
+<li>It can export a graph shape, in natural &quot;layers&quot;.</li>
+</ul>
+<h2 id="related">Related</h2>
+<h3 id="docs">Docs</h3>
+<ul>
+<li><a href="parser-architecture.html">Parser Architecture</a> - describes issues like the
+<strong>&quot;lossless invariant&quot;</strong>, which is affected by <em>re-parsing</em>.
+<ul>
+<li>I recently updated it, and tested the invariant with
+<a href="https://github.com/oils-for-unix/oils/blob/master/test/lossless.sh">test/lossless.sh</a>.</li>
+</ul>
+</li>
+<li>The repo <a href="//oils.pub/release/latest/doc/oils-repo/README.html">README</a> has an overview of the
+code.</li>
+</ul>
+<h3 id="fun-computer-science-problems-in-oils">Fun Computer Science Problems in Oils</h3>
+<p>Pretty printing is adjacent to other fun problems in Oils, like GC performance,
+&quot;boxless&quot; optimization, etc.</p>
+<ul>
+<li><a href="https://oilshell.zulipchat.com/#narrow/stream/417617-help-wanted/topic/Fun.20Computer.20Science.20Problems">#help-wanted &gt; Fun Computer Science Problems</a></li>
+</ul>
+<p>Things to think about:</p>
+<p>(1) Unified Code Representation for Oils</p>
+<p>We want to pack all these tools into Oils:</p>
+<ul>
+<li>The interpreter, for <strong>execution</strong>
+<ul>
+<li>prints precise errors, ignores comment tokens</li>
+</ul>
+</li>
+<li><code>ysh-ify</code> - a VERY rough <strong>translation</strong> of <a href="/cross-ref.html?tag=OSH#OSH">OSH</a> to <a href="/cross-ref.html?tag=YSH#YSH">YSH</a>
+<ul>
+<li>doesn't respect semantics, because you really need static types for that</li>
+<li>uses &quot;span ID&quot;</li>
+</ul>
+</li>
+<li><strong>Pretty Printing</strong> (this doc)
+<ul>
+<li>will also use &quot;span ID&quot; to detect comment positions, I think</li>
+</ul>
+</li>
+<li>Syntax <strong>highlighting</strong>
+<ul>
+<li>Interactive highlighting will help users learn the language</li>
+<li>It's <strong>recursive</strong>, because sublanguages are mutually recursive: string
+literals, commands, expressions</li>
+</ul>
+</li>
+</ul>
+<p>Related: Retrospective on the Go <code>ast</code> package.</p>
+<p>(2) Yaks - <em>mycpp from the bottom up</em></p>
+<p>NIL8 leads into <strong>&quot;Yaks&quot;</strong>, which is an IR for garbage collected C++.</p>
+<ul>
+<li>Yaks is of course a big yak shave, but it's <strong>concrete</strong> because we recently
+<strong>completed</strong> the translation with <a href="/cross-ref.html?tag=mycpp#mycpp">mycpp</a>.  (mycpp is a crappy
+program which produces good results!)</li>
+</ul>
+<p>(3) Pretty printing will cause many small <strong>allocations</strong>.</p>
+<p>I think that naive implementations should be fast enough.  If not, any slowness
+may be due to allocation, not necessarily the pretty printing algorithm itself.</p>
+<p>Some solutions:</p>
+<ul>
+<li>We want to move towards a <strong>tagged pointer</strong> runtime, an ambitious
+transformation of the entire interpreter.
+<ul>
+<li>But we'll do it in steps.  First step: Small String Optimization.</li>
+<li>Yaks goes along with a tagged pointer runtime.  Yaks also has a principled
+IR, which may be represented with many small objects.</li>
+</ul>
+</li>
+<li>GC rooting optimization should give a speed boost</li>
+</ul>
+<h2 id="appendix-older-notes">Appendix: Older Notes</h2>
+<p>This is about ref counting for printing <strong>graph-shaped</strong> data.</p>
+<p>I no longer think this is as important.  I think we should <strong>manually</strong>
+construct 4 layers of the graph, as described in the section on formatter (4).</p>
+<h3 id="dynamically-typed-ysh-data-value_t">Dynamically Typed YSH Data (<code>value_t</code>)</h3>
+<p>Similar to JSON / JSON8 printing, except we</p>
+<ol>
+<li>count references, and then print <code>...</code> instead of repeating</li>
+<li>line wrap</li>
+<li>assign colors
+<ul>
+<li>for atoms, and possibly for balanced parens, to make it more readable</li>
+</ul>
+</li>
+</ol>
+<h4 id="step-1-count-references">Step 1: Count References</h4>
+<p>This is a global pass that computes a Dict[int, int]</p>
+<pre><code>object ID -&gt; number of times referenced in the graph
+</code></pre>
+<p>The graph is specified by single root node, e.g. the argument to</p>
+<pre><code>pp value (obj)
+</code></pre>
+<p>Pass this dict into the second step.</p>
+<h4 id="step-2-convert-to-homogeneous-representation">Step 2: Convert To Homogeneous Representation</h4>
+<pre><code>value.List   -&gt; hnode.Compound with []
+value.Dict   -&gt; hnode.Compound with {}
+
+null, true, false -&gt; Atom
+Cycle detected -&gt; Atom, with { --&gt; 4beef2 }
+                             [ --&gt; 4beef2 ]
+</code></pre>
+<p>Repetition:</p>
+<pre><code>{ key: { ... 4beef2 }, key2: { ... 4beef2 }
+</code></pre>
+<p>Or maybe omit the type, since strings don't have that:</p>
+<pre><code>{ key: ... 4beef2, key2: ... 4beef2 }
+</code></pre>
+<h4 id="hnode-schema">hnode Schema</h4>
+<p>The schema looks like this now?</p>
+<pre><code>hnode = 
+  Atom(str s, color color) - # External objects can use this?
+| Compound(hnode* items)
+</code></pre>
+<p>The length of 'str s' is the input to line wrapping.</p>
+<h4 id="step-3-figure-out-whats-on-each-line">Step 3: Figure out what's on each line</h4>
+<p>TODO: what's the heuristic here?  Is it global?</p>
+<p>Dynamic programming?</p>
+<p>do we insert hnode.Newline() or something?</p>
+<h3 id="statically-typed-asdl-data">Statically Typed ASDL Data</h3>
+<p>Reduce it to the case above.</p>
+<h4 id="step-1-ref-counting-cycle-detection">Step 1 - Ref Counting / Cycle Detection?</h4>
+<p>We do this all at once?</p>
+<p>Because to convert to value.Record, you have to do cycle detection anyway.</p>
+<p>And that's similar to ref counting.</p>
+<h4 id="step-2-asdl-records-valuerecord">Step 2 - ASDL records -&gt; value.Record</h4>
+<pre><code>value = 
+    ...
+  | Record(str type_name, Dict[str, value_t] fields)
+</code></pre>
+<p>The special &quot;-&quot; key can be used for JSON:</p>
+<pre><code>{&quot;-&quot;: &quot;command.Simple, &quot;name&quot;: &quot;hi&quot;}
+</code></pre>
+<p>Though this loses some information, and it doesn't solve the problem with
+shared references.  We would need Packle for that.</p>
+<h4 id="step-2a-optional-abbreviation">Step 2a: Optional Abbreviation?</h4>
+<p>Is this separate?  Or part of step 2.</p>
+<p>We need something between value.Record and hnode.Compound
+to do ABBREVIATION:</p>
+<ul>
+<li>Abbreviate type name, or omit it</li>
+<li>Omit some field names (requires schema to record it)</li>
+<li>Change () to &lt;&gt;</li>
+</ul>
+<p>Also need nodes for</p>
+<ul>
+<li><code>...</code> means already printed</li>
+<li><code>---</code> means CANNOT print, because it's a cycle</li>
+<li><code>@1f23</code> - ID if already printed, or in a cycle</li>
+</ul>
+<h4 id="steps-3-and-4-homogeneous-representation-line-wrapping">Steps 3 and 4 - Homogeneous Representation, Line Wrapping</h4>
+<p>Identical to the dynamically typed case above.</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Up to 4 Pretty Printers?
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>========================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>*(March 2024)*
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>Oils **parses** a lot of text, and it's becoming apparent than we need a
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>**print** a lot too!  The text should be nicely formatted because a shell is a
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>user interface.
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>This doc describes 4 possible pretty printers in Oils.  Traditional shells
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>don't have appear to have any pretty printing.
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>[OSH]: $xref
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>[YSH]: $xref
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>&lt;/div&gt; 
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>## Screenshots
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>Let's be concrete first, because there's a lot of brainstorming below.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>[YSH]($xref) prints its JSON-like data structures with the `=` keyword, which
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>takes a Python-like expression on the right:
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>![ysh issues.json](https://app.oilshell.org/picdir/resize?name=14qke97__ysh-issues.png&amp;max-width=600)
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>Right now, it looks bad on big data structures.  It should look something like
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>`nodejs` or `jq`:
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>![node.js issues.json](https://app.oilshell.org/picdir/resize?name=13b35jj__nodejs-issues.png&amp;max-width=600)
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>![jq issues.json](https://app.oilshell.org/picdir/resize?name=11wsgpm__jq-issues.png&amp;max-width=600)
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>We may want to omit the quotes, like `nodejs`.  (This syntax isn't meant to be
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>parsed.  [JSON8]($xref) may have unquoted dict keys, although it's not
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>essential).
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>## Background - `go fmt` style versus PPL style
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>To back up a bit, I'm writing this doc organize my thoughts, and to explain
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>problems and requirements to contributors.
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>There are at least two schools of thought on pretty printers, which 
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>this lobste.rs thread has a good discussion of:
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>- *Why is Prettier Rock Solid?* &lt;https://lobste.rs/s/aevptj/why_is_prettier_rock_solid&gt;
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>  - HN comments: &lt;https://news.ycombinator.com/item?id=39437424&gt;.  Aside: a top
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    comment shows why we don't want to take responsibility for *all* formatting
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    decisions in our OSH-YSH printer!   Users are opinionated.  The JavaScript
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>    formatter Prettier is criticized for a bug, and for being **slow**.
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>More comments on a blog post by Justin Pombrio (which I circulated):
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>- *A Twist on Wadler's Printer*
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>  &lt;https://lobste.rs/s/1r0aak/twist_on_wadler_s_printer&gt;
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>Let's call the two styles the "`go fmt` style" and the "PPL style" (functional
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>pretty printing language).
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>I was probably "biased" toward `go fmt`, because the two formatters we actually
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>**use** in Oils are influenced by it:
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>1. `clang-format` for our C++ code.
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>   - This is the best formatter I've used.  It's fast, and e.g. does a good job
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>     on C macros.
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>1. `yapf` for our Python code.
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>   - It's intentionally a "clone" for `clang-format`.  (It's slow, mostly due
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>     to being written in Python, and creating lots of tiny objects!)
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>(Details: they have line wrapping algorithms, while `go fmt` doesn't.  I'm not
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>calling them "graph search" printers, because I think of line wrapping as a
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>**subproblem** of pretty printing.)
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>&lt;!--
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>Related: a bunch of Zulip threads where I was learning about pretty printing:
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>- TODO: Link to threads
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>(I've written many parsers before, but only one ad hoc pretty printer, which I
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>want to get rid of.  Discussed below.)
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>--&gt;
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>### Why PPL style?
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>However, Justin's post helped me understand Wadler's printer, a popular example
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>of the PPL style.  This style might have some advantages for Oils:
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>- There's no user-provided layout for data structures &amp;mdash; either
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>  [YSH]($xref) data or [Zephyr ASDL][ASDL] data.  So we need to synthesize a
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>  layout from scratch.
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>- We have multiple languages to format, and the PPL style separates **policy**
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>  (language rules) and **mechanism** (line wrapping).  So we should try a more
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>  principled architecture, hopefully without sacrificing quality.
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>- The two styles may not be as distinct as they seem at first.  They may be
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>  complementary.
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>  - We can probably use a PPL for the **expression subproblem** of the OSH-YSH
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>    shell formatter.  The rest of the formatter will have rules that **don't**
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>    have to do with line wrapping (aligning EOL comments like `go fmt` does,
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>    etc.)
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>  - I think a **non-wrapping** pretty printer &amp;mdash; an "indenter" &amp;mdash; can
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    use something similar to the PPL IRs.  Notes below.
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>- PPLs *could be* slower (asymptotically and in practice) than the custom
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>  algorithms, but I think that can be solved with a simple rule in practice:
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>  1. Compute the total size of the data structure/doc up front.
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>  1. If it's small, spend extra time to make it look pretty, by using an
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>     **expressive and slow** PPL.  We can be quadratic or worse, perhaps.  We
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>     might want `node.js`-like columnar layout.
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>  1. If it's big, use a **simple and fast** PPL subset.
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>(Does that last idea work?)
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>[ASDL]: $xref:zephyr-asdl
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>### Warning
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>Sometimes I pile on too many requirements, which I mentioned in the latest
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>release announcement:
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>- [Oils 0.20.0 &gt; Why I'm Working on JSON](https://www.oilshell.org/blog/2024/02/release-0.20.0.html#zulip-why-am-i-working-on-json)
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>We should do the simplest things first, and I think the PPL approach will allow
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>that.
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>BTW there are many threads on `#data-languages` on [Zulip]($xref) where I'm
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>brainstorming and learning about pretty printing.
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>## Four Printers - What and Why?
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>Here's a sketch of what I think we need.  It goes from **concrete** &amp;rarr;
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>**experimental** and research-y.
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>### Print YSH data types in a JSON-like format
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>**What is it?**  This is the `=` keyword shown in the screenshots above.  (BTW,
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>Lua uses the same syntax `=` to evaluate expressions.)
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>**Motivation**: We should look as good as `node.js` or `jq`.
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>---
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>Currently we use our JSON printer with the options `SHOW_NON_DATA |
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>SHOW_CYCLES`.
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>- `SHOW_NOW_DATA` prints non-data objects, like `&lt;Func 0x123&gt;`.  This syntax
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>  can't be parsed.
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>- `SHOW_CYCLES` prints cycles with `--&gt;`, instead of raising an error, like
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>  JSON does.
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>Example:
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>    ysh$ var d = {}
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>    ysh$ setvar d.eggex = /dot+/  # Eggex object
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>    ysh$ = d
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>    (Dict 0x7feb87cb4050)   {"eggex":&lt;Eggex 0x7feb87dbfd00&gt;}
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>    ysh$ setvar d.cycle = d
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>    ysh$ = d
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>    (Dict 0x7feb87cb4050)   {"eggex":&lt;Eggex 0x7feb87dbfd00&gt;,"cycle":{ --&gt; 0x7feb87cb4050 }}
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>We should **replace** this with a new pretty printer that wraps lines, and has
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>&lt;span style="color: darkcyan; font-weight: bold"&gt;COLOR&lt;/span&gt;.
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>### Replace our ad hoc Zephyr ASDL pretty printer
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>**What is it?**  [Zephyr ASDL][ASDL] is the statically typed schema language we
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>use to implement Oils.  It's "one level down" from the shell.
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>We used it to define the syntax of shell with **algebraic data types**.  We
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>create a [lossless syntax tree]($xref:LST), which is also an **IR** for shell.
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>**Motivation**: We already wrote an ad hoc pretty printer, and it should be
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>replaced!  It tries to fit records on a single line, and if that fails, it uses
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>multiple lines.  I think it's slow.
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>If we already have a YSH data printer, this printer should "obviously" be
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>unified with it.  We should have a nice separation of policy and mechanism.
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>---
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>Use `osh -n myscript.sh` to see what it does:
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>![osh -n](https://app.oilshell.org/picdir/resize?name=1lwb0bf__osh-n.png&amp;max-width=600)
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>Notes:
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>- The algorithm is in [asdl/format.py]($oils-src), and the "homogeneous IR" is
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>  in [asdl/hnode.asdl]($oils-src).
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>  - Each generated class definition has a `PrettyTree()` method, which converts
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>    the **typed** `self` or `this` to the homogeneous `hnode` tree.
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>  - `AbbreviatedTree()` is a bit like the **modular** printers discussed in the
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>    `lobste.rs` thread.  It makes certain common data structures more
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>    readable, with type-specific logic.  It's in Python only &amp;mdash; can that
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>    logic also be in C++?
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>  - The syntax tree is actually a **graph**, and I recently added logic to
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>    **omit duplicate** nodes.  This is unlike the JSON printer, which prints
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>    duplicate nodes, as Python and node.js do.
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>- The slowness hasn't really mattered, because this format isn't exposed to
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>  users.  It's only for **debugging** Oils itself.  But it's useful, and we may
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>  want to expose it.
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>- Also used in `pp asdl (obj)`, another debugging feature.
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>- TODO: Add a simple benchmark?  The new printer will probably be faster than
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>  the old one.
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>  - `osh -n benchmarks/testdata/configure-coreutils` tests a huge shell file
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>&lt;!--
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>- current state of `osh -n`
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>  - timing of it -- I think this may take awhile.  It was never optimized.  It
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>    produces MANY allocations.
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>  - to be honest -- allocations and GC will probably **dominate** in Oils.
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>--&gt;
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>### OSH-YSH Code Formatter
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>**What is it?** A formatter for shell code.  I think it's more essential to
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>have a [YSH]($xref) formatter, but an [OSH]($xref) formatter is also possible.
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>They both use the same [lossless syntax tree]($xref:LST).
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>**Motivation** - Formatters make a new language easier to use, and there are
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>many users who don't know shell well. 
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>For example, I don't know TypeScript well, and I had a good experience with
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>`deno fmt`.  It reduced the **mental load** of adopting a new tool.
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>---
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>Justin had a nice idea on on `lobste.rs` - we should create **coarse tree**
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>with these elements:
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>- `{ }` affect indentation in [YSH]($xref)
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>  - In [OSH]($xref), we should also understand `then elif else fi`, `do done`,
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>    etc.
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>- `( )` in [YSH]($xref) changes the lexer from [command mode to expression
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>  mode](command-vs-expression-mode.html)
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>- **Newlines** can't appear in atomic `text()` / chunks
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>- Comments need to be preserved at the end of lines
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>  - They may also be aligned on consecutive lines (with heuristics)
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>- Keywords like `while for if` begin blocks of code
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>Why?  We don't don't want to take responsibility for every formatting decision!
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>I actually think the command mode / statement formatter should be
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>**non-wrapping**, while expressions can wrap.  Commands will likely be more
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>common than expressions in most YSH code.
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>---
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>The formatter will be invoked with `ysh --tool format myfile.ysh`.
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>It can also be used with the output of `osh --tool ysh-ify`, which roughly
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>translates [OSH]($xref) to [YSH]($xref) (doesn't preserve semantics).  This may
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>help generate **test data**, since there's plenty of shell code in the wild,
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>but not much [YSH][] code.
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>### Experimental: Export the Oils "Syntax Graph" to Users with "NIL8"
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>**What is it?** A more human AND machine-readable format for the syntax tree,
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>which is actually a **graph**.
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>**Motivation**: The pretty-printed AST could be a **parseable** format.  Allow
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>users to reuse all the hard work we did [parsing
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>shell]($blog-tag:parsing-shell)!
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>---
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>Printing raw [ASDL][] data is useful, but it could be more readable with custom
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>logic to print the natural **layers** of the graph.  There are 4 logical layers
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>in [frontend/syntax.asdl]($oils-src):
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>1. `source_t` describes whether shell code comes from `foo.sh` or `ysh -c 'echo
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>   mycode'`
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>2. `SourceLine` represents physical lines of code
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>3. `Token` refers to portions of lines
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>4. The syntax tree of `command_t word_t word_part_t expr_t`.  The leaves are
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>   tokens.
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>And instead of a pretty format meant for humans, we may want to print an
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>s-expression-like format I'm calling **"NIL8"**.
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>NIL8 can be parsed.  You may want to write tree-shaking code to deploy
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>[YSH][] into containers.
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>More on NIL8 below.  Again, it's experimental.
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>## Implementation Notes
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>### Do the printers depend on each other?
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>- The [YSH][] printer (1) naturally comes before the [ASDL][] printer (2).
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>- The code formatter (3) is concrete and useful to end users.
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>- The NIL8 printer (4) comes after the [ASDL][] printer (2), but it's experimental.
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>  - It depends on a bunch of other work in Oils/YSH.
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>Risks:
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>- No real risks for (1) and (2)
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>  - They're "engineering" &amp;mdash; Justin's blog post is very close!  It could
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>    be ported almost literally to typed Python.  It will translate
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>    automatically to C++.  (And it would be interesting to compare our
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>    garbage-collected C++ with Rust's `Rc&lt;T&gt;`)
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>  - [ASDL][] involves code generation in both Python and C++.  We have a custom
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>    build system for this (using Ninja for C++).
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>- The OSH/YSH formatter has non-trivial decisions
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>  - End-of-line comments.  (Shell doesn't have block comments, which simplifies
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>    things.)
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>  - Multi-line strings in YSH have a special rule -- the indentation of the
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>    closing `'''` is significant
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>  - Shell here docs may be tricky
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>  - This formatter probably requires the most "elbow grease".  This is why I
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>    said that the statement formatter should initially be **non-wrapping** &amp;mdash;
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>    it reduces the scope of the problem.
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>### Code Skeleton
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>I added some stubs in the code:
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>- [data_lang/pretty.asdl]($oils-src) - How we would express the IR
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>- [data_lang/pretty.py]($oils-src) - YSH conversion.
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>- [data_lang/pretty-benchmark.sh]($oils-src) - Our naive ASDL pretty printer is
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>  slow.  It can take more than 3 seconds on a big file, vs. ~100ms to parse it.
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>  (It does print over 100 MB of text though.)
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>To generate Python code from the ASDL schema, run `build/py.sh all`.
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>Otherwise, Oils is a plain Python 2 program, with a few C extensions.
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>C++ translation is a separate step, and it's now pretty polished.
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>For new contributors:
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>- [Contributing]($wiki) on the wiki
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>- [Where Contributors Have Problems]($wiki)
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>There is also a stub for the formatter:
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>- [tools/fmt.py]($oils-src) - Stub file for the formatter.
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>  - Code copied from [tools/ysh_ify.py]($oils-src).
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>## Design Questions
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>This section has some less concrete thoughts.
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>### Non-Wrapping Printers aka "Indenters" - same PPL IR?
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>I think the PPL IRs are also useful if you're not line wrapping?  You can just
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>fix indentation.
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>### Columnar Layouts (spending more time)
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>`nodejs` does this in its `console.log()`.
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>![python node.js](https://app.oilshell.org/picdir/resize?name=uscdu6__python-nodejs.png&amp;max-width=600)
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>Future work?  We should get the basic pretty printer working first.
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>### Two Levels of Coarse Parsing for YSH?  (not at first)
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>Making the coarse tree has some similarity to syntax highlighting.  I wrote a 
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>simple syntax highlighter for 5+ languages called `micro-syntax`, and it should
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>support [YSH]($xref) too.
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>Sketch:
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>1. First make the **really coarse tree**, something like: `Comment | Code |
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>   StringLiteral`
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>2. Then make a **less coarse** tree for pretty printing:
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>   - Lex code into `{} ()`
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>   - Categorize comments into `EndLineComment` | `BeginLineComment`
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>Then do a trivial linear pass to fix up indentation.  The `{ }` or `do done`
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>tokens determine indentation.
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>---
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>Though honestly it's probably better to just **reuse** our elaborate parser at
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>first.  I like to "compress" different algorithms together, but it may not be
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>worth it here.
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>### NIL8 - Uses cases for both Code and Data
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>What is "NIL8"?  We don't know if it's a good idea yet, but it may be part of
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>[J8 Notation](j8-notation.html).
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>Think:
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>- A mash-up of [JSON][] and S-expressions
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>  - *NIL8 Isn't Lisp*
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>  - *Narrow Intermediate Language*
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>- WebAssembly text format
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>  - An IR for an **imperative** language, with a Lisp-y syntax.
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>- An **exterior** S-expression format
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>  - Blog: [Oils is Exterior-First](https://www.oilshell.org/blog/2023/06/ysh-design.html)
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>  - I posted POSE (portable s-expressions) on lobste.rs for this reason:
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>    &lt;https://lobste.rs/s/lwf4jv/pose_portable_s_expressions_pose_spec&gt; (no
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>    comments)
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>[JSON]: $xref
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>If NIL8 can represent both the [lossless syntax tree]($xref:LST) and a new IR
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>for a [mycpp]($xref) rewrite ("yaks"), that's a good test of the design.
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>Note that the AST is a **statically typed** data structure, which means we may
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>also want to export the [ASDL][] **schema** as NIL8!
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>Links:
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>- [#data-languages &gt; NIL8 Infix Rule](https://oilshell.zulipchat.com/#narrow/stream/403584-data-languages/topic/NIL8.20Infix.20Rule)
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>- [Commit describing infix rule](https://github.com/oils-for-unix/oils/commit/b9cecf88838d4c89ce1dbd8f4bcdd8e92e10d442)
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>At a high level, we're trying to nudge users toward a **small** set of syntaxes
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>for shell-like programming, rather than inventing ad hoc syntax every time.
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>String literals are a pain point: people often implement them badly, or not at
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>all.
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>## Conclusion 
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>I think we should have shared infrastructure for 3 printers:
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>1. [YSH]($xref) data structures
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>1. [ASDL][] data structures
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>1. [OSH]($xref) and [YSH]($xref) code
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>And then there's this idea of "replacing" or rationalizing the [ASDL][] syntax
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>tree with "NIL8":
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>- It can be parsed, not just printed.
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>  - To parse, you can reuse an existing [JSON]($xref) string lexer.  IMO, this
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>    is the fiddliest part of parsing.
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>- It can export a graph shape, in natural "layers".
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>## Related 
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>### Docs
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>- [Parser Architecture](parser-architecture.html) - describes issues like the
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>  **"lossless invariant"**, which is affected by *re-parsing*.
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>  - I recently updated it, and tested the invariant with
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>    [test/lossless.sh]($oils-src).
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>- The repo [README]($oils-doc:oils-repo/README.html) has an overview of the
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>  code.
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>### Fun Computer Science Problems in Oils
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>Pretty printing is adjacent to other fun problems in Oils, like GC performance,
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>"boxless" optimization, etc.
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>- [#help-wanted &gt; Fun Computer Science Problems](https://oilshell.zulipchat.com/#narrow/stream/417617-help-wanted/topic/Fun.20Computer.20Science.20Problems)
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>Things to think about:
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>(1) Unified Code Representation for Oils
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>We want to pack all these tools into Oils:
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>- The interpreter, for **execution**
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>  - prints precise errors, ignores comment tokens
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>- `ysh-ify` - a VERY rough **translation** of [OSH]($xref) to [YSH]($xref)
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>  - doesn't respect semantics, because you really need static types for that
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>  - uses "span ID"
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>- **Pretty Printing** (this doc)
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>  - will also use "span ID" to detect comment positions, I think
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>- Syntax **highlighting**
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>  - Interactive highlighting will help users learn the language
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>  - It's **recursive**, because sublanguages are mutually recursive: string
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>    literals, commands, expressions
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>Related: Retrospective on the Go `ast` package.
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>(2) Yaks - *mycpp from the bottom up*
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>NIL8 leads into **"Yaks"**, which is an IR for garbage collected C++.  
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>- Yaks is of course a big yak shave, but it's **concrete** because we recently
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>  **completed** the translation with [mycpp]($xref).  (mycpp is a crappy
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>  program which produces good results!)
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>(3) Pretty printing will cause many small **allocations**.
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>I think that naive implementations should be fast enough.  If not, any slowness
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>may be due to allocation, not necessarily the pretty printing algorithm itself.
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>Some solutions:
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>- We want to move towards a **tagged pointer** runtime, an ambitious
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>  transformation of the entire interpreter.
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>  - But we'll do it in steps.  First step: Small String Optimization.
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>  - Yaks goes along with a tagged pointer runtime.  Yaks also has a principled
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>    IR, which may be represented with many small objects.
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>- GC rooting optimization should give a speed boost
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>## Appendix: Older Notes
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>This is about ref counting for printing **graph-shaped** data.
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>I no longer think this is as important.  I think we should **manually**
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>construct 4 layers of the graph, as described in the section on formatter (4).
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>### Dynamically Typed YSH Data (`value_t`)
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>Similar to JSON / JSON8 printing, except we 
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>1. count references, and then print `...` instead of repeating
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>1. line wrap
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>1. assign colors
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>   - for atoms, and possibly for balanced parens, to make it more readable
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>#### Step 1: Count References
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>This is a global pass that computes a Dict[int, int]
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>    object ID -&gt; number of times referenced in the graph
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>The graph is specified by single root node, e.g. the argument to
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>    pp value (obj)
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>Pass this dict into the second step.
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>#### Step 2: Convert To Homogeneous Representation
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>    value.List   -&gt; hnode.Compound with []
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>    value.Dict   -&gt; hnode.Compound with {}
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>    null, true, false -&gt; Atom
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>    Cycle detected -&gt; Atom, with { --&gt; 4beef2 }
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>                                 [ --&gt; 4beef2 ]
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>Repetition:
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>    { key: { ... 4beef2 }, key2: { ... 4beef2 }
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>Or maybe omit the type, since strings don't have that:
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>    { key: ... 4beef2, key2: ... 4beef2 }
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>#### hnode Schema
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>The schema looks like this now?
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>    hnode = 
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>      Atom(str s, color color) - # External objects can use this?
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>    | Compound(hnode* items)
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>The length of 'str s' is the input to line wrapping.
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>#### Step 3: Figure out what's on each line
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>TODO: what's the heuristic here?  Is it global?
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>Dynamic programming?
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>do we insert hnode.Newline() or something?
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>### Statically Typed ASDL Data
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>Reduce it to the case above.
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>#### Step 1 - Ref Counting / Cycle Detection?
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>We do this all at once?
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>Because to convert to value.Record, you have to do cycle detection anyway.
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>And that's similar to ref counting.
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>#### Step 2 - ASDL records -&gt; value.Record
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>    value = 
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>        ...
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>      | Record(str type_name, Dict[str, value_t] fields)
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>The special "-" key can be used for JSON:
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>    {"-": "command.Simple, "name": "hi"}
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>Though this loses some information, and it doesn't solve the problem with
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>shared references.  We would need Packle for that.
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>#### Step 2a: Optional Abbreviation?
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>Is this separate?  Or part of step 2.
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>We need something between value.Record and hnode.Compound
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>to do ABBREVIATION:
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>- Abbreviate type name, or omit it
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>- Omit some field names (requires schema to record it)
+</td></tr><tr><td class=num>596</td><td id=L596 class=line>- Change () to &lt;&gt;
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>Also need nodes for
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>- `...` means already printed
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>- `---` means CANNOT print, because it's a cycle
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>- `@1f23` - ID if already printed, or in a cycle
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>#### Steps 3 and 4 - Homogeneous Representation, Line Wrapping
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>
+</td></tr><tr><td class=num>606</td><td id=L606 class=line>Identical to the dynamically typed case above.
+</td></tr><tr><td class=num>607</td><td id=L607 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#screenshots">Screenshots</a>
+<a class="ind0" href="#background-go-fmt-style-versus-ppl-style">Background - <code>go fmt</code> style versus PPL style</a>
+<a class="ind1" href="#why-ppl-style">Why PPL style?</a>
+<a class="ind1" href="#warning">Warning</a>
+<a class="ind0" href="#four-printers-what-and-why">Four Printers - What and Why?</a>
+<a class="ind1" href="#print-ysh-data-types-in-a-json-like-format">Print YSH data types in a JSON-like format</a>
+<a class="ind1" href="#replace-our-ad-hoc-zephyr-asdl-pretty-printer">Replace our ad hoc Zephyr ASDL pretty printer</a>
+<a class="ind1" href="#osh-ysh-code-formatter">OSH-YSH Code Formatter</a>
+<a class="ind1" href="#experimental-export-the-oils-syntax-graph-to-users-with-nil8">Experimental: Export the Oils &quot;Syntax Graph&quot; to Users with &quot;NIL8&quot;</a>
+<a class="ind0" href="#implementation-notes">Implementation Notes</a>
+<a class="ind1" href="#do-the-printers-depend-on-each-other">Do the printers depend on each other?</a>
+<a class="ind1" href="#code-skeleton">Code Skeleton</a>
+<a class="ind0" href="#design-questions">Design Questions</a>
+<a class="ind1" href="#non-wrapping-printers-aka-indenters-same-ppl-ir">Non-Wrapping Printers aka &quot;Indenters&quot; - same PPL IR?</a>
+<a class="ind1" href="#columnar-layouts-spending-more-time">Columnar Layouts (spending more time)</a>
+<a class="ind1" href="#two-levels-of-coarse-parsing-for-ysh-not-at-first">Two Levels of Coarse Parsing for YSH?  (not at first)</a>
+<a class="ind1" href="#nil8-uses-cases-for-both-code-and-data">NIL8 - Uses cases for both Code and Data</a>
+<a class="ind0" href="#conclusion">Conclusion</a>
+<a class="ind0" href="#related">Related</a>
+<a class="ind1" href="#docs">Docs</a>
+<a class="ind1" href="#fun-computer-science-problems-in-oils">Fun Computer Science Problems in Oils</a>
+<a class="ind0" href="#appendix-older-notes">Appendix: Older Notes</a>
+<a class="ind1" href="#dynamically-typed-ysh-data-value_t">Dynamically Typed YSH Data (<code>value_t</code>)</a>
+<a class="ind2" href="#step-1-count-references">Step 1: Count References</a>
+<a class="ind2" href="#step-2-convert-to-homogeneous-representation">Step 2: Convert To Homogeneous Representation</a>
+<a class="ind2" href="#hnode-schema">hnode Schema</a>
+<a class="ind2" href="#step-3-figure-out-whats-on-each-line">Step 3: Figure out what's on each line</a>
+<a class="ind1" href="#statically-typed-asdl-data">Statically Typed ASDL Data</a>
+<a class="ind2" href="#step-1-ref-counting-cycle-detection">Step 1 - Ref Counting / Cycle Detection?</a>
+<a class="ind2" href="#step-2-asdl-records-valuerecord">Step 2 - ASDL records -&gt; value.Record</a>
+<a class="ind2" href="#step-2a-optional-abbreviation">Step 2a: Optional Abbreviation?</a>
+<a class="ind2" href="#steps-3-and-4-homogeneous-representation-line-wrapping">Steps 3 and 4 - Homogeneous Representation, Line Wrapping</a>
+<div class="file-counts"> 607 lines, 412 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/error-catalog.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    error-catalog.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/error-catalog.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#how-to-contribute">How to Contribute</a>
+<a class="ind1" href="#to-preview-this-doc">To Preview this Doc</a>
+<a class="ind0" href="#parse-errors-rejected-input">Parse Errors - Rejected Input</a>
+<a class="ind1" href="#oils-err-10">OILS-ERR-10</a>
+<a class="ind1" href="#oils-err-11">OILS-ERR-11</a>
+<a class="ind1" href="#oils-err-12">OILS-ERR-12</a>
+<a class="ind1" href="#oils-err-13">OILS-ERR-13</a>
+<a class="ind1" href="#oils-err-14">OILS-ERR-14</a>
+<a class="ind1" href="#oils-err-15">OILS-ERR-15</a>
+<a class="ind1" href="#oils-err-16">OILS-ERR-16</a>
+<a class="ind1" href="#oils-err-17">OILS-ERR-17</a>
+<a class="ind1" href="#oils-err-18">OILS-ERR-18</a>
+<a class="ind1" href="#oils-err-19">OILS-ERR-19</a>
+<a class="ind1" href="#oils-err-20">OILS-ERR-20</a>
+<a class="ind0" href="#runtime-errors-traditional-shell">Runtime Errors - Traditional Shell</a>
+<a class="ind1" href="#oils-err-100">OILS-ERR-100</a>
+<a class="ind1" href="#oils-err-101">OILS-ERR-101</a>
+<a class="ind1" href="#oils-err-102">OILS-ERR-102</a>
+<a class="ind0" href="#runtime-errors-oils-and-ysh">Runtime Errors - Oils and YSH</a>
+<a class="ind1" href="#oils-err-200">OILS-ERR-200</a>
+<a class="ind1" href="#oils-err-201">OILS-ERR-201</a>
+<a class="ind1" href="#oils-err-202">OILS-ERR-202</a>
+<a class="ind1" href="#oils-err-203">OILS-ERR-203</a>
+<a class="ind1" href="#oils-err-204">OILS-ERR-204</a>
+<a class="ind0" href="#runtime-errors-strictall">Runtime Errors: <code>strict:all</code></a>
+<a class="ind1" href="#oils-err-300">OILS-ERR-300</a>
+<a class="ind1" href="#oils-err-301">OILS-ERR-301</a>
+<a class="ind1" href="#oils-err-302">OILS-ERR-302</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#kinds-of-errors-from-oils">Kinds of Errors from Oils</a>
+<a class="ind1" href="#contributors">Contributors</a>
+<div class="file-counts"> 636 lines, 448 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Oils Error Catalog, With Hints</h1>
+<p>This doc lists errors from Oils (both <a href="/cross-ref.html?tag=OSH#OSH">OSH</a> and <a href="/cross-ref.html?tag=YSH#YSH">YSH</a>), with
+hints to help you fix them.</p>
+<p>Each error is associated with a code like <code>OILS-ERR-42</code>, a string that search
+engines should find.</p>
+
+<div id="toc">
+</div>
+<h2 id="how-to-contribute">How to Contribute</h2>
+<p>If you see an error that you don't understand:</p>
+<ol>
+<li>Ask a question on <code>#oil-help</code> on <a href="/cross-ref.html?tag=zulip#zulip">Zulip</a>.  What's the problem,
+and what's the solution?</li>
+<li>Then <code>grep</code> the source code for the confusing error message.  Tag it with a
+string like <code>OILS-ERR-43</code>, picking a new number according to the conventions
+below.</li>
+<li>Add a tagged section below, with hints and explanations.
+<ul>
+<li>Quote the error message.  You may want copy and paste from the output of
+<code>doc/error-catalog.sh</code>, or
+<code>test/{parse,runtime,ysh-parse,ysh-runtime}-errors.sh</code>.  Add an HTML
+comment <code>&lt;!-- --&gt;</code> about that.</li>
+<li>Link to relevant sections in the <a href="ref/index.html"><strong>Oils Reference</strong></a>.</li>
+</ul>
+</li>
+<li>Optionally, add your name to the acknowledgements list at the end of this
+doc.</li>
+</ol>
+<p>Note that error messages are <strong>hard</strong> to write, because a single error could
+result from many different user <strong>intentions</strong>!</p>
+<h3 id="to-preview-this-doc">To Preview this Doc</h3>
+<p>Right now I use this command:</p>
+<pre><code>build/doc.sh split-and-render doc/error-catalog.md
+</code></pre>
+<p>Then paste this into your browser:</p>
+<pre><code>file:///home/andy/git/oils-for-unix/oils/_release/VERSION/doc/error-catalog.html
+</code></pre>
+<p>(Replace with your home dir)</p>
+<h2 id="parse-errors-rejected-input">Parse Errors - Rejected Input</h2>
+<p>Roughly speaking, a parse error means that text input was <strong>rejected</strong>, so the
+shell didn't try to do anything.</p>
+<p>Examples:</p>
+<pre><code>echo )   # Shell syntax error
+
+type -z  # -z flag not accepted
+</code></pre>
+<p>These error codes start at <code>10</code>.</p>
+<h3 id="oils-err-10">OILS-ERR-10</h3>
+
+<pre><code>      setvar x = true
+             ^
+[ -c flag ]:3: setvar couldn't find matching 'var x' (OILS-ERR-10)
+</code></pre>
+<ul>
+<li>Did you forget to declare the name with the <a href="ref/chap-ysh-cmd.html#var">var</a>
+keyword?</li>
+<li>Did you mean to use the <a href="ref/chap-ysh-cmd.html#setglobal">setglobal</a>
+keyword?</li>
+</ul>
+<p>Related help topics:</p>
+<ul>
+<li><a href="ref/chap-ysh-cmd.html#setvar">setvar</a></li>
+</ul>
+<h3 id="oils-err-11">OILS-ERR-11</h3>
+
+<pre><code>  echo $'\z'
+         ^
+[ -c flag ]:1: Invalid char escape in C-style string literal (OILS-ERR-11)
+</code></pre>
+<ul>
+<li>Did you mean <code>$'\\z'</code>?  Backslashes must be escaped in <code>$''</code> and <code>u''</code> and
+<code>b''</code> strings.</li>
+<li>Did you mean something like <code>$'\n'</code>?  Only valid escapes are accepted in YSH.</li>
+</ul>
+<p>Related help topics:</p>
+<ul>
+<li><a href="ref/chap-word-lang.html#osh-string">osh-string</a> (word language)</li>
+<li><a href="ref/chap-expr-lang.html#ysh-string">ysh-string</a> (expression language)</li>
+</ul>
+<h3 id="oils-err-12">OILS-ERR-12</h3>
+
+<pre><code>  echo &quot;\z&quot;
+        ^
+[ -c flag ]:1: Invalid char escape in double quoted string (OILS-ERR-12)
+</code></pre>
+<ul>
+<li>Did you mean <code>&quot;\\z&quot;</code>?  Backslashes must be escaped in double-quoted strings.</li>
+<li>Did you mean something like <code>&quot;\$&quot;</code>?  Only valid escapes are accepted in YSH.</li>
+<li>Did you to use single quotes, like <code>u'\n'</code> rather than <code>u&quot;\n&quot;</code>?</li>
+</ul>
+<p>Related help topics:</p>
+<ul>
+<li><a href="ref/chap-word-lang.html#osh-string">osh-string</a> (word language)</li>
+<li><a href="ref/chap-expr-lang.html#ysh-string">ysh-string</a> (expression language)</li>
+</ul>
+<h3 id="oils-err-13">OILS-ERR-13</h3>
+
+<pre><code>  echo \z
+       ^~
+[ -c flag ]:1: Invalid char escape in unquoted word (OILS-ERR-13)
+</code></pre>
+<ul>
+<li>Did you mean <code>\\z</code>?  Backslashes must be escaped in unquoted words.</li>
+<li>Did you mean something like <code>\$</code>?  Only valid escapes are accepted in YSH.</li>
+</ul>
+<h3 id="oils-err-14">OILS-ERR-14</h3>
+
+<pre><code>  if ((1 &gt; 0 &amp;&amp; 43 &gt; 42)); then echo yes; fi
+     ^~
+[ -c flag ]:1: Bash (( not allowed in YSH (no_parse_dparen, see OILS-ERR-14 for wart)
+</code></pre>
+<p>Two likely causes:</p>
+<ul>
+<li>Do you need to rewrite bash arithmetic as YSH arithmetic (which is
+Python-like)?</li>
+<li>Do you need to work around an <a href="warts.html#two-left-parens-should-be-separated-by-space">unfortunate wart</a> in YSH?</li>
+</ul>
+<p>Examples:</p>
+<pre><code>if (1 &gt; 0 and 43 &gt; 42) {  # YSH-style
+  echo yes
+}
+
+if ( (x + 1) &lt; n) {  # space between ( ( avoids ((
+  echo yes
+}
+</code></pre>
+<h3 id="oils-err-15">OILS-ERR-15</h3>
+<pre><code>      if (a || b &amp;&amp; c) {
+            ^~
+[ -c flag ]:2: Use 'or' in expression mode (OILS-ERR-15)
+</code></pre>
+<p>Expression mode uses <code>not or and</code>, rather than <code>! || &amp;&amp;</code>.  See <a href="command-vs-expression-mode.html">Command vs.
+Expression Mode</a> for details.</p>
+<p>No:</p>
+<pre><code>if (!a || b &amp;&amp; c) {
+  echo no
+}
+</code></pre>
+<p>Yes:</p>
+<pre><code>if (not a or b and c) {
+  echo yes
+}
+</code></pre>
+<p>Command mode is the opposite; it uses <code>! || &amp;&amp;</code>, rather than <code>not or and</code>:</p>
+<p>No:</p>
+<pre><code># Command mode
+if not test --dir a or test --dir b and test --dir c {
+  echo no
+}
+</code></pre>
+<p>Yes:</p>
+<pre><code># Command mode
+if ! test --dir a || test --dir b &amp;&amp; test --dir c {
+  echo yes
+}
+</code></pre>
+<h3 id="oils-err-16">OILS-ERR-16</h3>
+<pre><code>  for x in (1 .. 5) {
+              ^~
+[ -c flag ]:1: Use ..&lt; for half-open range, or ..= for closed range (OILS-ERR-16)
+</code></pre>
+
+<p>There are two ways to construct a <a href="ref/chap-expr-lang#range">Range</a>. The <code>..&lt;</code>
+operator is for half-open ranges and the <code>..=</code> operator is for closed ranges:</p>
+<pre><code>for i in (0 ..&lt; 3) {
+  echo $i
+}
+=&gt; 0
+=&gt; 1
+=&gt; 2
+
+for i in (0 ..= 3) {
+  echo $i
+}
+=&gt; 0
+=&gt; 1
+=&gt; 2
+=&gt; 3
+</code></pre>
+<h3 id="oils-err-17">OILS-ERR-17</h3>
+<pre><code>  echo --flag=u'foo'
+               ^
+[ -c flag ]:1: Invalid quoted word part in YSH (OILS-ERR-17)
+</code></pre>
+
+<p>In YSH, <code>--flag='foo'</code> is allowed, but <code>--flag=u'foo\n'</code> is not.  In the latter
+case, it's not clear if the <code>u</code> is literal.</p>
+<p>Try one of these alternatives:</p>
+<pre><code>ysh$ echo u'--flag=foo\n'        # quote the whole thing
+
+ysh$ echo --flag u'foo\n'        # space instead of =
+
+ysh$ echo --flag=$myvar          # assign to variable first
+
+ysh$ echo $['--flag=' ++ myvar]  # expression sub
+</code></pre>
+<h3 id="oils-err-18">OILS-ERR-18</h3>
+<pre><code>  echo &quot;date = `date`&quot;
+               ^
+[ -c flag ]:1: Backtick should be $(cmd) or \` (no_parse_backticks, OILS-ERR-18)
+</code></pre>
+<ul>
+<li>Did you mean to use <code>$(date)</code> instead?
+<ul>
+<li>This is the only syntax for command substitution in YSH, because it nests
+cleanly.</li>
+</ul>
+</li>
+<li>Did you mean to escape the backtick with <code>\`</code>?
+<ul>
+<li>(OSH and YSH have the same string literal syntax, including the
+backslash-quoted backtick <code>\`</code>.)</li>
+</ul>
+</li>
+</ul>
+<h3 id="oils-err-19">OILS-ERR-19</h3>
+<pre><code>  ( cd /tmp &amp;&amp; ls )
+  ^
+[ -c flag ]:1: Subshell syntax ( ) isn't allowed in YSH (OILS-ERR-19)
+</code></pre>
+<ul>
+<li>In YSH, you can use <code>forkwait { echo hi }</code> to create a subshell.</li>
+<li>You may not need a subshell; you may use idioms like <code>cd /tmp { ls }</code> to save
+and restore state.</li>
+</ul>
+<p>Note that, in shell, the <code>( )</code> syntax does <strong>not</strong> simply group commands.  The
+<code>{ }</code> syntax is for grouping commands.</p>
+<p>This is a common mistake because parentheses are for grouping in other
+programming languages.</p>
+<h3 id="oils-err-20">OILS-ERR-20</h3>
+<pre><code>  var x = ' \n '
+           ^~~~
+[ -c flag ]:1: Ambiguous backslash: add explicit r'' or u'' prefix (OILS-ERR-20)
+</code></pre>
+<p>Did you mean <code>r' \n '</code>?  This is a raw string with a literal backslash.</p>
+<p>Or did you mean <code>u' \n '</code> or <code>b' \n '</code>?  These are strings with C-style
+escapes.</p>
+<p>YSH wants you to be explicit about what backslashes mean.</p>
+<h2 id="runtime-errors-traditional-shell">Runtime Errors - Traditional Shell</h2>
+<p>These errors may occur in shells like <a href="/cross-ref.html?tag=bash#bash">bash</a> and <a href="/cross-ref.html?tag=zsh#zsh">zsh</a>.</p>
+<p>They're numbered starting from <code>100</code>.  (If we have more than 90 parse errors,
+we can start a new section, like <code>300</code>.)</p>
+<h3 id="oils-err-100">OILS-ERR-100</h3>
+
+<pre><code>  findz
+  ^~~~~
+[ -c flag ]:1: Command 'findz' not found (OILS-ERR-100)
+</code></pre>
+<p>The shell tried to execute an external command, but couldn't.</p>
+<ul>
+<li>Did you misspell a command name?</li>
+<li>Did you misspell a shell function or a YSH <code>proc</code>?</li>
+<li>Is the file in your <code>$PATH</code>?  The <code>PATH</code> variable is a colon-separated list
+of directories, where executable files may live.</li>
+<li>Is <code>findz</code> file executable bit set?  (<code>chmod +x</code>)</li>
+</ul>
+<h3 id="oils-err-101">OILS-ERR-101</h3>
+
+<p>Let's look at <strong>three</strong> instances of this error.</p>
+<pre><code>  declare -A assoc; assoc[x]=1
+                    ^~~~~~
+[ -c flag ]:1: fatal: Assoc array keys must be strings: $x 'x' &quot;$x&quot; etc. (OILS-ERR-101)
+</code></pre>
+<ul>
+<li>Is <code>x</code> a string?  Then add quotes: <code>assoc['x']=1</code></li>
+<li>Is <code>x</code> a variable?  Then write: <code>assoc[$x]=1</code></li>
+</ul>
+<hr />
+<p>Same idea here:</p>
+<pre><code>  declare -A assoc; echo ${assoc[x]}
+                                 ^
+[ -c flag ]:1: fatal: Assoc array keys must be strings: $x 'x' &quot;$x&quot; etc. (OILS-ERR-101)
+</code></pre>
+<ul>
+<li>Is <code>x</code> a string?  Then add quotes: <code>${assoc['x']}</code></li>
+<li>Is <code>x</code> a variable?  Then write: <code>${assoc[$x]}</code></li>
+</ul>
+<hr />
+<p>The third example is <strong>tricky</strong> because <code>unset</code> takes a <strong>string</strong>.  There's an
+extra level of parsing, which:</p>
+<ul>
+<li>Implies an extra level of quoting</li>
+<li>Causes OSH to display the following <strong>nested</strong> error message</li>
+</ul>
+<pre><code>  assoc[k]
+       ^
+[ dynamic LHS word at line 1 of [ -c flag ] ]:1
+
+  declare -A assoc; key=k; unset &quot;assoc[$key]&quot;
+                                 ^
+[ -c flag ]:1: fatal: Assoc array keys must be strings: $x 'x' &quot;$x&quot; etc. (OILS-ERR-101)
+</code></pre>
+<p>To fix it, consider using <strong>single quotes</strong>:</p>
+<pre><code>unset 'assoc[$key]'
+</code></pre>
+<hr />
+<ul>
+<li>This is the error in <a href="https://www.oilshell.org/blog/2016/10/20.html">Parsing Bash is
+Undecidable</a> (2016)</li>
+<li>Also mentioned in <a href="known-differences.html">Known Differences</a></li>
+</ul>
+<h3 id="oils-err-102">OILS-ERR-102</h3>
+<pre><code>  var cmd = ^(seq 3)
+              ^~~
+[ stdin ]:1: Command 'seq' not found in pure mode (OILS-ERR-102)
+</code></pre>
+<p>The shell tried to execute a command in pure mode, but couldn't.</p>
+<p>In pure mode, only user-defined procs and a few builtin commands can be the &quot;first word&quot;.</p>
+<ul>
+<li>Did you misspell a proc name?</li>
+<li>Are you trying to run an external command?  Such commands aren't allowed in
+pure mode.</li>
+</ul>
+<h2 id="runtime-errors-oils-and-ysh">Runtime Errors - Oils and YSH</h2>
+<p>These errors don't occur in shells like <a href="/cross-ref.html?tag=bash#bash">bash</a> and <a href="/cross-ref.html?tag=zsh#zsh">zsh</a>.</p>
+<p>They may involve Python-like <strong>expressions</strong> and <strong>typed data</strong>.</p>
+<p>They're numbered starting from <code>200</code>.</p>
+<h3 id="oils-err-200">OILS-ERR-200</h3>
+
+<pre><code>  cat (&quot;myfile&quot;)
+      ^
+[ -c flag ]:1: fatal: 'cat' appears to be external. External commands don't accept typed args (OILS-ERR-200)
+</code></pre>
+<ul>
+<li>Builtin commands and user-defined procs may accept <a href="ref/chap-cmd-lang.html#typed-arg">typed
+args</a>, but external commands never do.</li>
+<li>Did you misspell a <a href="ref/chap-cmd-lang.html#proc-def">YSH proc</a>? If a name is
+not found, YSH assumes it's an external command.</li>
+<li>Did you forget to source a file that contains the proc or shell function you
+wanted to run?</li>
+</ul>
+<h3 id="oils-err-201">OILS-ERR-201</h3>
+
+<pre><code>  = &quot;age: &quot; + &quot;100&quot;
+            ^
+[ -c flag ]:1: fatal: Binary operator expected numbers, got Str and Str (OILS-ERR-201)
+
+  = 100 + myvar
+        ^
+[ -c flag ]:2: fatal: Binary operator expected numbers, got Int and Str (OILS-ERR-201)
+</code></pre>
+<ul>
+<li>Did you mean to use <code>++</code> to concatenate strings/lists?</li>
+<li>The arithmetic operators <a href="ref/chap-expr-lang.html#ysh-arith">can coerce string operands to
+numbers</a>. However, if you are operating on
+user provided input, it may be a better idea to first parse that input with
+<a href="ref/chap-builtin-func.html#int"><code>int()</code></a> or
+<a href="ref/chap-builtin-func.html#float"><code>float()</code></a>.</li>
+</ul>
+<h3 id="oils-err-202">OILS-ERR-202</h3>
+
+<pre><code>  pp (42.0 === x)
+                ^~~
+[ -c flag ]:3: fatal: Equality isn't defined on Float values (OILS-ERR-202)
+</code></pre>
+<p>Floating point numbers shouldn't be tested for equality.  Alternatives:</p>
+<pre><code>= abs(42.0 - x) &lt; 0.1
+= floatEquals(42.0, x) 
+</code></pre>
+<h3 id="oils-err-203">OILS-ERR-203</h3>
+
+<pre><code>  var mylist = [1,2,3]; write $[mylist]
+                              ^~
+[ -c flag ]:1: fatal: Expr sub got a List, which can't be stringified (OILS-ERR-203)
+</code></pre>
+<ul>
+<li>Did you mean to use <code>@mylist</code> instead of <code>$mylist</code>?</li>
+<li>Did you mean to use <code>@[myfunc()]</code> instead of <code>$[myfunc()]</code>?</li>
+<li>Did you mean <code>$[join(mylist)]</code>?</li>
+</ul>
+<p>Or:</p>
+<ul>
+<li>Do you have an element that can't be stringified in a list, like <code>['good', {bad: true}]</code>?</li>
+</ul>
+<h3 id="oils-err-204">OILS-ERR-204</h3>
+
+<pre><code>  x=$(date)
+    ^~
+impure.sh:1: fatal: Command subs aren't allowed in pure mode (OILS-ERR-204)
+</code></pre>
+<p>In <strong>pure mode</strong>, the shell can't do I/O.  It's intended for config file
+evaluation and pure functions.</p>
+<ul>
+<li>Did you mean to use <code>--eval</code> instead of <code>--eval-pure</code>?</li>
+<li>Did you mean to use a <code>proc</code>, rather than a <code>func</code>?</li>
+</ul>
+
+<h2 id="runtime-errors-strictall">Runtime Errors: <code>strict:all</code></h2>
+<h3 id="oils-err-300">OILS-ERR-300</h3>
+<pre><code>  if ! ls | wc -l; then echo failed; fi
+          ^
+[ -c flag ]:1: fatal: Command conditionals should only have one status, not Pipeline (strict_errexit, OILS-ERR-300)
+</code></pre>
+<p>Compound commands can't be used as conditionals because it's ambiguous.</p>
+<p>It confuses true/false with pass/fail.  What if part of the pipeline fails?
+What if <code>ls</code> doesn't exist?</p>
+<p>This YSH idiom is more explicit:</p>
+<pre><code>try {
+  ls | wc -l
+}
+if failed {
+  echo failed
+}
+</code></pre>
+<h3 id="oils-err-301">OILS-ERR-301</h3>
+
+<pre><code>    if shell-func; then
+       ^~~~~~~~~~
+foo.sh:9: fatal: Can't run functions or procs while errexit is disabled (OILS-ERR-301)
+</code></pre>
+<p>This error prevents you from hitting a <strong>pitfall</strong> with <code>set -e</code> aka <code>errexit</code>,
+as it's defined in POSIX shell.</p>
+<p>Here are some shell-compatible solutions:</p>
+<ul>
+<li>Rewrite your code to avoid the function call within <code>if</code>, <code>||</code>, etc.</li>
+<li>Wrap the function in another process, like <code>if $0 shell-func</code>
+<ul>
+<li>This is what we call the <a href="https://www.oilshell.org/blog/2021/08/xargs.html">$0 Dispatch Pattern</a></li>
+</ul>
+</li>
+</ul>
+<p>In YSH, use the <a href="ref/chap-builtin-cmd.html#try">try</a> builtin instead of <code>if</code>.</p>
+<ul>
+<li><a href="ysh-error.html">Guide to YSH Error Handling</a></li>
+<li>Technical details: <a href="error-handling.html">YSH Fixes Shell's Error Handling (<code>errexit</code>)</a></li>
+</ul>
+<h3 id="oils-err-302">OILS-ERR-302</h3>
+
+<pre><code>  FOO=bar eval 'echo FOO=$FOO'
+  ^~~~
+[ stdin ]:3: fatal: Special builtins can't have prefix bindings (OILS-ERR-302)
+</code></pre>
+<p>In POSIX shell, prefix bindings have two behaviors:</p>
+<ol>
+<li>Usually, they set the environment temporarily.</li>
+<li>When applied to &quot;special builtins&quot;, the bindings persist, and are not
+exported.</li>
+</ol>
+<p>This is invisible and confusing, so YSH has <code>shopt --set strict_env_binding</code> to
+make the first meaning the only one.</p>
+<p>Try this instead:</p>
+<pre><code>var FOO = 'bar'
+eval 'echo FOO=$FOO'
+</code></pre>
+<h2 id="appendix">Appendix</h2>
+<h3 id="kinds-of-errors-from-oils">Kinds of Errors from Oils</h3>
+<ul>
+<li>Runtime errors (status 1) - the shell tried to do something, but failed.
+<ul>
+<li>Example: <code>echo hi &gt; /does/not/exist</code></li>
+</ul>
+</li>
+<li>Parse errors and builtin usage errors (status 2) - input rejected, so the
+shell didn't try to do anything.</li>
+<li>Uncaught I/O errors (status 2)</li>
+<li>Expression errors (status 3)</li>
+<li>User errors from the <code>error</code> builtin (status 10 is default)</li>
+</ul>
+<h3 id="contributors">Contributors</h3>
+<p>(If you updated this doc, feel free to add your name to the end of this list.)</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Oils Error Catalog, With Hints
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>==================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>This doc lists errors from Oils (both [OSH]($xref) and [YSH]($xref)), with
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>hints to help you fix them.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>Each error is associated with a code like `OILS-ERR-42`, a string that search
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>engines should find.
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;!-- 
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>Later, we could have a URL shortener, like https://oils.err/42 
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>--&gt;
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>## How to Contribute
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>If you see an error that you don't understand:
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>1. Ask a question on `#oil-help` on [Zulip]($xref:zulip).  What's the problem,
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>   and what's the solution?
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>1. Then `grep` the source code for the confusing error message.  Tag it with a
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>   string like `OILS-ERR-43`, picking a new number according to the conventions
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>   below.
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>1. Add a tagged section below, with hints and explanations.
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>   - Quote the error message.  You may want copy and paste from the output of
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>     `doc/error-catalog.sh`, or
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>     `test/{parse,runtime,ysh-parse,ysh-runtime}-errors.sh`.  Add an HTML
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>     comment `&lt;!-- --&gt;` about that.
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>   - Link to relevant sections in the [**Oils Reference**](ref/index.html).
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>1. Optionally, add your name to the acknowledgements list at the end of this
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>   doc.
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>Note that error messages are **hard** to write, because a single error could
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>result from many different user **intentions**!
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>### To Preview this Doc
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>Right now I use this command:
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>    build/doc.sh split-and-render doc/error-catalog.md
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>Then paste this into your browser:
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>    file:///home/andy/git/oils-for-unix/oils/_release/VERSION/doc/error-catalog.html
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>(Replace with your home dir)
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>## Parse Errors - Rejected Input
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>Roughly speaking, a parse error means that text input was **rejected**, so the
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>shell didn't try to do anything.
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>Examples:
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    echo )   # Shell syntax error
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    type -z  # -z flag not accepted
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>These error codes start at `10`.
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>### OILS-ERR-10
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>&lt;!--
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>Generated with:
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>test/ysh-parse-errors.sh test-func-var-checker
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>--&gt;
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>```
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>      setvar x = true
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>             ^
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>[ -c flag ]:3: setvar couldn't find matching 'var x' (OILS-ERR-10)
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>```
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>- Did you forget to declare the name with the [var](ref/chap-ysh-cmd.html#var)
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  keyword?
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>- Did you mean to use the [setglobal](ref/chap-ysh-cmd.html#setglobal)
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>  keyword?
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>Related help topics:
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>- [setvar](ref/chap-ysh-cmd.html#setvar)
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>### OILS-ERR-11
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>&lt;!--
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>Generated with:
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>test/ysh-parse-errors.sh ysh_c_strings (this may move)
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>--&gt;
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>```
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>  echo $'\z'
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>         ^
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>[ -c flag ]:1: Invalid char escape in C-style string literal (OILS-ERR-11)
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>```
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>- Did you mean `$'\\z'`?  Backslashes must be escaped in `$''` and `u''` and
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>  `b''` strings.
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>- Did you mean something like `$'\n'`?  Only valid escapes are accepted in YSH.
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>Related help topics:
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>- [osh-string](ref/chap-word-lang.html#osh-string) (word language)
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>- [ysh-string](ref/chap-expr-lang.html#ysh-string) (expression language)
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>### OILS-ERR-12
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>&lt;!--
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>Generated with:
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>test/ysh-parse-errors.sh ysh_dq_strings (this may move)
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>--&gt;
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>```
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>  echo "\z"
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>        ^
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>[ -c flag ]:1: Invalid char escape in double quoted string (OILS-ERR-12)
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>```
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>- Did you mean `"\\z"`?  Backslashes must be escaped in double-quoted strings.
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>- Did you mean something like `"\$"`?  Only valid escapes are accepted in YSH.
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>- Did you to use single quotes, like `u'\n'` rather than `u"\n"`?
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>Related help topics:
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>- [osh-string](ref/chap-word-lang.html#osh-string) (word language)
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>- [ysh-string](ref/chap-expr-lang.html#ysh-string) (expression language)
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>### OILS-ERR-13
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>&lt;!--
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>Generated with:
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>test/ysh-parse-errors.sh ysh_bare_words (this may move)
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>--&gt;
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>```
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>  echo \z
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>       ^~
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>[ -c flag ]:1: Invalid char escape in unquoted word (OILS-ERR-13)
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>```
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>- Did you mean `\\z`?  Backslashes must be escaped in unquoted words.
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>- Did you mean something like `\$`?  Only valid escapes are accepted in YSH.
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>### OILS-ERR-14
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>&lt;!--
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>Generated with:
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>test/ysh-parse-errors.sh test-parse-dparen
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>--&gt;
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>```
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>  if ((1 &gt; 0 &amp;&amp; 43 &gt; 42)); then echo yes; fi
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>     ^~
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>[ -c flag ]:1: Bash (( not allowed in YSH (no_parse_dparen, see OILS-ERR-14 for wart)
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>```
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>Two likely causes:
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>- Do you need to rewrite bash arithmetic as YSH arithmetic (which is
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>  Python-like)?
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>- Do you need to work around an [unfortunate wart](warts.html#two-left-parens-should-be-separated-by-space) in YSH?
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>Examples:
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>    if (1 &gt; 0 and 43 &gt; 42) {  # YSH-style
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>      echo yes
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>    }
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>  
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>    if ( (x + 1) &lt; n) {  # space between ( ( avoids ((
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>      echo yes
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>    }
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>### OILS-ERR-15
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>```
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>      if (a || b &amp;&amp; c) {
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>            ^~
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>[ -c flag ]:2: Use 'or' in expression mode (OILS-ERR-15)
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>```
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>Expression mode uses `not or and`, rather than `! || &amp;&amp;`.  See [Command vs.
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>Expression Mode](command-vs-expression-mode.html) for details.
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>No:
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>    if (!a || b &amp;&amp; c) {
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>      echo no
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>    }
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>Yes:
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>    if (not a or b and c) {
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>      echo yes
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>    }
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>Command mode is the opposite; it uses `! || &amp;&amp;`, rather than `not or and`:
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>No:
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>    # Command mode
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>    if not test --dir a or test --dir b and test --dir c {
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>      echo no
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>    }
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>Yes:
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>    # Command mode
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>    if ! test --dir a || test --dir b &amp;&amp; test --dir c {
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>      echo yes
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>    }
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>### OILS-ERR-16
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>```
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>  for x in (1 .. 5) {
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>              ^~
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>[ -c flag ]:1: Use ..&lt; for half-open range, or ..= for closed range (OILS-ERR-16)
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>```
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>&lt;!-- 
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>Similar to
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>test/ysh-parse-errors.sh test-expr-range
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>--&gt;
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>There are two ways to construct a [Range](ref/chap-expr-lang#range). The `..&lt;`
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>operator is for half-open ranges and the `..=` operator is for closed ranges:
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>    for i in (0 ..&lt; 3) {
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>      echo $i
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>    }
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>    =&gt; 0
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>    =&gt; 1
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>    =&gt; 2
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>    for i in (0 ..= 3) {
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>      echo $i
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>    }
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>    =&gt; 0
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>    =&gt; 1
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>    =&gt; 2
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>    =&gt; 3
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>### OILS-ERR-17
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>```
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>  echo --flag=u'foo'
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>               ^
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>[ -c flag ]:1: Invalid quoted word part in YSH (OILS-ERR-17)
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>```
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>&lt;!-- 
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>test/ysh-parse-errors.sh test-string-sigil-pair
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>--&gt;
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>In YSH, `--flag='foo'` is allowed, but `--flag=u'foo\n'` is not.  In the latter
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>case, it's not clear if the `u` is literal.
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>Try one of these alternatives:
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>    ysh$ echo u'--flag=foo\n'        # quote the whole thing
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>    ysh$ echo --flag u'foo\n'        # space instead of =
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>    ysh$ echo --flag=$myvar          # assign to variable first
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>    ysh$ echo $['--flag=' ++ myvar]  # expression sub
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>### OILS-ERR-18
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>```
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>  echo "date = `date`"
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>               ^
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>[ -c flag ]:1: Backtick should be $(cmd) or \` (no_parse_backticks, OILS-ERR-18)
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>```
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>- Did you mean to use `$(date)` instead?
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>  - This is the only syntax for command substitution in YSH, because it nests
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>    cleanly.
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>- Did you mean to escape the backtick with `` \` ``?
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>  - (OSH and YSH have the same string literal syntax, including the
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>    backslash-quoted backtick `` \` ``.)
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>### OILS-ERR-19
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>```
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>  ( cd /tmp &amp;&amp; ls )
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>  ^
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>[ -c flag ]:1: Subshell syntax ( ) isn't allowed in YSH (OILS-ERR-19)
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>```
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>- In YSH, you can use `forkwait { echo hi }` to create a subshell.
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>- You may not need a subshell; you may use idioms like `cd /tmp { ls }` to save
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>  and restore state.
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>Note that, in shell, the `( )` syntax does **not** simply group commands.  The
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>`{ }` syntax is for grouping commands.
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>This is a common mistake because parentheses are for grouping in other
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>programming languages.
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>### OILS-ERR-20
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>```
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>  var x = ' \n '
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>           ^~~~
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>[ -c flag ]:1: Ambiguous backslash: add explicit r'' or u'' prefix (OILS-ERR-20)
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>```
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>Did you mean `r' \n '`?  This is a raw string with a literal backslash.
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>Or did you mean `u' \n '` or `b' \n '`?  These are strings with C-style
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>escapes.
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>YSH wants you to be explicit about what backslashes mean.
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>## Runtime Errors - Traditional Shell
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>These errors may occur in shells like [bash]($xref) and [zsh]($xref).
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>They're numbered starting from `100`.  (If we have more than 90 parse errors,
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>we can start a new section, like `300`.)
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>### OILS-ERR-100
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>&lt;!--
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>Generated with:
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>test/runtime-errors.sh test-command-not-found
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>--&gt;
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>```
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>  findz
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>  ^~~~~
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>[ -c flag ]:1: Command 'findz' not found (OILS-ERR-100)
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>```
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>The shell tried to execute an external command, but couldn't.
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>- Did you misspell a command name?
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>- Did you misspell a shell function or a YSH `proc`?
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>- Is the file in your `$PATH`?  The `PATH` variable is a colon-separated list
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>  of directories, where executable files may live.
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>- Is `findz` file executable bit set?  (`chmod +x`)
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>### OILS-ERR-101
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>&lt;!--
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>Generated with:
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>test/runtime-errors.sh test-assoc-array
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>--&gt;
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>Let's look at **three** instances of this error.
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>```
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>  declare -A assoc; assoc[x]=1
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>                    ^~~~~~
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>[ -c flag ]:1: fatal: Assoc array keys must be strings: $x 'x' "$x" etc. (OILS-ERR-101)
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>```
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>- Is `x` a string?  Then add quotes: `assoc['x']=1`
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>- Is `x` a variable?  Then write: `assoc[$x]=1`
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>---
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>Same idea here:
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>```
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>  declare -A assoc; echo ${assoc[x]}
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>                                 ^
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>[ -c flag ]:1: fatal: Assoc array keys must be strings: $x 'x' "$x" etc. (OILS-ERR-101)
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>```
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>- Is `x` a string?  Then add quotes: `${assoc['x']}`
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>- Is `x` a variable?  Then write: `${assoc[$x]}`
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>---
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>The third example is **tricky** because `unset` takes a **string**.  There's an
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>extra level of parsing, which:
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>- Implies an extra level of quoting
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>- Causes OSH to display the following **nested** error message
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>```
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>  assoc[k]
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>       ^
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>[ dynamic LHS word at line 1 of [ -c flag ] ]:1
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>  declare -A assoc; key=k; unset "assoc[$key]"
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>                                 ^
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>[ -c flag ]:1: fatal: Assoc array keys must be strings: $x 'x' "$x" etc. (OILS-ERR-101)
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>```
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>To fix it, consider using **single quotes**:
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>    unset 'assoc[$key]'
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>---
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>- This is the error in [Parsing Bash is
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>  Undecidable](https://www.oilshell.org/blog/2016/10/20.html) (2016)
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>- Also mentioned in [Known Differences](known-differences.html)
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>### OILS-ERR-102
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>```
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>  var cmd = ^(seq 3)
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>              ^~~
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>[ stdin ]:1: Command 'seq' not found in pure mode (OILS-ERR-102)
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>```
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>The shell tried to execute a command in pure mode, but couldn't.
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>In pure mode, only user-defined procs and a few builtin commands can be the "first word".
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>- Did you misspell a proc name?
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>- Are you trying to run an external command?  Such commands aren't allowed in
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>  pure mode.
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>## Runtime Errors - Oils and YSH
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>These errors don't occur in shells like [bash]($xref) and [zsh]($xref).
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>They may involve Python-like **expressions** and **typed data**.
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>They're numbered starting from `200`.
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>### OILS-ERR-200
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>&lt;!--
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>Generated with:
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>test/runtime-errors.sh test-external_cmd_typed_args
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>--&gt;
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>```
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>  cat ("myfile")
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>      ^
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>[ -c flag ]:1: fatal: 'cat' appears to be external. External commands don't accept typed args (OILS-ERR-200)
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>```
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>- Builtin commands and user-defined procs may accept [typed
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>  args](ref/chap-cmd-lang.html#typed-arg), but external commands never do.
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>- Did you misspell a [YSH proc](ref/chap-cmd-lang.html#proc-def)? If a name is
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>  not found, YSH assumes it's an external command.
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>- Did you forget to source a file that contains the proc or shell function you
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>  wanted to run?
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>### OILS-ERR-201
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>&lt;!--
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>Generated with:
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>test/runtime-errors.sh test-arith_ops_str
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>--&gt;
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>```
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>  = "age: " + "100"
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>            ^
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>[ -c flag ]:1: fatal: Binary operator expected numbers, got Str and Str (OILS-ERR-201)
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>  = 100 + myvar
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>        ^
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>[ -c flag ]:2: fatal: Binary operator expected numbers, got Int and Str (OILS-ERR-201)
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>```
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>- Did you mean to use `++` to concatenate strings/lists?
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>- The arithmetic operators [can coerce string operands to
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>  numbers](ref/chap-expr-lang.html#ysh-arith). However, if you are operating on
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>  user provided input, it may be a better idea to first parse that input with
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>  [`int()`](ref/chap-builtin-func.html#int) or
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>  [`float()`](ref/chap-builtin-func.html#float).
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>### OILS-ERR-202
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>&lt;!--
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>Generated with:
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>test/ysh-runtime-errors.sh test-float-equality
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>--&gt;
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>```
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>  pp (42.0 === x)
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>                ^~~
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>[ -c flag ]:3: fatal: Equality isn't defined on Float values (OILS-ERR-202)
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>```
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>Floating point numbers shouldn't be tested for equality.  Alternatives:
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>    = abs(42.0 - x) &lt; 0.1
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>    = floatEquals(42.0, x) 
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>### OILS-ERR-203
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>&lt;!--
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>Generated with:
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>test/ysh-runtime-errors.sh test-cannot-stringify-list
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>--&gt;
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>```
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>  var mylist = [1,2,3]; write $[mylist]
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>                              ^~
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>[ -c flag ]:1: fatal: Expr sub got a List, which can't be stringified (OILS-ERR-203)
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>```
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>- Did you mean to use `@mylist` instead of `$mylist`?
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>- Did you mean to use `@[myfunc()]` instead of `$[myfunc()]`?
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>- Did you mean `$[join(mylist)]`?
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>Or:
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>- Do you have an element that can't be stringified in a list, like `['good',
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>  {bad: true}]`?
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>### OILS-ERR-204
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>&lt;!--
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>Generated with:
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>test/ysh-runtime-errors.sh test-purity
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>--&gt;
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>```
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>  x=$(date)
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>    ^~
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>impure.sh:1: fatal: Command subs aren't allowed in pure mode (OILS-ERR-204)
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>```
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>In **pure mode**, the shell can't do I/O.  It's intended for config file
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>evaluation and pure functions.
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>- Did you mean to use `--eval` instead of `--eval-pure`?
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>- Did you mean to use a `proc`, rather than a `func`?
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>&lt;!-- TODO --&gt;
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>## Runtime Errors: `strict:all`
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>### OILS-ERR-300
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>```
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>  if ! ls | wc -l; then echo failed; fi
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>          ^
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>[ -c flag ]:1: fatal: Command conditionals should only have one status, not Pipeline (strict_errexit, OILS-ERR-300)
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>```
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>Compound commands can't be used as conditionals because it's ambiguous.
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>It confuses true/false with pass/fail.  What if part of the pipeline fails?
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>What if `ls` doesn't exist?
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>This YSH idiom is more explicit:
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>    try {
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>      ls | wc -l
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>    }
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>    if failed {
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>      echo failed
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>    }
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>### OILS-ERR-301
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>&lt;!--
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>Generated with demo/home-page.sh strict-mode
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>--&gt;
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>```
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>    if shell-func; then
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>       ^~~~~~~~~~
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>foo.sh:9: fatal: Can't run functions or procs while errexit is disabled (OILS-ERR-301)
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>```
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>This error prevents you from hitting a **pitfall** with `set -e` aka `errexit`,
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>as it's defined in POSIX shell.
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>Here are some shell-compatible solutions:
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>- Rewrite your code to avoid the function call within `if`, `||`, etc.
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>- Wrap the function in another process, like `if $0 shell-func`
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>  - This is what we call the [$0 Dispatch Pattern](https://www.oilshell.org/blog/2021/08/xargs.html)
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>In YSH, use the [try][] builtin instead of `if`.
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>[try]: ref/chap-builtin-cmd.html#try
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>- [Guide to YSH Error Handling](ysh-error.html)
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>- Technical details: [YSH Fixes Shell's Error Handling (`errexit`)](error-handling.html)
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>### OILS-ERR-302
+</td></tr><tr><td class=num>596</td><td id=L596 class=line>
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>&lt;!--
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>Generated with test/spec.sh strict-options -r 16
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>--&gt;
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>```
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>  FOO=bar eval 'echo FOO=$FOO'
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>  ^~~~
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>[ stdin ]:3: fatal: Special builtins can't have prefix bindings (OILS-ERR-302)
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>```
+</td></tr><tr><td class=num>606</td><td id=L606 class=line>
+</td></tr><tr><td class=num>607</td><td id=L607 class=line>In POSIX shell, prefix bindings have two behaviors:
+</td></tr><tr><td class=num>608</td><td id=L608 class=line>
+</td></tr><tr><td class=num>609</td><td id=L609 class=line>1. Usually, they set the environment temporarily.
+</td></tr><tr><td class=num>610</td><td id=L610 class=line>1. When applied to "special builtins", the bindings persist, and are not
+</td></tr><tr><td class=num>611</td><td id=L611 class=line>   exported.
+</td></tr><tr><td class=num>612</td><td id=L612 class=line>
+</td></tr><tr><td class=num>613</td><td id=L613 class=line>This is invisible and confusing, so YSH has `shopt --set strict_env_binding` to
+</td></tr><tr><td class=num>614</td><td id=L614 class=line>make the first meaning the only one.
+</td></tr><tr><td class=num>615</td><td id=L615 class=line>
+</td></tr><tr><td class=num>616</td><td id=L616 class=line>Try this instead:
+</td></tr><tr><td class=num>617</td><td id=L617 class=line>
+</td></tr><tr><td class=num>618</td><td id=L618 class=line>    var FOO = 'bar'
+</td></tr><tr><td class=num>619</td><td id=L619 class=line>    eval 'echo FOO=$FOO'
+</td></tr><tr><td class=num>620</td><td id=L620 class=line>
+</td></tr><tr><td class=num>621</td><td id=L621 class=line>## Appendix
+</td></tr><tr><td class=num>622</td><td id=L622 class=line>
+</td></tr><tr><td class=num>623</td><td id=L623 class=line>### Kinds of Errors from Oils
+</td></tr><tr><td class=num>624</td><td id=L624 class=line>
+</td></tr><tr><td class=num>625</td><td id=L625 class=line>- Runtime errors (status 1) - the shell tried to do something, but failed.
+</td></tr><tr><td class=num>626</td><td id=L626 class=line>  - Example: `echo hi &gt; /does/not/exist`
+</td></tr><tr><td class=num>627</td><td id=L627 class=line>- Parse errors and builtin usage errors (status 2) - input rejected, so the
+</td></tr><tr><td class=num>628</td><td id=L628 class=line>  shell didn't try to do anything.
+</td></tr><tr><td class=num>629</td><td id=L629 class=line>- Uncaught I/O errors (status 2)
+</td></tr><tr><td class=num>630</td><td id=L630 class=line>- Expression errors (status 3)
+</td></tr><tr><td class=num>631</td><td id=L631 class=line>- User errors from the `error` builtin (status 10 is default)
+</td></tr><tr><td class=num>632</td><td id=L632 class=line>
+</td></tr><tr><td class=num>633</td><td id=L633 class=line>### Contributors
+</td></tr><tr><td class=num>634</td><td id=L634 class=line>
+</td></tr><tr><td class=num>635</td><td id=L635 class=line>(If you updated this doc, feel free to add your name to the end of this list.)
+</td></tr><tr><td class=num>636</td><td id=L636 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#how-to-contribute">How to Contribute</a>
+<a class="ind1" href="#to-preview-this-doc">To Preview this Doc</a>
+<a class="ind0" href="#parse-errors-rejected-input">Parse Errors - Rejected Input</a>
+<a class="ind1" href="#oils-err-10">OILS-ERR-10</a>
+<a class="ind1" href="#oils-err-11">OILS-ERR-11</a>
+<a class="ind1" href="#oils-err-12">OILS-ERR-12</a>
+<a class="ind1" href="#oils-err-13">OILS-ERR-13</a>
+<a class="ind1" href="#oils-err-14">OILS-ERR-14</a>
+<a class="ind1" href="#oils-err-15">OILS-ERR-15</a>
+<a class="ind1" href="#oils-err-16">OILS-ERR-16</a>
+<a class="ind1" href="#oils-err-17">OILS-ERR-17</a>
+<a class="ind1" href="#oils-err-18">OILS-ERR-18</a>
+<a class="ind1" href="#oils-err-19">OILS-ERR-19</a>
+<a class="ind1" href="#oils-err-20">OILS-ERR-20</a>
+<a class="ind0" href="#runtime-errors-traditional-shell">Runtime Errors - Traditional Shell</a>
+<a class="ind1" href="#oils-err-100">OILS-ERR-100</a>
+<a class="ind1" href="#oils-err-101">OILS-ERR-101</a>
+<a class="ind1" href="#oils-err-102">OILS-ERR-102</a>
+<a class="ind0" href="#runtime-errors-oils-and-ysh">Runtime Errors - Oils and YSH</a>
+<a class="ind1" href="#oils-err-200">OILS-ERR-200</a>
+<a class="ind1" href="#oils-err-201">OILS-ERR-201</a>
+<a class="ind1" href="#oils-err-202">OILS-ERR-202</a>
+<a class="ind1" href="#oils-err-203">OILS-ERR-203</a>
+<a class="ind1" href="#oils-err-204">OILS-ERR-204</a>
+<a class="ind0" href="#runtime-errors-strictall">Runtime Errors: <code>strict:all</code></a>
+<a class="ind1" href="#oils-err-300">OILS-ERR-300</a>
+<a class="ind1" href="#oils-err-301">OILS-ERR-301</a>
+<a class="ind1" href="#oils-err-302">OILS-ERR-302</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#kinds-of-errors-from-oils">Kinds of Errors from Oils</a>
+<a class="ind1" href="#contributors">Contributors</a>
+<div class="file-counts"> 636 lines, 448 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

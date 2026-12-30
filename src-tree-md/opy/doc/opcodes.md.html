@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>opy/doc/opcodes.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">opy</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    opcodes.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/opy/doc/opcodes.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#2018-bytecode-assessement">2018 Bytecode assessement</a>
+<a class="ind1" href="#same">Same</a>
+<a class="ind1" href="#changed">Changed</a>
+<a class="ind1" href="#removed">Removed</a>
+<a class="ind1" href="#additions">Additions</a>
+<a class="ind0" href="#2017">2017</a>
+<div class="file-counts"> 190 lines, 116 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Notes on VM Opcodes</h1>
+<h2 id="2018-bytecode-assessement">2018 Bytecode assessement</h2>
+<h3 id="same">Same</h3>
+<p>Stack Management Bytecodes that are the same:</p>
+<ul>
+<li><code>POP_TOP</code></li>
+<li><code>DUP_TOP_TWO</code></li>
+<li><code>ROT_{TWO,THREE,FOUR}</code></li>
+</ul>
+<p>(We could switch to a register VM, but that would be an completely orthogonal
+change.)</p>
+<p>Control Flow Bytecodes that are the same:</p>
+<ul>
+<li><code>SETUP_LOOP</code></li>
+<li><code>SETUP_WITH</code>
+<ul>
+<li><code>WITH_CLEANUP</code></li>
+</ul>
+</li>
+<li><code>SETUP_{EXCEPT,FINALLY}</code>
+<ul>
+<li><code>END_FINALLY</code></li>
+</ul>
+</li>
+<li><code>POP_BLOCK</code></li>
+<li><code>JUMP_{FORWARD,ABSOLUTE,...}</code></li>
+<li><code>POP_JUMP_*</code></li>
+<li><code>{BREAK,CONTINUE}_LOOP</code></li>
+<li><code>RETURN_VALUE</code></li>
+<li><code>RAISE_VARARGS</code> -- although it's not as general</li>
+<li><code>GET_ITER</code></li>
+</ul>
+<p>Data structure bytecodes that are likely the same:</p>
+<ul>
+<li><code>{LIST,SET,MAP}_ADD</code></li>
+<li><code>STORE_MAP</code></li>
+<li><code>BUILD_{TUPLE,LIST,SET,MAP}</code></li>
+<li><code>SLICE_*</code></li>
+</ul>
+<p>At least in the beginning they are the same.  Later we might have specialized
+data structures, e.g. <code>Array&lt;Str&gt;</code>, which is extremely common in shell.</p>
+<h3 id="changed">Changed</h3>
+<p>Load / Store bytescodes that will take indices instead of names:</p>
+<ul>
+<li><code>{LOAD,STORE}_NAME</code>
+<ul>
+<li>fast variants go away: <code>{LOAD,STORE}_FAST</code></li>
+</ul>
+</li>
+<li><code>{LOAD,STORE}_GLOBAL</code></li>
+<li><code>{LOAD,STORE}_ATTR</code> - for object members</li>
+</ul>
+<p>Highly Changed based on language semantics</p>
+<ul>
+<li><code>CALL_FUNCTION_*</code> -- Instead of four variants, we may just have one more
+static kind.
+<ul>
+<li>It will support <code>f(msg, *args)</code> and <code>f(*args, **kwargs)</code>, but maybe not
+much else?</li>
+</ul>
+</li>
+</ul>
+<p>Bytecodes that can be type-specialized:</p>
+<ul>
+<li><code>BINARY_*</code></li>
+<li><code>UNARY_*</code></li>
+<li><code>COMPARE_OP</code> -- or maybe just don't allow nonsensical comparisons</li>
+</ul>
+<p>Maybe type-specialized:</p>
+<ul>
+<li><code>FOR_ITER</code> -- iterating items in a list, iterating characters in a string
+could be compiled statically.  In other words, the iterator protocol isn't
+quite necessary.</li>
+</ul>
+<h3 id="removed">Removed</h3>
+<p>Dynamic bytecodes that will go away, because names are statically resolved:</p>
+<ul>
+<li><code>BUILD_CLASS</code></li>
+<li><code>MAKE_FUNCTION</code></li>
+<li><code>IMPORT_{NAME,STAR}</code></li>
+<li>maybe: <code>MAKE_CLOSURE</code>: this should be done statically?  Closures and classes
+should be the same?  It's like calling a constructor.</li>
+</ul>
+<p>Other Removed:</p>
+<ul>
+<li><code>DELETE_NAME</code>: Namespaces are static</li>
+<li>Might be unnecessary for our purposes: <code>YIELD_FROM</code></li>
+<li><code>EXEC_STMT</code>: I want a different interface to the compiler, for
+metaprogramming purposes.</li>
+</ul>
+<p>Deprecated:</p>
+<ul>
+<li><code>PRINT_*</code> -- this should just be a normal function call</li>
+</ul>
+<h3 id="additions">Additions</h3>
+<ul>
+<li>Bytecodes for ASDL structures?</li>
+<li>Bytecodes for shell?</li>
+<li>For parsing VM?</li>
+</ul>
+<h2 id="2017">2017</h2>
+<p>This is an elaboration on:</p>
+<p>https://docs.python.org/2/library/dis.html</p>
+<p>I copy the descriptions and add my notes, based on what I'm working on.</p>
+<p><code>SETUP_LOOP(delta)</code></p>
+<p>Pushes a block for a loop onto the block stack. The block spans from the
+current instruction with a size of delta bytes.</p>
+<p>NOTES: compiler2 generates an extra SETUP_LOOP, for generator expressions,
+along with POP_BLOCK.</p>
+<p><code>POP_BLOCK()</code></p>
+<p>Removes one block from the block stack. Per frame, there is a stack of blocks,
+denoting nested loops, try statements, and such.</p>
+<p><code>LOAD_CLOSURE(i)</code></p>
+<p>Pushes a reference to the cell contained in slot <code>i</code> of the cell and free
+variable storage. The name of the variable is <code>co_cellvars[i]</code> if i is less
+than the length of <code>co_cellvars</code>. Otherwise it is
+<code>co_freevars[i - len(co_cellvars)]</code>.</p>
+<p>NOTES: compiler2 generates an extra one of these</p>
+<p><code>MAKE_CLOSURE(argc)</code></p>
+<p>Creates a new function object, sets its <code>func_closure</code> slot, and pushes it on
+the stack. <code>TOS</code> is the code associated with the function, <code>TOS1</code> the tuple
+containing cells for the closure’s free variables. The function also has <code>argc</code>
+default parameters, which are found below the cells.</p>
+<p><code>LOAD_DEREF(i)</code></p>
+<p>Loads the cell contained in slot <code>i</code> of the cell and free variable storage.
+Pushes a reference to the object the cell contains on the stack.</p>
+<p><code>GET_ITER()</code></p>
+<p>Implements TOS = iter(TOS).</p>
+<p>NOTES: Hm how do I implement this?  It turns it from a collection into an
+iterator.  Gah.</p>
+<pre><code>PyObject *iter = PyObject_GetIter(iterable); 
+
+objects/abstract.c - 
+objects/iterobject.c - PySeqIter_New
+PySeqIter_Type has a it_seq field.  The PyObject being iterated over.  It
+maintains an index too.
+How does items() work as an iterable then?
+
+Then iter_iternext() calls:
+PySequence_GetItem(seq, it-&gt;it_index)
+</code></pre>
+<p><code>LOAD_FAST(var_num)</code></p>
+<p>Pushes a reference to the local <code>co_varnames[var_num]</code> onto the stack.</p>
+<p>NOTES:
+This still does a named lookup?  Generator expressions do <code>LOAD_FAST 0 (.0)</code>
+since there is no formal parameter name.</p>
+<p>Oh I see, there is a <code>PyObject** fastlocals</code> in EvalFrame</p>
+<p>It's initialized to <code>f-&gt;f_localsplus</code> -- frame holds them.  Oh I see, that's
+where the frame setup is different!  Don't need inspect.callargs.</p>
+<p>FastCall populates fastlocals from <code>PyObject** args</code> and <code>nargs</code>.</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Notes on VM Opcodes
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>===================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>2018 Bytecode assessement
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>-------------------------
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>### Same
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>Stack Management Bytecodes that are the same:
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>- `POP_TOP`
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>- `DUP_TOP_TWO`
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>- `ROT_{TWO,THREE,FOUR}`
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>(We could switch to a register VM, but that would be an completely orthogonal
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>change.)
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>Control Flow Bytecodes that are the same:
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>- `SETUP_LOOP`
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>- `SETUP_WITH`
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>  - `WITH_CLEANUP`
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>- `SETUP_{EXCEPT,FINALLY}`
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  - `END_FINALLY`
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>- `POP_BLOCK`
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- `JUMP_{FORWARD,ABSOLUTE,...}`
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>- `POP_JUMP_*`
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>- `{BREAK,CONTINUE}_LOOP`
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>- `RETURN_VALUE`
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>- `RAISE_VARARGS` -- although it's not as general
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>- `GET_ITER`
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>Data structure bytecodes that are likely the same:
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>- `{LIST,SET,MAP}_ADD`
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>- `STORE_MAP`
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>- `BUILD_{TUPLE,LIST,SET,MAP}`
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>- `SLICE_*`
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>At least in the beginning they are the same.  Later we might have specialized
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>data structures, e.g. `Array&lt;Str&gt;`, which is extremely common in shell.
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>### Changed
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>Load / Store bytescodes that will take indices instead of names:
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>- `{LOAD,STORE}_NAME`
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>  - fast variants go away: `{LOAD,STORE}_FAST`
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>- `{LOAD,STORE}_GLOBAL`
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>- `{LOAD,STORE}_ATTR` - for object members
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>Highly Changed based on language semantics
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>- `CALL_FUNCTION_*` -- Instead of four variants, we may just have one more
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>  static kind.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>  - It will support `f(msg, *args)` and `f(*args, **kwargs)`, but maybe not
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>    much else?
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>Bytecodes that can be type-specialized:
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>- `BINARY_*`
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>- `UNARY_*`
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>- `COMPARE_OP` -- or maybe just don't allow nonsensical comparisons
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>Maybe type-specialized:
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>- `FOR_ITER` -- iterating items in a list, iterating characters in a string
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>  could be compiled statically.  In other words, the iterator protocol isn't
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>  quite necessary.
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>### Removed
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>Dynamic bytecodes that will go away, because names are statically resolved:
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>- `BUILD_CLASS`
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>- `MAKE_FUNCTION`
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>- `IMPORT_{NAME,STAR}`
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>- maybe: `MAKE_CLOSURE`: this should be done statically?  Closures and classes
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>  should be the same?  It's like calling a constructor.
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>Other Removed:
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>- `DELETE_NAME`: Namespaces are static
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>- Might be unnecessary for our purposes: `YIELD_FROM`
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>- `EXEC_STMT`: I want a different interface to the compiler, for
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>  metaprogramming purposes.
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>Deprecated:
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>- `PRINT_*` -- this should just be a normal function call
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>### Additions
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>- Bytecodes for ASDL structures?
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>- Bytecodes for shell?
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>- For parsing VM?
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>2017
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>----
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>This is an elaboration on:
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>https://docs.python.org/2/library/dis.html
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>I copy the descriptions and add my notes, based on what I'm working on.
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>`SETUP_LOOP(delta)`
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>Pushes a block for a loop onto the block stack. The block spans from the
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>current instruction with a size of delta bytes.
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>NOTES: compiler2 generates an extra SETUP_LOOP, for generator expressions,
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>along with POP_BLOCK.
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>`POP_BLOCK()`
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>Removes one block from the block stack. Per frame, there is a stack of blocks,
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>denoting nested loops, try statements, and such.
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>`LOAD_CLOSURE(i)`
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>Pushes a reference to the cell contained in slot `i` of the cell and free
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>variable storage. The name of the variable is `co_cellvars[i]` if i is less
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>than the length of `co_cellvars`. Otherwise it is
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>`co_freevars[i - len(co_cellvars)]`.
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>NOTES: compiler2 generates an extra one of these
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>`MAKE_CLOSURE(argc)`
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>Creates a new function object, sets its `func_closure` slot, and pushes it on
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>the stack. `TOS` is the code associated with the function, `TOS1` the tuple
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>containing cells for the closure’s free variables. The function also has `argc`
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>default parameters, which are found below the cells.
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>`LOAD_DEREF(i)`
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>Loads the cell contained in slot `i` of the cell and free variable storage.
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>Pushes a reference to the object the cell contains on the stack.
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>`GET_ITER()`
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>Implements TOS = iter(TOS).
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>NOTES: Hm how do I implement this?  It turns it from a collection into an
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>iterator.  Gah.
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>    PyObject *iter = PyObject_GetIter(iterable); 
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>    objects/abstract.c - 
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>    objects/iterobject.c - PySeqIter_New
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>    PySeqIter_Type has a it_seq field.  The PyObject being iterated over.  It
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>    maintains an index too.
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>    How does items() work as an iterable then?
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>    Then iter_iternext() calls:
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>    PySequence_GetItem(seq, it-&gt;it_index)
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>`LOAD_FAST(var_num)`
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>Pushes a reference to the local `co_varnames[var_num]` onto the stack.
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>NOTES:
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>This still does a named lookup?  Generator expressions do `LOAD_FAST 0 (.0)`
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>since there is no formal parameter name.
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>Oh I see, there is a `PyObject** fastlocals` in EvalFrame
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>It's initialized to `f-&gt;f_localsplus` -- frame holds them.  Oh I see, that's
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>where the frame setup is different!  Don't need inspect.callargs.
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>FastCall populates fastlocals from `PyObject** args` and `nargs`.
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#2018-bytecode-assessement">2018 Bytecode assessement</a>
+<a class="ind1" href="#same">Same</a>
+<a class="ind1" href="#changed">Changed</a>
+<a class="ind1" href="#removed">Removed</a>
+<a class="ind1" href="#additions">Additions</a>
+<a class="ind0" href="#2017">2017</a>
+<div class="file-counts"> 190 lines, 116 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/eggex.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    eggex.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/eggex.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#why-invent-a-new-language">Why Invent a New Language?</a>
+<a class="ind1" href="#example-of-pattern-reuse">Example of Pattern Reuse</a>
+<a class="ind1" href="#design-philosophy">Design Philosophy</a>
+<a class="ind1" href="#the-expression-language-is-consistent">The Expression Language Is Consistent</a>
+<a class="ind0" href="#expression-primitives">Expression Primitives</a>
+<a class="ind1" href="#is-now-dot"><code>.</code> Is Now <code>dot</code></a>
+<a class="ind1" href="#classes-are-unadorned-word-w-alnum">Classes Are Unadorned: <code>word</code>, <code>w</code>, <code>alnum</code></a>
+<a class="ind1" href="#zero-width-assertions-look-like-this">Zero-width Assertions Look Like <code>%this</code></a>
+<a class="ind1" href="#single-quoted-strings">Single-Quoted Strings</a>
+<a class="ind0" href="#compound-expressions">Compound Expressions</a>
+<a class="ind1" href="#sequence-and-alternation-are-unchanged">Sequence and Alternation Are Unchanged</a>
+<a class="ind1" href="#repetition-is-unchanged-in-common-cases-and-better-in-rare-cases">Repetition Is Unchanged In Common Cases, and Better in Rare Cases</a>
+<a class="ind1" href="#negation-consistently-uses">Negation Consistently Uses !</a>
+<a class="ind1" href="#splice-other-patterns-var_name-or-uppercasevarname">Splice Other Patterns <code>@var_name</code> or <code>UpperCaseVarName</code></a>
+<a class="ind1" href="#group-with">Group With <code>()</code></a>
+<a class="ind1" href="#capture-with-capture">Capture with <code>&lt;capture ...&gt;</code></a>
+<a class="ind1" href="#character-class-literals-use">Character Class Literals Use <code>[]</code></a>
+<a class="ind1" href="#backtracking-constructs-use-discouraged">Backtracking Constructs Use <code>!!</code> (Discouraged)</a>
+<a class="ind0" href="#outside-the-expression-language">Outside the Expression language</a>
+<a class="ind1" href="#flags-and-translation-preferences">Flags and Translation Preferences (<code>;</code>)</a>
+<a class="ind2" href="#reg_icase-i-ignore-case"><code>reg_icase</code> / <code>i</code> (Ignore Case)</a>
+<a class="ind2" href="#reg_newline-multiline"><code>reg_newline</code> (Multiline)</a>
+<a class="ind1" href="#multiline-syntax">Multiline Syntax</a>
+<a class="ind1" href="#the-ysh-api">The YSH API</a>
+<a class="ind1" href="#language-reference">Language Reference</a>
+<a class="ind0" href="#usage-notes">Usage Notes</a>
+<a class="ind1" href="#use-character-literals-rather-than-c-escaped-strings">Use character literals rather than C-Escaped strings</a>
+<a class="ind0" href="#posix-ere-limitations">POSIX ERE Limitations</a>
+<a class="ind1" href="#repetition-of-strings-requires-grouping">Repetition of Strings Requires Grouping</a>
+<a class="ind1" href="#bytes-and-code-points-are-limited-in-range">Bytes and Code Points are Limited in Range</a>
+<a class="ind1" href="#char-class-literals">Char class literals: <code>^ - ] \</code></a>
+<a class="ind0" href="#critiques">Critiques</a>
+<a class="ind1" href="#regexes-are-hard-to-read">Regexes Are Hard To Read</a>
+<a class="ind1" href="#ysh-is-shorter-than-bash">YSH is Shorter Than Bash</a>
+<a class="ind1" href="#and-perl">... and Perl</a>
+<a class="ind0" href="#design-notes">Design Notes</a>
+<a class="ind1" href="#eggexes-in-other-languages">Eggexes In Other Languages</a>
+<a class="ind1" href="#backward-compatibility">Backward Compatibility</a>
+<a class="ind0" href="#faq">FAQ</a>
+<a class="ind1" href="#the-name-sounds-funny">The Name Sounds Funny.</a>
+<a class="ind1" href="#how-do-eggexes-compare-with-raku-regexes-and-the-rosie-pattern-language">How Do Eggexes Compare with Raku Regexes and the Rosie Pattern Language?</a>
+<a class="ind1" href="#what-about-eggex-versus-parsing-expression-grammars-pegs">What About Eggex versus Parsing Expression Grammars?  (PEGs)</a>
+<a class="ind1" href="#why-dont-dot-start-and-end-have-more-precise-names">Why Don't <code>dot</code>, <code>%start</code>, and <code>%end</code> Have More Precise Names?</a>
+<a class="ind1" href="#where-do-i-send-feedback">Where Do I Send Feedback?</a>
+<div class="file-counts"> 619 lines, 398 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Egg Expressions (YSH Regexes)</h1>
+<p>YSH has a new syntax for patterns, which appears between the <code>/ /</code> delimiters:</p>
+<pre><code>if (mystr ~ /d+ '.' d+/) {   
+  echo 'mystr looks like a number N.M'
+}
+</code></pre>
+<p>These patterns are intended to be familiar, but they differ from POSIX or Perl
+expressions in important ways.  So we call them <em>eggexes</em> rather than
+<em>regexes</em>!</p>
+
+<div id="toc">
+</div>
+<h2 id="why-invent-a-new-language">Why Invent a New Language?</h2>
+<ul>
+<li>Eggexes let you name <strong>subpatterns</strong> and compose them, which makes them more
+readable and testable.</li>
+<li>Their <strong>syntax</strong> is vastly simpler because literal characters are <strong>quoted</strong>,
+and operators are not.  For example, <code>^</code> no longer means three totally
+different things.  See the critique at the end of this doc.</li>
+<li>bash and awk use the limited and verbose POSIX ERE syntax, while eggexes are
+more expressive and (in some cases) Perl-like.</li>
+<li>They're designed to be <strong>translated to any regex dialect</strong>.  Right now, the
+YSH shell translates them to ERE so you can use them with common Unix tools:
+<ul>
+<li><code>egrep</code> (<code>grep -E</code>)</li>
+<li><code>awk</code></li>
+<li>GNU <code>sed --regexp-extended</code></li>
+<li>PCRE syntax is the second most important target.</li>
+</ul>
+</li>
+<li>They're <strong>statically parsed</strong> in YSH, so:
+<ul>
+<li>You can get <strong>syntax errors</strong> at parse time.  In contrast, if you embed a
+regex in a string, you don't get syntax errors until runtime.</li>
+<li>The eggex is part of the <a href="http://www.oilshell.org/blog/2017/02/11.html">lossless syntax tree</a>, which means you can do
+linting, formatting, and refactoring on eggexes, just like any other type
+of code.</li>
+</ul>
+</li>
+<li>Eggexes support <strong>regular languages</strong> in the mathematical sense, whereas
+regexes are <strong>confused</strong> about the issue.  All nonregular eggex extensions
+are prefixed with <code>!!</code>, so you can visually audit them for <a href="https://blog.codinghorror.com/regex-performance/">catastrophic
+backtracking</a>.  (Russ Cox, author of the RE2 engine, <a href="https://swtch.com/%7Ersc/regexp/">has
+written extensively</a> on this issue.)</li>
+<li>Eggexes are more fun than regexes!</li>
+</ul>
+<h3 id="example-of-pattern-reuse">Example of Pattern Reuse</h3>
+<p>Here's a longer example:</p>
+<pre><code># Define a subpattern.  'digit' and 'D' are the same.
+$ var D = / digit{1,3} /
+
+# Use the subpattern
+$ var ip_pat = / D '.' D '.' D '.' D /
+
+# This eggex compiles to an ERE
+$ echo $ip_pat
+[[:digit:]]{1,3}\.[[:digit:]]{1,3}\.[[:digit:]]{1,3}\.[[:digit:]]{1,3}
+</code></pre>
+<p>This means you can use it in a very simple way:</p>
+<pre><code>$ egrep $ip_pat foo.txt
+</code></pre>
+<p>TODO: You should also be able to inline patterns like this:</p>
+<pre><code>egrep $/d+/ foo.txt
+</code></pre>
+<h3 id="design-philosophy">Design Philosophy</h3>
+<ul>
+<li>Eggexes can express a <strong>superset</strong> of POSIX and Perl syntax.</li>
+<li>The language is designed for &quot;dumb&quot;, one-to-one, <strong>syntactic</strong> translations.
+That is, translation doesn't rely on understanding the <strong>semantics</strong> of
+regexes.  This is because regex implementations have many corner cases and
+incompatibilities, with regard to Unicode, <code>NUL</code> bytes, etc.</li>
+</ul>
+<h3 id="the-expression-language-is-consistent">The Expression Language Is Consistent</h3>
+<p>Eggexes have a consistent syntax:</p>
+<ul>
+<li>Single characters are unadorned, in lowercase: <code>dot</code>, <code>space</code>, or <code>s</code></li>
+<li>A sequence of multiple characters looks like <code>'lit'</code>, <code>$var</code>, etc.</li>
+<li>Constructs that match <strong>zero</strong> characters look like <code>%start</code>, <code>%word_end</code>, etc.</li>
+<li>Entire subpatterns (which may contain alternation, repetition, etc.) are in
+uppercase like <code>HexDigit</code>.  Important: these are <strong>spliced</strong> as syntax trees,
+not strings, so you <strong>don't</strong> need to think about quoting.</li>
+</ul>
+<p>For example, it's easy to see that these patterns all match <strong>three</strong> characters:</p>
+<pre><code>/ d d d /
+/ digit digit digit /
+/ dot dot dot /
+/ word space word /
+/ 'ab' space /
+/ 'abc' /
+</code></pre>
+<p>And that these patterns match <strong>two</strong>:</p>
+<pre><code>/ %start w w /
+/ %start 'if' /
+/ d d %end /
+</code></pre>
+<p>And that you have to look up the definition of <code>HexDigit</code> to know how many
+characters this matches:</p>
+<pre><code>/ %start HexDigit %end /
+</code></pre>
+<p>Constructs like <code>. ^ $ \&lt; \&gt;</code> are deprecated because they break these rules.</p>
+<h2 id="expression-primitives">Expression Primitives</h2>
+<h3 id="is-now-dot"><code>.</code> Is Now <code>dot</code></h3>
+<p>The <code>dot</code> primitive usually matches any character, although its exact meaning
+depends on the underlying regex library.</p>
+<ul>
+<li>YSH uses <code>libc</code>, which accepts POSIX ERE syntax.  So <code>dot</code> aka <code>.</code> matches
+any character, unless the <code>reg_newline</code> flag is true.</li>
+<li>If Eggex were compiled to Python, <code>dot</code> aka <code>.</code> matches any character
+<em>except</em> a newline, unless the <code>re.DOTALL</code> flag is true.</li>
+</ul>
+<p>Note: Eggex accepts <code>.</code> as a synonym for <code>dot</code>, even though <code>dot</code> is preferred.</p>
+<h3 id="classes-are-unadorned-word-w-alnum">Classes Are Unadorned: <code>word</code>, <code>w</code>, <code>alnum</code></h3>
+<p>We accept both Perl and POSIX classes.</p>
+<ul>
+<li>Perl:
+<ul>
+<li><code>d</code> or <code>digit</code></li>
+<li><code>s</code> or <code>space</code></li>
+<li><code>w</code> or <code>word</code></li>
+</ul>
+</li>
+<li>POSIX
+<ul>
+<li><code>alpha</code>, <code>alnum</code>, ...</li>
+</ul>
+</li>
+</ul>
+<h3 id="zero-width-assertions-look-like-this">Zero-width Assertions Look Like <code>%this</code></h3>
+<ul>
+<li>POSIX
+<ul>
+<li><code>%start</code> is <code>^</code></li>
+<li><code>%end</code> is <code>$</code></li>
+</ul>
+</li>
+<li>PCRE:
+<ul>
+<li><code>%input_start</code> is <code>\A</code></li>
+<li><code>%input_end</code> is <code>\z</code></li>
+<li><code>%last_line_end</code> is <code>\Z</code></li>
+</ul>
+</li>
+<li>GNU ERE extensions:
+<ul>
+<li><code>%word_start</code> is <code>\&lt;</code></li>
+<li><code>%word_end</code> is <code>\&gt;</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="single-quoted-strings">Single-Quoted Strings</h3>
+<ul>
+<li><code>'hello *world*'</code>  becomes a regex-escaped string</li>
+</ul>
+<p>Note: instead of using double-quoted strings like <code>&quot;xyz $var&quot;</code>, you can splice
+a strings into an eggex:</p>
+<pre><code>/ 'xyz ' @var /
+</code></pre>
+<h2 id="compound-expressions">Compound Expressions</h2>
+<h3 id="sequence-and-alternation-are-unchanged">Sequence and Alternation Are Unchanged</h3>
+<ul>
+<li><code>x y</code> matches <code>x</code> and <code>y</code> in sequence</li>
+<li><code>x | y</code> matches <code>x</code> or <code>y</code></li>
+</ul>
+<p>You can also write a more Pythonic alternative: <code>x or y</code>.</p>
+<h3 id="repetition-is-unchanged-in-common-cases-and-better-in-rare-cases">Repetition Is Unchanged In Common Cases, and Better in Rare Cases</h3>
+<p>Repetition is just like POSIX ERE or Perl:</p>
+<ul>
+<li><code>x?</code>, <code>x+</code>, <code>x*</code></li>
+<li><code>x{3}</code>, <code>x{1,3}</code></li>
+</ul>
+<p>We've reserved syntactic space for PCRE and Python variants:</p>
+<ul>
+<li>lazy/non-greedy: <code>x{L +}</code>, <code>x{L 3,4}</code></li>
+<li>possessive: <code>x{P +}</code>, <code>x{P 3,4}</code></li>
+</ul>
+<p>(Oils doesn't have these features, because Oils translates Eggex to POSIX ERE
+syntax.)</p>
+<h3 id="negation-consistently-uses">Negation Consistently Uses !</h3>
+<p>You can negate named char classes:</p>
+<pre><code>/ !digit /
+</code></pre>
+<p>and char class literals:</p>
+<pre><code>/ ![ a-z A-Z ] /
+</code></pre>
+<p>Sometimes you can do both:</p>
+<pre><code>/ ![ !digit ] /  # translates to /[^\D]/ in PCRE
+                 # error in ERE because it can't be expressed
+</code></pre>
+<p>You can also negate &quot;regex modifiers&quot; / compilation flags:</p>
+<pre><code>/ word ; ignorecase /   # flag on
+/ word ; !ignorecase /  # flag off
+/ word ; !i /           # abbreviated
+</code></pre>
+<p>In contrast, regexes have many confusing syntaxes for negation:</p>
+<pre><code>[^abc] vs. [abc]
+[[^:digit:]] vs. [[:digit:]]
+
+\D vs. \d
+
+/\w/-i vs /\w/i
+</code></pre>
+<h3 id="splice-other-patterns-var_name-or-uppercasevarname">Splice Other Patterns <code>@var_name</code> or <code>UpperCaseVarName</code></h3>
+<p>This allows you to reuse patterns.  Using uppercase variables:</p>
+<pre><code>var D = / digit{3} /
+
+var ip_addr = / D '.' D '.' D '.' D /
+</code></pre>
+<p>Using normal variables:</p>
+<pre><code>var part = / digit{3} /
+
+var ip_addr = / @part '.' @part '.' @part '.' @part /
+</code></pre>
+<p>This is similar to how <code>lex</code> and <code>re2c</code> work.</p>
+<h3 id="group-with">Group With <code>()</code></h3>
+<p>Parentheses are used for precdence:</p>
+<pre><code>('foo' | 'bar')+
+</code></pre>
+<p>See note below: When translating to POSIX ERE, grouping becomes a capturing
+group.  POSIX ERE has no non-capturing groups.</p>
+<h3 id="capture-with-capture">Capture with <code>&lt;capture ...&gt;</code></h3>
+<p>Here's a positional capture:</p>
+<pre><code>&lt;capture d+&gt;           # Becomes _group(1)
+</code></pre>
+<p>Add a variable after <code>as</code> for named capture:</p>
+<pre><code>&lt;capture d+ as month&gt;  # Becomes _group('month')
+</code></pre>
+<p>You can also add type conversion functions:</p>
+<pre><code>&lt;capture d+ : int&gt;           # _group(1) returns an Int, not Str
+&lt;capture d+ as month: int&gt;   # _group('month') returns an Int, not Str
+</code></pre>
+<h3 id="character-class-literals-use">Character Class Literals Use <code>[]</code></h3>
+<p>Example:</p>
+<pre><code>[ a b c ]                     # individual characters / code points
+[ '?' '*' '+' ]               # quoted characters
+[ 'a' 'bc' '?*+' ]            # reduce the number of quotes
+[ a-f 'A'-'F' x y ]           # ranges of code points
+[ \n \\ \' \&quot; ]               # backslash escapes
+[ \yFF \u{03bc} ]             # a byte and a code point
+</code></pre>
+<p>Only letters, numbers, and the underscore may be unquoted:</p>
+<pre><code>/['a'-'f' 'A'-'F' '0'-'9']/
+/[a-f A-F 0-9]/              # Equivalent to the above
+
+/['!' - ')']/                # Correct range
+/[!-)]/                      # Syntax Error
+</code></pre>
+<p>Ranges must be separated by spaces:</p>
+<p>No:</p>
+<pre><code>/[a-fA-F0-9]/
+</code></pre>
+<p>Yes:</p>
+<pre><code>/[a-f A-f 0-9]/
+</code></pre>
+<h3 id="backtracking-constructs-use-discouraged">Backtracking Constructs Use <code>!!</code> (Discouraged)</h3>
+<p>If you want to translate to PCRE, you can use these.</p>
+<pre><code>!!REF 1
+!!REF name
+
+!!AHEAD( d+ )
+!!NOT_AHEAD( d+ )
+!!BEHIND( d+ )
+!!NOT_BEHIND( d+ )
+
+!!ATOMIC( d+ )
+</code></pre>
+<p>Since they all begin with <code>!!</code>, You can visually audit your code for potential
+performance problems.</p>
+<h2 id="outside-the-expression-language">Outside the Expression language</h2>
+<h3 id="flags-and-translation-preferences">Flags and Translation Preferences (<code>;</code>)</h3>
+<p>Flags or &quot;regex modifiers&quot; appear after a semicolon:</p>
+<pre><code>/ digit+ ; i /  # ignore case
+</code></pre>
+<p>A translation preference is specified after a second semi-colon:</p>
+<pre><code>/ digit+ ; ; ERE /                # translates to [[:digit:]]+
+/ digit+ ; ; python /             # could translate to \d+
+</code></pre>
+<p>Flags and translation preferences together:</p>
+<pre><code>/ digit+ ; ignorecase ; python /  # could translate to (?i)\d+
+</code></pre>
+<p>In Oils, the following flags are currently supported:</p>
+<h4 id="reg_icase-i-ignore-case"><code>reg_icase</code> / <code>i</code> (Ignore Case)</h4>
+<p>Use this flag to ignore case when matching. For example, <code>/'foo'; i/</code> matches
+'FOO', but <code>/'foo'/</code> doesn't.</p>
+<h4 id="reg_newline-multiline"><code>reg_newline</code> (Multiline)</h4>
+<p>With this flag, <code>%end</code> will match before a newline and <code>%start</code> will match
+after a newline.</p>
+<pre><code>= u'abc123\n' ~ / digit %end ; reg_newline /    # true
+= u'abc\n123' ~ / %start digit ; reg_newline /  # true
+</code></pre>
+<p>Without the flag, <code>%start</code> and <code>%end</code> only match from the start or end of the
+string, respectively.</p>
+<pre><code>= u'abc123\n' ~ / digit %end /                  # false
+= u'abc\n123' ~ / %start digit /                # false
+</code></pre>
+<p>Newlines are also ignored in <code>dot</code> and <code>![abc]</code> patterns.</p>
+<pre><code>= u'\n' ~ / . ; reg_newline /                   # false
+= u'\n' ~ / !digit ; reg_newline /              # false
+</code></pre>
+<p>Without this flag, the newline <code>\n</code> is treated as an ordinary character.</p>
+<pre><code>= u'\n' ~ / . /                                 # true
+= u'\n' ~ / !digit /                            # true
+</code></pre>
+<h3 id="multiline-syntax">Multiline Syntax</h3>
+<p>You can spread regexes over multiple lines and add comments:</p>
+<pre><code>var x = ///
+  digit{4}   # year e.g. 2001
+  '-'
+  digit{2}   # month e.g. 06
+  '-'
+  digit{2}   # day e.g. 31
+///
+</code></pre>
+<p>(Not yet implemented in YSH.)</p>
+<h3 id="the-ysh-api">The YSH API</h3>
+<p>See the <a href="ysh-regex-api.html">YSH regex API</a> for details.</p>
+<p>In summary, YSH has Perl-like conveniences with an <code>~</code> operator:</p>
+<pre><code>var s = 'on 04-01, 10-31'
+var pat = /&lt;capture d+ as month&gt; '-' &lt;capture d+ as day&gt;/
+
+if (s ~ pat) {       # search for the pattern
+  echo $[_group('month')]  # =&gt; 04
+}
+</code></pre>
+<p>It also has an explicit and powerful Python-like API with the <code>search()</code> and
+leftMatch()` methods on strings.</p>
+<pre><code>var m = s =&gt; search(pat, pos=8)  # start searching at a position
+if (m) {
+  echo $[m =&gt; group('month')]  # =&gt; 10
+}
+</code></pre>
+<h3 id="language-reference">Language Reference</h3>
+<ul>
+<li>See bottom of the <a href="https://github.com/oils-for-unix/oils/blob/master/ysh/grammar.pgen2">YSH Expression Grammar</a> for
+the concrete syntax.</li>
+<li>See the bottom of <a href="https://github.com/oils-for-unix/oils/blob/master/frontend/syntax.asdl">frontend/syntax.asdl</a> for
+the abstract syntax.</li>
+</ul>
+<h2 id="usage-notes">Usage Notes</h2>
+<h3 id="use-character-literals-rather-than-c-escaped-strings">Use character literals rather than C-Escaped strings</h3>
+<p>No:</p>
+<pre><code>/ $'foo\tbar' /   # Match 7 characters including a tab, but it's hard to read
+/ r'foo\tbar' /   # The string must contain 8 chars including '\' and 't'
+</code></pre>
+<p>Yes:</p>
+<pre><code># Instead, Take advantage of char literals and implicit regex concatenation
+/ 'foo' \t 'bar' /
+/ 'foo' \\ 'tbar' /
+</code></pre>
+<h2 id="posix-ere-limitations">POSIX ERE Limitations</h2>
+<p>In theory, Eggex can be translated to many different synatxes, like Perl or
+Python.</p>
+<p>In practice, Oils translates Eggex to POSIX Extended Regular Expressions (ERE)
+syntax.  This syntax is understood by <code>libc</code>, e.g. GNU libc or musl libc.</p>
+<p>But not all of Eggex can be translated to ERE syntax.  And the translation is
+straightforward and &quot;dumb&quot;, rather than smart.</p>
+<p>Here are some limitations.</p>
+<h3 id="repetition-of-strings-requires-grouping">Repetition of Strings Requires Grouping</h3>
+<p>Repetitions like <code>* + ?</code> apply only to the last character, so literal strings
+need extra grouping:</p>
+<p>No:</p>
+<pre><code>'foo'+ 
+</code></pre>
+<p>Yes:</p>
+<pre><code>&lt;capture 'foo'&gt;+
+</code></pre>
+<p>Also OK:</p>
+<pre><code>('foo')+  # but note this is a CAPTURING group in ERE
+</code></pre>
+<p>This is necessary because ERE doesn't have non-capturing groups like Perl's
+<code>(?:...)</code>, and Eggex only does &quot;dumb&quot; translations.  It doesn't silently insert
+constructs that change the meaning of the pattern.</p>
+<h3 id="bytes-and-code-points-are-limited-in-range">Bytes and Code Points are Limited in Range</h3>
+<p>See <a href="ref/chap-expr-lang.html#re-chars">re-chars</a> in the Oils Reference.</p>
+<h3 id="char-class-literals">Char class literals: <code>^ - ] \</code></h3>
+<p>The literal characters <code>^ - ] \</code> are problematic because they can be confused
+with operators.</p>
+<ul>
+<li><code>^</code> means negation</li>
+<li><code>-</code> means range</li>
+<li><code>]</code> closes the character class</li>
+<li><code>\</code> is usually literal, but GNU gawk has an extension to make it an escaping
+operator</li>
+</ul>
+<p>The Eggex-to-ERE translator is smart enough to handle cases like this:</p>
+<pre><code>var pat = / ['^' 'x'] / 
+# translated to [x^], not [^x] for correctness
+</code></pre>
+<p>However, cases like this are a fatal runtime error:</p>
+<pre><code>var pat1 = / ['a'-'^'] /
+var pat2 = / ['a'-'-'] /
+</code></pre>
+<h2 id="critiques">Critiques</h2>
+<h3 id="regexes-are-hard-to-read">Regexes Are Hard To Read</h3>
+<p>... because the <strong>same symbol can mean many things</strong>.</p>
+<p><code>^</code> could mean:</p>
+<ul>
+<li>Start of the string/line</li>
+<li>Negated character class like <code>[^abc]</code></li>
+<li>Literal character <code>^</code> like <code>[abc^]</code></li>
+</ul>
+<p><code>\</code> is used in:</p>
+<ul>
+<li>Character classes like <code>\w</code> or <code>\d</code></li>
+<li>Zero-width assertions like <code>\b</code></li>
+<li>Escaped characters like <code>\n</code></li>
+<li>Quoted characters like <code>\+</code></li>
+</ul>
+<p><code>?</code> could mean:</p>
+<ul>
+<li>optional: <code>a?</code></li>
+<li>lazy match: <code>a+?</code></li>
+<li>some other kind of grouping:
+<ul>
+<li><code>(?P&lt;named&gt;\d+)</code></li>
+<li><code>(?:noncapturing)</code></li>
+</ul>
+</li>
+</ul>
+<p>With egg expressions, each construct has a <strong>distinct syntax</strong>.</p>
+<h3 id="ysh-is-shorter-than-bash">YSH is Shorter Than Bash</h3>
+<p>Bash:</p>
+<pre><code>if [[ $x =~ '[[:digit:]]+' ]]; then
+  echo 'x looks like a number
+fi
+</code></pre>
+<p>Compare with YSH:</p>
+<pre><code>if (x ~ /digit+/) {
+  echo 'x looks like a number'
+}
+</code></pre>
+<h3 id="and-perl">... and Perl</h3>
+<p>Perl:</p>
+<pre><code>$x =~ /\d+/
+</code></pre>
+<p>YSH:</p>
+<pre><code>x ~ /d+/
+</code></pre>
+<p>The Perl expression has three more punctuation characters:</p>
+<ul>
+<li>YSH doesn't require sigils in expression mode</li>
+<li>The match operator is <code>~</code>, not <code>=~</code></li>
+<li>Named character classes are unadorned like <code>d</code>.  If that's too short, you can
+also write <code>digit</code>.</li>
+</ul>
+<h2 id="design-notes">Design Notes</h2>
+<h3 id="eggexes-in-other-languages">Eggexes In Other Languages</h3>
+<p>The eggex syntax can be incorporated into other tools and shells.  It's
+designed to be separate from YSH -- hence the separate name.</p>
+<p>Notes:</p>
+<ul>
+<li>Single quoted string literals should <strong>disallow</strong> internal backslashes, and
+treat all other characters literally..  Instead, users can write <code>/ 'foo' \t 'sq' \' bar \n /</code> — i.e. implicit concatenation of strings and
+characters, described above.</li>
+<li>To make eggexes portable between languages, Don't use the host language's
+syntax for string literals (at least for single-quoted strings).</li>
+</ul>
+<h3 id="backward-compatibility">Backward Compatibility</h3>
+<p>Eggexes aren't backward compatible in general, but they retain some legacy
+operators like <code>^ . $</code> to ease the transition.  These expressions are valid
+eggexes <strong>and</strong> valid POSIX EREs:</p>
+<pre><code>.*
+^[0-9]+$
+^.{1,3}|[0-9][0-9]?$
+</code></pre>
+<h2 id="faq">FAQ</h2>
+<h3 id="the-name-sounds-funny">The Name Sounds Funny.</h3>
+<p>If &quot;eggex&quot; sounds too much like &quot;regex&quot; to you, simply say &quot;egg expression&quot;.
+It won't be confused with &quot;regular expression&quot; or &quot;regex&quot;.</p>
+<h3 id="how-do-eggexes-compare-with-raku-regexes-and-the-rosie-pattern-language">How Do Eggexes Compare with <a href="https://docs.raku.org/language/regexes">Raku Regexes</a> and the <a href="https://rosie-lang.org/">Rosie Pattern Language</a>?</h3>
+<p>All three languages support pattern composition and have quoted literals.  And
+they have the goal of improving upon Perl 5 regex syntax, which has made its
+way into every major programming language (Python, Java, C++, etc.)</p>
+<p>The main difference is that Eggexes are meant to be used with <strong>existing</strong>
+regex engines.  For example, you translate them to a POSIX ERE, which is
+executed by <code>egrep</code> or <code>awk</code>.  Or you translate them to a Perl-like syntax and
+use them in Python, JavaScript, Java, or C++ programs.</p>
+<p>Perl 6 and Rosie have their <strong>own engines</strong> that are more powerful than PCRE,
+Python, etc.  That means they <strong>cannot</strong> be used this way.</p>
+<h3 id="what-about-eggex-versus-parsing-expression-grammars-pegs">What About Eggex versus Parsing Expression Grammars?  (PEGs)</h3>
+<p>The short answer is that they can be complementary: PEGs are closer to
+<strong>parsing</strong>, while eggex and <a href="/cross-ref.html?tag=regular-language#regular-language">regular languages</a> are
+closer to <strong>lexing</strong>.  Related:</p>
+<ul>
+<li><a href="https://www.oilshell.org/blog/2017/12/17.html">When Are Lexer Modes Useful?</a></li>
+<li><a href="https://github.com/oils-for-unix/oils/wiki/Why-Lexing-and-Parsing-Should-Be-Separate">Why Lexing and Parsing Should Be
+Separate</a> (wiki)</li>
+</ul>
+<p>The PEG model is more resource intensive, but it can recognize more languages,
+and it can recognize recursive structure (trees).</p>
+<h3 id="why-dont-dot-start-and-end-have-more-precise-names">Why Don't <code>dot</code>, <code>%start</code>, and <code>%end</code> Have More Precise Names?</h3>
+<p>Because the meanings of <code>.</code> <code>^</code> and <code>$</code> are usually affected by regex engine
+flags, like <code>dotall</code>, <code>multiline</code>, and <code>unicode</code>.</p>
+<p>As a result, the names mean nothing more than &quot;however your regex engine
+interprets <code>.</code> <code>^</code> and <code>$</code>&quot;.</p>
+<p>As mentioned in the &quot;Philosophy&quot; section above, eggex only does a superficial,
+one-to-one translation.  It doesn't understand the details of which characters
+will be matched under which engine.</p>
+<h3 id="where-do-i-send-feedback">Where Do I Send Feedback?</h3>
+<p>Eggexes are implemented in YSH, but not yet set in stone.</p>
+<p>Please try them, as described in <a href="http://www.oilshell.org/blog/2019/08/22.html">this
+post</a> and the
+<a href="https://github.com/oils-for-unix/oils/blob/master/README.md">README</a>, and send us feedback!</p>
+<p>You can create a new post on <a href="https://www.reddit.com/r/oilshell/">/r/oilshell</a>
+or a new message on <code>#oil-discuss</code> on <a href="https://oilshell.zulipchat.com/">https://oilshell.zulipchat.com/</a> (log in
+with Github, etc.)</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Egg Expressions (YSH Regexes)
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>=============================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>YSH has a new syntax for patterns, which appears between the `/ /` delimiters:
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>    if (mystr ~ /d+ '.' d+/) {   
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>      echo 'mystr looks like a number N.M'
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>    }
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>These patterns are intended to be familiar, but they differ from POSIX or Perl
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>expressions in important ways.  So we call them *eggexes* rather than
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>*regexes*!
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>&lt;!-- cmark.py expands this --&gt;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>## Why Invent a New Language?
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>- Eggexes let you name **subpatterns** and compose them, which makes them more
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>  readable and testable.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- Their **syntax** is vastly simpler because literal characters are **quoted**,
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>  and operators are not.  For example, `^` no longer means three totally
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>  different things.  See the critique at the end of this doc.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>- bash and awk use the limited and verbose POSIX ERE syntax, while eggexes are
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>  more expressive and (in some cases) Perl-like.
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>- They're designed to be **translated to any regex dialect**.  Right now, the
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>  YSH shell translates them to ERE so you can use them with common Unix tools:
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>  - `egrep` (`grep -E`)
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>  - `awk`
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>  - GNU `sed --regexp-extended`
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>  - PCRE syntax is the second most important target.
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>- They're **statically parsed** in YSH, so:
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>  - You can get **syntax errors** at parse time.  In contrast, if you embed a
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>    regex in a string, you don't get syntax errors until runtime.
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>  - The eggex is part of the [lossless syntax tree][], which means you can do
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    linting, formatting, and refactoring on eggexes, just like any other type
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>    of code.
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>- Eggexes support **regular languages** in the mathematical sense, whereas
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>  regexes are **confused** about the issue.  All nonregular eggex extensions
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>  are prefixed with `!!`, so you can visually audit them for [catastrophic
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>  backtracking][backtracking].  (Russ Cox, author of the RE2 engine, [has
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>  written extensively](https://swtch.com/~rsc/regexp/) on this issue.)
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>- Eggexes are more fun than regexes!
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>[backtracking]: https://blog.codinghorror.com/regex-performance/
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>[lossless syntax tree]: http://www.oilshell.org/blog/2017/02/11.html
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>### Example of Pattern Reuse
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>Here's a longer example:
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>    # Define a subpattern.  'digit' and 'D' are the same.
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>    $ var D = / digit{1,3} /
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    # Use the subpattern
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    $ var ip_pat = / D '.' D '.' D '.' D /
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    # This eggex compiles to an ERE
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>    $ echo $ip_pat
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>    [[:digit:]]{1,3}\.[[:digit:]]{1,3}\.[[:digit:]]{1,3}\.[[:digit:]]{1,3}
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>This means you can use it in a very simple way:
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>    $ egrep $ip_pat foo.txt
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>TODO: You should also be able to inline patterns like this:
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    egrep $/d+/ foo.txt
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>### Design Philosophy
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>- Eggexes can express a **superset** of POSIX and Perl syntax.
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>- The language is designed for "dumb", one-to-one, **syntactic** translations.
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>  That is, translation doesn't rely on understanding the **semantics** of
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  regexes.  This is because regex implementations have many corner cases and
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>  incompatibilities, with regard to Unicode, `NUL` bytes, etc.
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>### The Expression Language Is Consistent
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>Eggexes have a consistent syntax:
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>- Single characters are unadorned, in lowercase: `dot`, `space`, or `s`
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>- A sequence of multiple characters looks like `'lit'`, `$var`, etc.
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>- Constructs that match **zero** characters look like `%start`, `%word_end`, etc. 
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>- Entire subpatterns (which may contain alternation, repetition, etc.) are in
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>  uppercase like `HexDigit`.  Important: these are **spliced** as syntax trees,
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>  not strings, so you **don't** need to think about quoting.
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>For example, it's easy to see that these patterns all match **three** characters:
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>    / d d d /
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>    / digit digit digit /
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>    / dot dot dot /
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>    / word space word /
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>    / 'ab' space /
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>    / 'abc' /
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>And that these patterns match **two**:
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>    / %start w w /
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>    / %start 'if' /
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    / d d %end /
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>And that you have to look up the definition of `HexDigit` to know how many
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>characters this matches:
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>    / %start HexDigit %end /
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>Constructs like `. ^ $ \&lt; \&gt;` are deprecated because they break these rules.
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>## Expression Primitives
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>### `.` Is Now `dot`
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>The `dot` primitive usually matches any character, although its exact meaning
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>depends on the underlying regex library.
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>- YSH uses `libc`, which accepts POSIX ERE syntax.  So `dot` aka `.` matches
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>  any character, unless the `reg_newline` flag is true.
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>- If Eggex were compiled to Python, `dot` aka `.` matches any character
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>  *except* a newline, unless the `re.DOTALL` flag is true.
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>Note: Eggex accepts `.` as a synonym for `dot`, even though `dot` is preferred.
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>### Classes Are Unadorned: `word`, `w`, `alnum`
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>We accept both Perl and POSIX classes.
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>- Perl:
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>  - `d` or `digit`
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>  - `s` or `space`
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>  - `w` or `word`
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>- POSIX
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>  - `alpha`, `alnum`, ...
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>### Zero-width Assertions Look Like `%this`
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>- POSIX
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>  - `%start` is `^`
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>  - `%end` is `$`
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>- PCRE:
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>  - `%input_start` is `\A`
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>  - `%input_end` is `\z`
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>  - `%last_line_end` is `\Z`
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>- GNU ERE extensions:
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>  - `%word_start` is `\&lt;`
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>  - `%word_end` is `\&gt;`
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>### Single-Quoted Strings
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>- `'hello *world*'`  becomes a regex-escaped string
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>Note: instead of using double-quoted strings like `"xyz $var"`, you can splice
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>a strings into an eggex:
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>    / 'xyz ' @var /
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>## Compound Expressions
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>### Sequence and Alternation Are Unchanged
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>- `x y` matches `x` and `y` in sequence
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>- `x | y` matches `x` or `y`
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>You can also write a more Pythonic alternative: `x or y`.
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>### Repetition Is Unchanged In Common Cases, and Better in Rare Cases
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>Repetition is just like POSIX ERE or Perl:
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>- `x?`, `x+`, `x*` 
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>- `x{3}`, `x{1,3}`
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>We've reserved syntactic space for PCRE and Python variants:
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>- lazy/non-greedy: `x{L +}`, `x{L 3,4}`
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>- possessive: `x{P +}`, `x{P 3,4}`
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>(Oils doesn't have these features, because Oils translates Eggex to POSIX ERE
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>syntax.)
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>### Negation Consistently Uses !
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>You can negate named char classes:
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>    / !digit /
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>and char class literals:
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>    / ![ a-z A-Z ] /
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>Sometimes you can do both:
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>    / ![ !digit ] /  # translates to /[^\D]/ in PCRE
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>                     # error in ERE because it can't be expressed
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>You can also negate "regex modifiers" / compilation flags:
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>    / word ; ignorecase /   # flag on
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>    / word ; !ignorecase /  # flag off
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>    / word ; !i /           # abbreviated
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>In contrast, regexes have many confusing syntaxes for negation:
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>    [^abc] vs. [abc]
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>    [[^:digit:]] vs. [[:digit:]]
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>    \D vs. \d
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>    /\w/-i vs /\w/i
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>### Splice Other Patterns `@var_name` or `UpperCaseVarName`
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>This allows you to reuse patterns.  Using uppercase variables:
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>    var D = / digit{3} /
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>    var ip_addr = / D '.' D '.' D '.' D /
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>Using normal variables:
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>    var part = / digit{3} /
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>    var ip_addr = / @part '.' @part '.' @part '.' @part /
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>This is similar to how `lex` and `re2c` work.
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>### Group With `()` 
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>Parentheses are used for precdence:
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>    ('foo' | 'bar')+
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>See note below: When translating to POSIX ERE, grouping becomes a capturing
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>group.  POSIX ERE has no non-capturing groups.
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>### Capture with `&lt;capture ...&gt;`
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>Here's a positional capture:
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>    &lt;capture d+&gt;           # Becomes _group(1)
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>Add a variable after `as` for named capture:
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>    &lt;capture d+ as month&gt;  # Becomes _group('month')
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>You can also add type conversion functions:
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>    &lt;capture d+ : int&gt;           # _group(1) returns an Int, not Str
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>    &lt;capture d+ as month: int&gt;   # _group('month') returns an Int, not Str
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>### Character Class Literals Use `[]`
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>Example:
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>    [ a b c ]                     # individual characters / code points
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>    [ '?' '*' '+' ]               # quoted characters
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>    [ 'a' 'bc' '?*+' ]            # reduce the number of quotes
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>    [ a-f 'A'-'F' x y ]           # ranges of code points
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>    [ \n \\ \' \" ]               # backslash escapes
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>    [ \yFF \u{03bc} ]             # a byte and a code point
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>Only letters, numbers, and the underscore may be unquoted:
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>    /['a'-'f' 'A'-'F' '0'-'9']/
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>    /[a-f A-F 0-9]/              # Equivalent to the above
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>    /['!' - ')']/                # Correct range
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>    /[!-)]/                      # Syntax Error
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>Ranges must be separated by spaces:
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>No:
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>    /[a-fA-F0-9]/
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>Yes:
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>    /[a-f A-f 0-9]/
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>### Backtracking Constructs Use `!!` (Discouraged)
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>If you want to translate to PCRE, you can use these.
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>    !!REF 1
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>    !!REF name
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>    !!AHEAD( d+ )
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>    !!NOT_AHEAD( d+ )
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>    !!BEHIND( d+ )
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>    !!NOT_BEHIND( d+ )
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>    !!ATOMIC( d+ )
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>Since they all begin with `!!`, You can visually audit your code for potential
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>performance problems.
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>## Outside the Expression language
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>### Flags and Translation Preferences (`;`)
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>Flags or "regex modifiers" appear after a semicolon:
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>    / digit+ ; i /  # ignore case
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>A translation preference is specified after a second semi-colon:
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>    / digit+ ; ; ERE /                # translates to [[:digit:]]+
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>    / digit+ ; ; python /             # could translate to \d+
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>Flags and translation preferences together:
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>    / digit+ ; ignorecase ; python /  # could translate to (?i)\d+
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>In Oils, the following flags are currently supported:
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>#### `reg_icase` / `i` (Ignore Case)
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>Use this flag to ignore case when matching. For example, `/'foo'; i/` matches
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>'FOO', but `/'foo'/` doesn't.
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>#### `reg_newline` (Multiline)
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>With this flag, `%end` will match before a newline and `%start` will match
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>after a newline.
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>    = u'abc123\n' ~ / digit %end ; reg_newline /    # true
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>    = u'abc\n123' ~ / %start digit ; reg_newline /  # true
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>Without the flag, `%start` and `%end` only match from the start or end of the
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>string, respectively.
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>    = u'abc123\n' ~ / digit %end /                  # false
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>    = u'abc\n123' ~ / %start digit /                # false
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>Newlines are also ignored in `dot` and `![abc]` patterns.
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>    = u'\n' ~ / . ; reg_newline /                   # false
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>    = u'\n' ~ / !digit ; reg_newline /              # false
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>Without this flag, the newline `\n` is treated as an ordinary character.
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>    = u'\n' ~ / . /                                 # true
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>    = u'\n' ~ / !digit /                            # true
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>### Multiline Syntax
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>You can spread regexes over multiple lines and add comments:
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>    var x = ///
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>      digit{4}   # year e.g. 2001
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>      '-'
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>      digit{2}   # month e.g. 06
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>      '-'
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>      digit{2}   # day e.g. 31
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>    ///
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>(Not yet implemented in YSH.)
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>### The YSH API
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>See the [YSH regex API](ysh-regex-api.html) for details.
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>In summary, YSH has Perl-like conveniences with an `~` operator:
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>    var s = 'on 04-01, 10-31'
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>    var pat = /&lt;capture d+ as month&gt; '-' &lt;capture d+ as day&gt;/
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>    if (s ~ pat) {       # search for the pattern
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>      echo $[_group('month')]  # =&gt; 04
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>    }
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>It also has an explicit and powerful Python-like API with the `search()` and
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>leftMatch()` methods on strings.
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>    var m = s =&gt; search(pat, pos=8)  # start searching at a position
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>    if (m) {
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>      echo $[m =&gt; group('month')]  # =&gt; 10
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>    }
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>### Language Reference
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>- See bottom of the [YSH Expression Grammar]($oils-src:ysh/grammar.pgen2) for
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>  the concrete syntax.
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>- See the bottom of [frontend/syntax.asdl]($oils-src:frontend/syntax.asdl) for
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>  the abstract syntax.
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>## Usage Notes
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>### Use character literals rather than C-Escaped strings
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>No:
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>    / $'foo\tbar' /   # Match 7 characters including a tab, but it's hard to read
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>    / r'foo\tbar' /   # The string must contain 8 chars including '\' and 't'
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>Yes:
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>    # Instead, Take advantage of char literals and implicit regex concatenation
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>    / 'foo' \t 'bar' /
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>    / 'foo' \\ 'tbar' /
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>## POSIX ERE Limitations
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>In theory, Eggex can be translated to many different synatxes, like Perl or
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>Python.
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>In practice, Oils translates Eggex to POSIX Extended Regular Expressions (ERE)
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>syntax.  This syntax is understood by `libc`, e.g. GNU libc or musl libc.
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>But not all of Eggex can be translated to ERE syntax.  And the translation is
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>straightforward and "dumb", rather than smart.
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>Here are some limitations.
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>### Repetition of Strings Requires Grouping
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>Repetitions like `* + ?` apply only to the last character, so literal strings
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>need extra grouping:
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>No:
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>    'foo'+ 
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>Yes:
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>    &lt;capture 'foo'&gt;+
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>Also OK:
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>    ('foo')+  # but note this is a CAPTURING group in ERE
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>This is necessary because ERE doesn't have non-capturing groups like Perl's
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>`(?:...)`, and Eggex only does "dumb" translations.  It doesn't silently insert
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>constructs that change the meaning of the pattern.
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>### Bytes and Code Points are Limited in Range
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>See [re-chars](ref/chap-expr-lang.html#re-chars) in the Oils Reference.
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>### Char class literals: `^ - ] \`
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>The literal characters `^ - ] \` are problematic because they can be confused
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>with operators.
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>- `^` means negation
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>- `-` means range
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>- `]` closes the character class
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>- `\` is usually literal, but GNU gawk has an extension to make it an escaping
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>  operator
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>The Eggex-to-ERE translator is smart enough to handle cases like this:
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>    var pat = / ['^' 'x'] / 
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>    # translated to [x^], not [^x] for correctness
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>However, cases like this are a fatal runtime error:
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>    var pat1 = / ['a'-'^'] /
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>    var pat2 = / ['a'-'-'] /
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>## Critiques
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>### Regexes Are Hard To Read
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>... because the **same symbol can mean many things**.
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>`^` could mean:
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>- Start of the string/line
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>- Negated character class like `[^abc]`
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>- Literal character `^` like `[abc^]`
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>`\` is used in:
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>- Character classes like `\w` or `\d`
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>- Zero-width assertions like `\b`
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>- Escaped characters like `\n`
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>- Quoted characters like `\+`
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>`?` could mean:
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>- optional: `a?`
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>- lazy match: `a+?`
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>- some other kind of grouping:
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>  - `(?P&lt;named&gt;\d+)`
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>  - `(?:noncapturing)`
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>With egg expressions, each construct has a **distinct syntax**.
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>### YSH is Shorter Than Bash
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>Bash:
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>    if [[ $x =~ '[[:digit:]]+' ]]; then
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>      echo 'x looks like a number
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>    fi
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>Compare with YSH:
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>    if (x ~ /digit+/) {
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>      echo 'x looks like a number'
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>    }
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>### ... and Perl
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>Perl:
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>    $x =~ /\d+/
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>YSH:
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>    x ~ /d+/
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>The Perl expression has three more punctuation characters:
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>- YSH doesn't require sigils in expression mode
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>- The match operator is `~`, not `=~`
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>- Named character classes are unadorned like `d`.  If that's too short, you can
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>  also write `digit`.
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>## Design Notes
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>### Eggexes In Other Languages
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>The eggex syntax can be incorporated into other tools and shells.  It's
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>designed to be separate from YSH -- hence the separate name.
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>Notes:
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>- Single quoted string literals should **disallow** internal backslashes, and
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>  treat all other characters literally..  Instead, users can write `/ 'foo' \t
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>  'sq' \' bar \n /` &amp;mdash; i.e. implicit concatenation of strings and
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>  characters, described above.
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>- To make eggexes portable between languages, Don't use the host language's
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>  syntax for string literals (at least for single-quoted strings).
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>### Backward Compatibility
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>Eggexes aren't backward compatible in general, but they retain some legacy
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>operators like `^ . $` to ease the transition.  These expressions are valid
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>eggexes **and** valid POSIX EREs:
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>    .*
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>    ^[0-9]+$
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>    ^.{1,3}|[0-9][0-9]?$
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>## FAQ
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>### The Name Sounds Funny.
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>If "eggex" sounds too much like "regex" to you, simply say "egg expression".
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>It won't be confused with "regular expression" or "regex".
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>### How Do Eggexes Compare with [Raku Regexes][raku-regex] and the [Rosie Pattern Language][rosie]?
+</td></tr><tr><td class=num>567</td><td id=L567 class=line>
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>All three languages support pattern composition and have quoted literals.  And
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>they have the goal of improving upon Perl 5 regex syntax, which has made its
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>way into every major programming language (Python, Java, C++, etc.)
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>The main difference is that Eggexes are meant to be used with **existing**
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>regex engines.  For example, you translate them to a POSIX ERE, which is
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>executed by `egrep` or `awk`.  Or you translate them to a Perl-like syntax and
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>use them in Python, JavaScript, Java, or C++ programs.
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>Perl 6 and Rosie have their **own engines** that are more powerful than PCRE,
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>Python, etc.  That means they **cannot** be used this way.
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>[rosie]: https://rosie-lang.org/
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>[raku-regex]: https://docs.raku.org/language/regexes
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>### What About Eggex versus Parsing Expression Grammars?  (PEGs)
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>The short answer is that they can be complementary: PEGs are closer to
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>**parsing**, while eggex and [regular languages]($xref:regular-language) are
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>closer to **lexing**.  Related:
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>- [When Are Lexer Modes Useful?](https://www.oilshell.org/blog/2017/12/17.html)
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>- [Why Lexing and Parsing Should Be
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>  Separate](https://github.com/oils-for-unix/oils/wiki/Why-Lexing-and-Parsing-Should-Be-Separate) (wiki)
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>The PEG model is more resource intensive, but it can recognize more languages,
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>and it can recognize recursive structure (trees).
+</td></tr><tr><td class=num>596</td><td id=L596 class=line>
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>### Why Don't `dot`, `%start`, and `%end` Have More Precise Names?
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>Because the meanings of `.` `^` and `$` are usually affected by regex engine
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>flags, like `dotall`, `multiline`, and `unicode`.
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>As a result, the names mean nothing more than "however your regex engine
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>interprets `.` `^` and `$`".
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>As mentioned in the "Philosophy" section above, eggex only does a superficial,
+</td></tr><tr><td class=num>606</td><td id=L606 class=line>one-to-one translation.  It doesn't understand the details of which characters
+</td></tr><tr><td class=num>607</td><td id=L607 class=line>will be matched under which engine.
+</td></tr><tr><td class=num>608</td><td id=L608 class=line>
+</td></tr><tr><td class=num>609</td><td id=L609 class=line>### Where Do I Send Feedback?
+</td></tr><tr><td class=num>610</td><td id=L610 class=line>
+</td></tr><tr><td class=num>611</td><td id=L611 class=line>Eggexes are implemented in YSH, but not yet set in stone.
+</td></tr><tr><td class=num>612</td><td id=L612 class=line>
+</td></tr><tr><td class=num>613</td><td id=L613 class=line>Please try them, as described in [this
+</td></tr><tr><td class=num>614</td><td id=L614 class=line>post](http://www.oilshell.org/blog/2019/08/22.html) and the
+</td></tr><tr><td class=num>615</td><td id=L615 class=line>[README]($oils-src:README.md), and send us feedback!
+</td></tr><tr><td class=num>616</td><td id=L616 class=line>
+</td></tr><tr><td class=num>617</td><td id=L617 class=line>You can create a new post on [/r/oilshell](https://www.reddit.com/r/oilshell/)
+</td></tr><tr><td class=num>618</td><td id=L618 class=line>or a new message on `#oil-discuss` on &lt;https://oilshell.zulipchat.com/&gt; (log in
+</td></tr><tr><td class=num>619</td><td id=L619 class=line>with Github, etc.)
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#why-invent-a-new-language">Why Invent a New Language?</a>
+<a class="ind1" href="#example-of-pattern-reuse">Example of Pattern Reuse</a>
+<a class="ind1" href="#design-philosophy">Design Philosophy</a>
+<a class="ind1" href="#the-expression-language-is-consistent">The Expression Language Is Consistent</a>
+<a class="ind0" href="#expression-primitives">Expression Primitives</a>
+<a class="ind1" href="#is-now-dot"><code>.</code> Is Now <code>dot</code></a>
+<a class="ind1" href="#classes-are-unadorned-word-w-alnum">Classes Are Unadorned: <code>word</code>, <code>w</code>, <code>alnum</code></a>
+<a class="ind1" href="#zero-width-assertions-look-like-this">Zero-width Assertions Look Like <code>%this</code></a>
+<a class="ind1" href="#single-quoted-strings">Single-Quoted Strings</a>
+<a class="ind0" href="#compound-expressions">Compound Expressions</a>
+<a class="ind1" href="#sequence-and-alternation-are-unchanged">Sequence and Alternation Are Unchanged</a>
+<a class="ind1" href="#repetition-is-unchanged-in-common-cases-and-better-in-rare-cases">Repetition Is Unchanged In Common Cases, and Better in Rare Cases</a>
+<a class="ind1" href="#negation-consistently-uses">Negation Consistently Uses !</a>
+<a class="ind1" href="#splice-other-patterns-var_name-or-uppercasevarname">Splice Other Patterns <code>@var_name</code> or <code>UpperCaseVarName</code></a>
+<a class="ind1" href="#group-with">Group With <code>()</code></a>
+<a class="ind1" href="#capture-with-capture">Capture with <code>&lt;capture ...&gt;</code></a>
+<a class="ind1" href="#character-class-literals-use">Character Class Literals Use <code>[]</code></a>
+<a class="ind1" href="#backtracking-constructs-use-discouraged">Backtracking Constructs Use <code>!!</code> (Discouraged)</a>
+<a class="ind0" href="#outside-the-expression-language">Outside the Expression language</a>
+<a class="ind1" href="#flags-and-translation-preferences">Flags and Translation Preferences (<code>;</code>)</a>
+<a class="ind2" href="#reg_icase-i-ignore-case"><code>reg_icase</code> / <code>i</code> (Ignore Case)</a>
+<a class="ind2" href="#reg_newline-multiline"><code>reg_newline</code> (Multiline)</a>
+<a class="ind1" href="#multiline-syntax">Multiline Syntax</a>
+<a class="ind1" href="#the-ysh-api">The YSH API</a>
+<a class="ind1" href="#language-reference">Language Reference</a>
+<a class="ind0" href="#usage-notes">Usage Notes</a>
+<a class="ind1" href="#use-character-literals-rather-than-c-escaped-strings">Use character literals rather than C-Escaped strings</a>
+<a class="ind0" href="#posix-ere-limitations">POSIX ERE Limitations</a>
+<a class="ind1" href="#repetition-of-strings-requires-grouping">Repetition of Strings Requires Grouping</a>
+<a class="ind1" href="#bytes-and-code-points-are-limited-in-range">Bytes and Code Points are Limited in Range</a>
+<a class="ind1" href="#char-class-literals">Char class literals: <code>^ - ] \</code></a>
+<a class="ind0" href="#critiques">Critiques</a>
+<a class="ind1" href="#regexes-are-hard-to-read">Regexes Are Hard To Read</a>
+<a class="ind1" href="#ysh-is-shorter-than-bash">YSH is Shorter Than Bash</a>
+<a class="ind1" href="#and-perl">... and Perl</a>
+<a class="ind0" href="#design-notes">Design Notes</a>
+<a class="ind1" href="#eggexes-in-other-languages">Eggexes In Other Languages</a>
+<a class="ind1" href="#backward-compatibility">Backward Compatibility</a>
+<a class="ind0" href="#faq">FAQ</a>
+<a class="ind1" href="#the-name-sounds-funny">The Name Sounds Funny.</a>
+<a class="ind1" href="#how-do-eggexes-compare-with-raku-regexes-and-the-rosie-pattern-language">How Do Eggexes Compare with Raku Regexes and the Rosie Pattern Language?</a>
+<a class="ind1" href="#what-about-eggex-versus-parsing-expression-grammars-pegs">What About Eggex versus Parsing Expression Grammars?  (PEGs)</a>
+<a class="ind1" href="#why-dont-dot-start-and-end-have-more-precise-names">Why Don't <code>dot</code>, <code>%start</code>, and <code>%end</code> Have More Precise Names?</a>
+<a class="ind1" href="#where-do-i-send-feedback">Where Do I Send Feedback?</a>
+<div class="file-counts"> 619 lines, 398 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/json.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    json.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/json.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#json-read-parses-from-stdin"><code>json read</code> parses from <code>stdin</code></a>
+<a class="ind0" href="#json-write-prints-to-stdout"><code>json write</code> prints to <code>stdout</code></a>
+<a class="ind1" href="#write-builtin"><code>write</code> builtin</a>
+<a class="ind0" href="#filter-data-structures-with-ysh-expressions">Filter Data Structures with YSH Expressions</a>
+<a class="ind0" href="#other-data-structures-can-be-printed-as-json">Other Data Structures Can Be Printed as JSON</a>
+<div class="file-counts"> 147 lines, 99 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>JSON in Oils</h1>
+<p><a href="https://www.json.org/">JSON</a> is used by both web services and command line
+tools, so a modern Unix shell needs to support it.</p>
+<p>Oils has a <code>json</code> builtin which you can use from bot OSH and YSH.</p>
+<p>It also has a parallel <code>json8</code> builtin with the same uage.  See <a href="j8-notation.html">J8
+Notation</a> for details on the encoding.</p>
+<div id="toc">
+</div>
+<p>The <code>json</code> <strong>builtin</strong> has <code>read</code> and <code>write</code> subcommands, which convert
+between serialized data languages and in-memory data structures.</p>
+<p>YSH data structures are like those in Python and JavaScript, so this
+correspondence is natural.</p>
+<h2 id="json-read-parses-from-stdin"><code>json read</code> parses from <code>stdin</code></h2>
+<p>Usage:</p>
+<pre><code>json  read (PLACE?)
+json8 read (PLACE?)
+</code></pre>
+<p>Examples:</p>
+<pre><code>$ cat stats.json
+{&quot;count&quot;: 42}
+
+# Read from a file.  By default, the variable _reply is written.
+$ json read &lt; stats.json
+
+# Use = to pretty print an expression
+$ = _reply
+(Dict)   {'count': 42}
+</code></pre>
+<p>Specify a place to put the data:</p>
+<pre><code>$ json read (&amp;myvar) &lt; stats.json
+
+$ = myvar
+(Dict)   {'count': 42}
+</code></pre>
+<p>Use it in a pipeline:</p>
+<pre><code># 'json read' is valid at the end of a pipeline (because YSH implements
+# shopt -s lastpipe)
+$ echo '{&quot;count&quot;: 42}' | json read (&amp;myvar)
+</code></pre>
+<p>Failure with invalid input data:</p>
+<pre><code>$ echo '[ &quot;incomplete&quot;' | json read (&amp;myvar)
+[ &quot;incomplete&quot;
+ ^
+json read: premature EOF
+
+$ echo $?
+1
+</code></pre>
+<h2 id="json-write-prints-to-stdout"><code>json write</code> prints to <code>stdout</code></h2>
+<p>Usage:</p>
+<pre><code>json write (EXPR, space=2)
+
+EXPR is an expression that evaluates to a serializable object.
+
+space is the number of spaces that object and array entries are indented
+by.  If it's 0 or less, then no newlines or spaces are printed.
+</code></pre>
+<p>Examples:</p>
+<pre><code>$ var d = {name: &quot;bob&quot;, age: 42}  # create Dict
+
+$ json write (d)  # print as JSON, with 2 space indent
+{
+  &quot;name&quot;: &quot;bob&quot;,
+  &quot;count&quot;: 42
+}
+
+$ json write (d, space=0)  # no indent at all
+{&quot;name&quot;:&quot;bob&quot;,&quot;count&quot;:42}
+</code></pre>
+<h3 id="write-builtin"><code>write</code> builtin</h3>
+<p>TODO</p>
+<pre><code>write --j8 hello there
+write --json hello there  # unicode replacement char
+</code></pre>
+<h2 id="filter-data-structures-with-ysh-expressions">Filter Data Structures with YSH Expressions</h2>
+<p>Once your data is deserialized, you can use YSH expression to operate on it.</p>
+<pre><code>$ echo '{&quot;counts&quot;: [42, 99]}' | json read (&amp;d)
+
+$ = d['counts']
+(List)   [42, 99]
+
+$ = d['counts'][1]
+(Int)    99
+
+# d-&gt;counts is a synonym for d[&quot;counts&quot;]
+$ json write (d-&gt;counts)
+[
+  42,
+  99
+]
+</code></pre>
+<p>Note: It may more efficient to filter large data structures with tools like
+<code>jq</code> first.</p>
+<h2 id="other-data-structures-can-be-printed-as-json">Other Data Structures Can Be Printed as JSON</h2>
+<p>YSH arrays and shell arrays both serialize to a list of strings:</p>
+<pre><code>$ declare sharray=( foo.txt *.py )
+$ json write (sharray)
+[  
+   &quot;foo.txt&quot;,
+   &quot;one.py&quot;,
+   &quot;two.py&quot;
+]
+
+$ var oilarray = :| foo.txt *.py |
+$ json write (oilarray)
+[  
+   &quot;foo.txt&quot;,
+   &quot;one.py&quot;,
+   &quot;two.py&quot;
+]
+</code></pre>
+<p>Bash-style associative arrays are printed like <code>Dict[Str, Str]</code>:</p>
+<pre><code>$ declare -A assoc=([&quot;key&quot;]=value)
+$ json write (assoc)
+{
+  &quot;key&quot;: &quot;value&quot;
+}
+</code></pre>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>JSON in Oils
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>===========
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>[JSON](https://www.json.org/) is used by both web services and command line
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>tools, so a modern Unix shell needs to support it.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>Oils has a `json` builtin which you can use from bot OSH and YSH.
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>It also has a parallel `json8` builtin with the same uage.  See [J8
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>Notation](j8-notation.html) for details on the encoding.
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>The `json` **builtin** has `read` and `write` subcommands, which convert
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>between serialized data languages and in-memory data structures.
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>YSH data structures are like those in Python and JavaScript, so this
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>correspondence is natural.
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>## `json read` parses from `stdin`
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>Usage:
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>    json  read (PLACE?)
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    json8 read (PLACE?)
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>Examples:
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>    $ cat stats.json
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>    {"count": 42}
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>    # Read from a file.  By default, the variable _reply is written.
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>    $ json read &lt; stats.json
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>    # Use = to pretty print an expression
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    $ = _reply
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>    (Dict)   {'count': 42}
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>Specify a place to put the data:
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>    $ json read (&amp;myvar) &lt; stats.json
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>    $ = myvar
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>    (Dict)   {'count': 42}
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>Use it in a pipeline:
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    # 'json read' is valid at the end of a pipeline (because YSH implements
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    # shopt -s lastpipe)
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>    $ echo '{"count": 42}' | json read (&amp;myvar)
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>Failure with invalid input data:
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>    $ echo '[ "incomplete"' | json read (&amp;myvar)
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>    [ "incomplete"
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>     ^
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    json read: premature EOF
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    $ echo $?
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>    1
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>## `json write` prints to `stdout`
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>Usage:
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>    json write (EXPR, space=2)
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>    
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>    EXPR is an expression that evaluates to a serializable object.
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>    space is the number of spaces that object and array entries are indented
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>    by.  If it's 0 or less, then no newlines or spaces are printed.
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>Examples:
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    $ var d = {name: "bob", age: 42}  # create Dict
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>    $ json write (d)  # print as JSON, with 2 space indent
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>    {
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>      "name": "bob",
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>      "count": 42
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>    }
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>    $ json write (d, space=0)  # no indent at all
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>    {"name":"bob","count":42}
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>### `write` builtin
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>TODO
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>    write --j8 hello there
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>    write --json hello there  # unicode replacement char
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>## Filter Data Structures with YSH Expressions
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>Once your data is deserialized, you can use YSH expression to operate on it.
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>    $ echo '{"counts": [42, 99]}' | json read (&amp;d)
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>    $ = d['counts']
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>    (List)   [42, 99]
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>    $ = d['counts'][1]
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    (Int)    99
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>    # d-&gt;counts is a synonym for d["counts"]
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>    $ json write (d-&gt;counts)
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>    [
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>      42,
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>      99
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>    ]
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>Note: It may more efficient to filter large data structures with tools like
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>`jq` first.
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>## Other Data Structures Can Be Printed as JSON
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>YSH arrays and shell arrays both serialize to a list of strings:
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>    $ declare sharray=( foo.txt *.py )
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>    $ json write (sharray)
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>    [  
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>       "foo.txt",
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>       "one.py",
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>       "two.py"
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>    ]
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>    $ var oilarray = :| foo.txt *.py |
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>    $ json write (oilarray)
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>    [  
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>       "foo.txt",
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>       "one.py",
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>       "two.py"
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>    ]
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>Bash-style associative arrays are printed like `Dict[Str, Str]`:
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>    $ declare -A assoc=(["key"]=value)
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>    $ json write (assoc)
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>    {
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>      "key": "value"
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>    }
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#json-read-parses-from-stdin"><code>json read</code> parses from <code>stdin</code></a>
+<a class="ind0" href="#json-write-prints-to-stdout"><code>json write</code> prints to <code>stdout</code></a>
+<a class="ind1" href="#write-builtin"><code>write</code> builtin</a>
+<a class="ind0" href="#filter-data-structures-with-ysh-expressions">Filter Data Structures with YSH Expressions</a>
+<a class="ind0" href="#other-data-structures-can-be-printed-as-json">Other Data Structures Can Be Printed as JSON</a>
+<div class="file-counts"> 147 lines, 99 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>regtest/aports.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">regtest</a>
+  /
+    aports.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/regtest/aports.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#set-up-machine-to-avoid-sudo-prompts">Set Up Machine to avoid <code>sudo</code> prompts</a>
+<a class="ind0" href="#note-on-directory-structure">Note on Directory Structure</a>
+<a class="ind0" href="#set-up-alpine-chroot-heoilspub">Set up Alpine chroot - <code>he.oils.pub</code></a>
+<a class="ind0" href="#build-aports-packages-heoilspub">Build aports Packages - <code>he.oils.pub</code></a>
+<a class="ind0" href="#make-reports-with-tables">Make Reports with Tables</a>
+<a class="ind1" href="#credentials">Credentials</a>
+<a class="ind1" href="#sync-and-preview-local-machine">Sync and Preview - local machine</a>
+<a class="ind1" href="#checking-for-flakiness">Checking for Flakiness</a>
+<a class="ind1" href="#publish-reports-opoilspub">Publish Reports - <code>op.oils.pub</code></a>
+<a class="ind1" href="#add-reports-to-publishedhtml">Add reports to <code>published.html</code></a>
+<a class="ind0" href="#other-instructions">Other Instructions</a>
+<a class="ind1" href="#reproducing-a-single-package-build-failure">Reproducing a single package build failure</a>
+<a class="ind1" href="#get-a-shell-in-the-chroot">Get a Shell in the Chroot</a>
+<a class="ind0" href="#todo">TODO</a>
+<a class="ind0" href="#related-links">Related Links</a>
+<a class="ind0" href="#appendix-dir-structure">Appendix: Dir Structure</a>
+<div class="file-counts"> 271 lines, 180 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>regtest/aports</h1>
+<p><code>regtest/aports</code> tests OSH with Alpine Linux packages, in <code>aports/main</code>.  It's
+organized as a series of &quot;task files&quot;, which you can see with:</p>
+<pre><code>$ regtest/aports-test.sh count-lines    # ~2000 lines including debug code
+</code></pre>
+<p>As usual, there are notes at the top of each task file.  Here is an overview.</p>
+<h2 id="set-up-machine-to-avoid-sudo-prompts">Set Up Machine to avoid <code>sudo</code> prompts</h2>
+<p>Add a file to <code>/etc/sudoers.d</code> so that <code>sudo</code> doesn't ask for a password after
+a given time period.  Otherwise building the second shard may get &quot;stuck&quot;.</p>
+<p>This is how I did it manually:</p>
+<pre><code>$ sudo visudo -f /etc/sudoers.d/no-timeout
+</code></pre>
+<p>The result should be:</p>
+<pre><code>$ sudo cat /etc/sudoers.d/no-timeout
+Defaults:andy timestamp_timeout=-1
+</code></pre>
+<p>The -1 value means it's cached forever.</p>
+<h2 id="note-on-directory-structure">Note on Directory Structure</h2>
+<p>The following scripts assume a directory structure like this:</p>
+<pre><code>*this can be any path*/
+    oils-for-unix/
+        oils/      # dir where this git repo is cloned
+    alpinelinux/   # created by scripts below
+</code></pre>
+<p>This layout mimics the GitHub URL namespace.  If the layout on your machine differs, you might run into problems.</p>
+<h2 id="set-up-alpine-chroot-heoilspub">Set up Alpine chroot - <code>he.oils.pub</code></h2>
+<p>The first step is in <code>regtest/aports-setup.sh</code>:</p>
+<pre><code>$ regtest/aports-setup.sh remove-chroot     # optional; for a CLEAN build
+
+$ regtest/aports-setup.sh fetch-all         # git clone, download Oils from CI
+$ regtest/aports-setup.sh prepare-all       # make a chroot
+</code></pre>
+<p>This usually happens on the <strong>build server</strong>, e.g. <code>he.oils.pub</code>.</p>
+<pre><code># optional: requires _chroot/distfiles-{main,community}.tar
+$ regtest/aports-setup.sh unpack-distfiles main
+</code></pre>
+<p>The file <code>_chroot/distfiles.tar</code> may contain ~6 GB of
+<code>$CHROOT_DIR/var/cache/distfiles</code>.  Keeping the tarball saves the ~30 minutes
+it takes to download all the <code>.tar.gz</code> source tarballs.</p>
+<h2 id="build-aports-packages-heoilspub">Build aports Packages - <code>he.oils.pub</code></h2>
+<p>If you didn't unpack <code>_chroot/distfiles.tar</code>, run:</p>
+<pre><code>$ regtest/aports-run.sh fetch-packages '.*'
+</code></pre>
+<p>This fetches package source tarballs from hundreds of servers, which is
+inherently <strong>unreliable</strong>.  That's why it's a separate step.</p>
+<p>To avoid this step next time, do</p>
+<pre><code>$ regtest/aports-setup.sh make-distfiles-tar main
+</code></pre>
+<p>Currently we divide the ~1600 <code>APKBUILD</code> files into 16 <em>shards</em>.  You can run
+two shards like this:</p>
+<pre><code>$ export APORTS_EPOCH=2025-08-07-fix   # directory name, and .wwz name
+
+$ regtest/aports-run.sh build-many-shards-overlayfs shard5 shard6
+</code></pre>
+<p>This is the normal way to run all 16 shards (using bash brace expansion):</p>
+<pre><code>$ regtest/aports-run.sh build-many-shards-overlayfs shard{0..15}
+</code></pre>
+<h2 id="make-reports-with-tables">Make Reports with Tables</h2>
+<h3 id="credentials">Credentials</h3>
+<p>You will need these credentials:</p>
+<ul>
+<li>to rsync from the <code>he.oils.pub</code> server
+<ul>
+<li>I think each person should have their own account</li>
+</ul>
+</li>
+<li>to <code>scp</code> to <code>.wwz</code> and <code>.html</code> to the <code>op.oils.pub</code> server
+<ul>
+<li>ask for SSH key; give user name</li>
+</ul>
+</li>
+</ul>
+<h3 id="sync-and-preview-local-machine">Sync and Preview - local machine</h3>
+<p>You can sync results while the build is running:</p>
+<pre><code>$ regtest/aports-html.sh sync-results  # rsync from he.oils.pub to _tmp/aports-report
+</code></pre>
+<p>This creates a structure like:</p>
+<pre><code>_tmp/aports-report/
+  2025-08-07-fix/
+    shard10/
+    shard11/
+</code></pre>
+<p>And then make a partial report:</p>
+<pre><code>$ regtest/aports-html.sh write-all-reports _tmp/aports-report/2025-08-07-fix
+</code></pre>
+<p>Now look at this file in your browser:</p>
+<pre><code>_tmp/aports-report/2025-08-07-fix/diff_merged.html  # 17 shards merged
+</code></pre>
+<h3 id="checking-for-flakiness">Checking for Flakiness</h3>
+<p>The <code>aports</code> build can be flaky for a couple reasons, which are currently
+unexplained:</p>
+<ol>
+<li>The <code>abuild builddeps</code> step fails</li>
+<li>&quot;cannot create executable&quot; or &quot;cannot compile programs&quot; errors.
+<ul>
+<li>Associated with &quot;PHDR segment not covered&quot;.</li>
+</ul>
+</li>
+</ol>
+<p>Both of these errors happen with the baseline build, not only with OSH.</p>
+<hr />
+<p>So right now, I periodically sync the results to my local machine, and check
+the results with:</p>
+<pre><code>$ regtest/aports-debug.sh grep-c-bug-2
+$ regtest/aports-debug.sh grep-phdr-bug-2
+$ regtest/aports-debug.sh grep-b-bug-2
+</code></pre>
+<p>If there are too many results, the chroot may have &quot;crapped out&quot;.</p>
+<p>TODO: we can fix this by:</p>
+<ul>
+<li>running under <code>podman</code> (<code>aports-container.sh</code>)</li>
+<li>running under a VM</li>
+</ul>
+<h3 id="publish-reports-opoilspub">Publish Reports - <code>op.oils.pub</code></h3>
+<p>After verifying the output of <code>write-all-reports</code>, add a line to the markdown
+in <code>aports-html.sh published-html</code>.</p>
+<p>Then share the results:</p>
+<pre><code>$ regtest/aports-html.sh make-wwz _tmp/aports-report/2025-08-07-fix
+
+$ regtest/aports-html.sh deploy-wwz-op _tmp/aports-report/2025-08-07-fix.wwz
+</code></pre>
+<p>Now visit</p>
+<ul>
+<li><a href="https://op.oils.pub/aports-build/published.html">https://op.oils.pub/aports-build/published.html</a></li>
+</ul>
+<p>which will link to:</p>
+<ul>
+<li><a href="https://op.oils.pub/aports-build/2025-08-07-fix.wwz/_tmp/aports-report/2025-08-07-fix/diff-merged.html">https://op.oils.pub/aports-build/2025-08-07-fix.wwz/_tmp/aports-report/2025-08-07-fix/diff-merged.html</a></li>
+</ul>
+<h3 id="add-reports-to-publishedhtml">Add reports to <code>published.html</code></h3>
+<p>If the results look good, add a line to the markdown in <code>regtest/aports-html.sh published-html</code>, and then run:</p>
+<pre><code>$ regtest/aports-html.sh deploy-published
+</code></pre>
+<p>And then visit:</p>
+<ul>
+<li><a href="https://op.oils.pub/aports-build/published.html">https://op.oils.pub/aports-build/published.html</a></li>
+</ul>
+<h2 id="other-instructions">Other Instructions</h2>
+<h3 id="reproducing-a-single-package-build-failure">Reproducing a single package build failure</h3>
+<p>You can reproduce build failures on your own machine.  Do the same steps you did on <code>he.oils.pub</code>:</p>
+<pre><code>$ regtest/aports-setup.sh fetch-all
+$ regtest/aports-setup.sh prepare-all
+
+$ regtest/aports-setup.sh unpack-distfiles  # optional
+</code></pre>
+<p>And then ONE of these commands:</p>
+<pre><code>$ regtest/aports-run.sh set-baseline    # normal Alpine config
+$ regtest/aports-run.sh set-osh-as-sh   # replace /bin/sh with OSH
+</code></pre>
+<p>And then</p>
+<pre><code># 7zip is the PKG_FILTER
+# $config is either 'baseline' or 'osh-as-sh'
+$ regtest/aports-run.sh build-packages '7zip' $config
+</code></pre>
+<p>Then look at the logs in</p>
+<pre><code>_chroot/aports-build/
+  /home/udu/oils/
+    _tmp/aports-guest/baseline/
+      7zip.log.txt
+</code></pre>
+<h3 id="get-a-shell-in-the-chroot">Get a Shell in the Chroot</h3>
+<pre><code>$ regtest/aports-run.sh enter-rootfs-user  # as unprivileged 'udu' user
+
+$ regtest/aports-run.sh enter-rootfs       # as root user
+</code></pre>
+<h2 id="todo">TODO</h2>
+<ul>
+<li>Running under podman could be more reliable
+<ul>
+<li><code>regtest/aports-container.sh</code> shows that podman is able to run <code>abuild rootbld</code> -&gt; <code>bwrap</code>, if it's passed the <code>--privileged</code> flag</li>
+</ul>
+</li>
+</ul>
+<h2 id="related-links">Related Links</h2>
+<ul>
+<li><a href="https://github.com/oils-for-unix/oils/wiki/Updating-Causes-of-Aports-Failures">Updating-Causes-of-Aports-Failures</a> (wiki)</li>
+</ul>
+<h2 id="appendix-dir-structure">Appendix: Dir Structure</h2>
+<pre><code>he.oils.pub/
+  ~/git/oils-for-unix/oils/
+    _chroot/
+      aports-build/
+        enter-chroot  # you can run this, passing -u udu
+        home/udu/     # user name is 'udu'
+         oils/        # a subset of the Oils repo
+           build/
+             py.sh
+           _tmp/
+             aports-guest/
+               baseline/
+                 7zip.log.txt
+                 7zip.task.tsv
+               osh-as-sh/
+               osh-as-bash/
+      osh-as-sh.overlay/
+        layer/
+        merged/
+          enter-chroot        # you can run this, passing -u udu
+        work/
+    _tmp/aports-build/ 
+      2025-08-07-fix/         # $APORTS_EPOCH
+        shard0/
+          baseline/
+            tasks.tsv         # concatenated .task.tsv
+            log/     
+              7zip.log.txt
+            abridged-log/     # tail -n 1000 ont he log
+              gcc.log.txt
+        shard1/
+          ...
+
+localhost/
+  ~/git/oils-for-unix/oils/
+    _tmp/aports-report/         # destination for sync-results
+        2025-08-07-fix/         # $APORTS_EPOCH
+          diff-merged.html
+          shard0/
+            baseline/
+              index.html        # from tasks.tsv
+              tasks.tsv 
+              log/     
+                7zip.log.txt
+              abridged-log/     # tail -n 1000 ont he log
+                gcc.log.txt
+            osh-as-sh/          # from tasks.tsv
+              tasks.tsv
+              log/
+              abridged-log/
+          index.html
+</code></pre>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>regtest/aports
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>==============
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>`regtest/aports` tests OSH with Alpine Linux packages, in `aports/main`.  It's
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>organized as a series of "task files", which you can see with:
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>    $ regtest/aports-test.sh count-lines    # ~2000 lines including debug code
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>As usual, there are notes at the top of each task file.  Here is an overview.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>## Set Up Machine to avoid `sudo` prompts
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>Add a file to `/etc/sudoers.d` so that `sudo` doesn't ask for a password after
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>a given time period.  Otherwise building the second shard may get "stuck".
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>This is how I did it manually:
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>    $ sudo visudo -f /etc/sudoers.d/no-timeout
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>The result should be:
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>    $ sudo cat /etc/sudoers.d/no-timeout
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>    Defaults:andy timestamp_timeout=-1
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>The -1 value means it's cached forever.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>## Note on Directory Structure
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>The following scripts assume a directory structure like this:
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>```
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>*this can be any path*/
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>    oils-for-unix/
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>        oils/      # dir where this git repo is cloned
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>    alpinelinux/   # created by scripts below
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>```
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>This layout mimics the GitHub URL namespace.  If the layout on your machine differs, you might run into problems.
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>## Set up Alpine chroot - `he.oils.pub`
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>The first step is in `regtest/aports-setup.sh`:
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>    $ regtest/aports-setup.sh remove-chroot     # optional; for a CLEAN build
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>    $ regtest/aports-setup.sh fetch-all         # git clone, download Oils from CI
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>    $ regtest/aports-setup.sh prepare-all       # make a chroot
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>This usually happens on the **build server**, e.g. `he.oils.pub`.
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>    # optional: requires _chroot/distfiles-{main,community}.tar
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    $ regtest/aports-setup.sh unpack-distfiles main
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>The file `_chroot/distfiles.tar` may contain ~6 GB of
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>`$CHROOT_DIR/var/cache/distfiles`.  Keeping the tarball saves the ~30 minutes
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>it takes to download all the `.tar.gz` source tarballs.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>## Build aports Packages - `he.oils.pub`
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>If you didn't unpack `_chroot/distfiles.tar`, run:
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    $ regtest/aports-run.sh fetch-packages '.*'
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>This fetches package source tarballs from hundreds of servers, which is
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>inherently **unreliable**.  That's why it's a separate step.
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>To avoid this step next time, do
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    $ regtest/aports-setup.sh make-distfiles-tar main
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>Currently we divide the ~1600 `APKBUILD` files into 16 *shards*.  You can run
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>two shards like this:
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    $ export APORTS_EPOCH=2025-08-07-fix   # directory name, and .wwz name
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>    $ regtest/aports-run.sh build-many-shards-overlayfs shard5 shard6
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>This is the normal way to run all 16 shards (using bash brace expansion):
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    $ regtest/aports-run.sh build-many-shards-overlayfs shard{0..15}
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>## Make Reports with Tables
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>### Credentials
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>You will need these credentials:
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>- to rsync from the `he.oils.pub` server
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>  - I think each person should have their own account
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>- to `scp` to `.wwz` and `.html` to the `op.oils.pub` server
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>  - ask for SSH key; give user name
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>### Sync and Preview - local machine
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>You can sync results while the build is running:
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>    $ regtest/aports-html.sh sync-results  # rsync from he.oils.pub to _tmp/aports-report
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>This creates a structure like:
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>    _tmp/aports-report/
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>      2025-08-07-fix/
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>        shard10/
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>        shard11/
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>And then make a partial report:
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    $ regtest/aports-html.sh write-all-reports _tmp/aports-report/2025-08-07-fix
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>Now look at this file in your browser:
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>    _tmp/aports-report/2025-08-07-fix/diff_merged.html  # 17 shards merged
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>### Checking for Flakiness
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>The `aports` build can be flaky for a couple reasons, which are currently
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>unexplained:
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>1. The `abuild builddeps` step fails
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>1. "cannot create executable" or "cannot compile programs" errors.
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>   - Associated with "PHDR segment not covered".
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>Both of these errors happen with the baseline build, not only with OSH.
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>---
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>So right now, I periodically sync the results to my local machine, and check
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>the results with:
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>    $ regtest/aports-debug.sh grep-c-bug-2
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>    $ regtest/aports-debug.sh grep-phdr-bug-2
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>    $ regtest/aports-debug.sh grep-b-bug-2
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>If there are too many results, the chroot may have "crapped out".
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>TODO: we can fix this by:
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>- running under `podman` (`aports-container.sh`)
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>- running under a VM
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>### Publish Reports - `op.oils.pub`
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>After verifying the output of `write-all-reports`, add a line to the markdown
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>in `aports-html.sh published-html`.
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>Then share the results:
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>    $ regtest/aports-html.sh make-wwz _tmp/aports-report/2025-08-07-fix
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>    $ regtest/aports-html.sh deploy-wwz-op _tmp/aports-report/2025-08-07-fix.wwz
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>Now visit
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>- &lt;https://op.oils.pub/aports-build/published.html&gt;
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>which will link to:
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>- &lt;https://op.oils.pub/aports-build/2025-08-07-fix.wwz/_tmp/aports-report/2025-08-07-fix/diff-merged.html&gt;
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>### Add reports to `published.html`
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>If the results look good, add a line to the markdown in `regtest/aports-html.sh
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>published-html`, and then run:
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>    $ regtest/aports-html.sh deploy-published
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>And then visit:
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>- &lt;https://op.oils.pub/aports-build/published.html&gt;
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>## Other Instructions
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>### Reproducing a single package build failure
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>You can reproduce build failures on your own machine.  Do the same steps you did on `he.oils.pub`:
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>    $ regtest/aports-setup.sh fetch-all
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>    $ regtest/aports-setup.sh prepare-all
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>    $ regtest/aports-setup.sh unpack-distfiles  # optional
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>And then ONE of these commands:
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>    $ regtest/aports-run.sh set-baseline    # normal Alpine config
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>    $ regtest/aports-run.sh set-osh-as-sh   # replace /bin/sh with OSH
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>And then
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>    # 7zip is the PKG_FILTER
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>    # $config is either 'baseline' or 'osh-as-sh'
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>    $ regtest/aports-run.sh build-packages '7zip' $config
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>Then look at the logs in
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>    _chroot/aports-build/
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>      /home/udu/oils/
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>        _tmp/aports-guest/baseline/
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>          7zip.log.txt
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>### Get a Shell in the Chroot
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>    $ regtest/aports-run.sh enter-rootfs-user  # as unprivileged 'udu' user
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>    $ regtest/aports-run.sh enter-rootfs       # as root user
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>## TODO
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>- Running under podman could be more reliable
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>  - `regtest/aports-container.sh` shows that podman is able to run `abuild
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>    rootbld` -&gt; `bwrap`, if it's passed the `--privileged` flag
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>## Related Links
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>- [Updating-Causes-of-Aports-Failures](https://github.com/oils-for-unix/oils/wiki/Updating-Causes-of-Aports-Failures) (wiki)
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>## Appendix: Dir Structure
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>```
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>he.oils.pub/
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>  ~/git/oils-for-unix/oils/
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>    _chroot/
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>      aports-build/
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>        enter-chroot  # you can run this, passing -u udu
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>        home/udu/     # user name is 'udu'
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>         oils/        # a subset of the Oils repo
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>           build/
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>             py.sh
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>           _tmp/
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>             aports-guest/
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>               baseline/
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>                 7zip.log.txt
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>                 7zip.task.tsv
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>               osh-as-sh/
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>               osh-as-bash/
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>      osh-as-sh.overlay/
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>        layer/
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>        merged/
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>          enter-chroot        # you can run this, passing -u udu
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>        work/
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>    _tmp/aports-build/ 
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>      2025-08-07-fix/         # $APORTS_EPOCH
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>        shard0/
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>          baseline/
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>            tasks.tsv         # concatenated .task.tsv
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>            log/     
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>              7zip.log.txt
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>            abridged-log/     # tail -n 1000 ont he log
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>              gcc.log.txt
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>        shard1/
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>          ...
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>localhost/
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>  ~/git/oils-for-unix/oils/
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>    _tmp/aports-report/         # destination for sync-results
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>        2025-08-07-fix/         # $APORTS_EPOCH
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>          diff-merged.html
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>          shard0/
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>            baseline/
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>              index.html        # from tasks.tsv
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>              tasks.tsv 
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>              log/     
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>                7zip.log.txt
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>              abridged-log/     # tail -n 1000 ont he log
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>                gcc.log.txt
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>            osh-as-sh/          # from tasks.tsv
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>              tasks.tsv
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>              log/
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>              abridged-log/
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>          index.html
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>```
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#set-up-machine-to-avoid-sudo-prompts">Set Up Machine to avoid <code>sudo</code> prompts</a>
+<a class="ind0" href="#note-on-directory-structure">Note on Directory Structure</a>
+<a class="ind0" href="#set-up-alpine-chroot-heoilspub">Set up Alpine chroot - <code>he.oils.pub</code></a>
+<a class="ind0" href="#build-aports-packages-heoilspub">Build aports Packages - <code>he.oils.pub</code></a>
+<a class="ind0" href="#make-reports-with-tables">Make Reports with Tables</a>
+<a class="ind1" href="#credentials">Credentials</a>
+<a class="ind1" href="#sync-and-preview-local-machine">Sync and Preview - local machine</a>
+<a class="ind1" href="#checking-for-flakiness">Checking for Flakiness</a>
+<a class="ind1" href="#publish-reports-opoilspub">Publish Reports - <code>op.oils.pub</code></a>
+<a class="ind1" href="#add-reports-to-publishedhtml">Add reports to <code>published.html</code></a>
+<a class="ind0" href="#other-instructions">Other Instructions</a>
+<a class="ind1" href="#reproducing-a-single-package-build-failure">Reproducing a single package build failure</a>
+<a class="ind1" href="#get-a-shell-in-the-chroot">Get a Shell in the Chroot</a>
+<a class="ind0" href="#todo">TODO</a>
+<a class="ind0" href="#related-links">Related Links</a>
+<a class="ind0" href="#appendix-dir-structure">Appendix: Dir Structure</a>
+<div class="file-counts"> 271 lines, 180 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

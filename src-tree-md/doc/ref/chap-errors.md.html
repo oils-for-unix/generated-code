@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ref/chap-errors.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">ref</a>
+  /
+    chap-errors.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ref/chap-errors.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#utf8">UTF8</a>
+<a class="ind1" href="#err-utf8-encode">err-utf8-encode</a>
+<a class="ind1" href="#err-utf8-decode">err-utf8-decode</a>
+<a class="ind0" href="#j8-string">J8 String</a>
+<a class="ind1" href="#err-j8-str-encode">err-j8-str-encode</a>
+<a class="ind1" href="#err-j8-str-decode">err-j8-str-decode</a>
+<a class="ind0" href="#j8-lines">J8 Lines</a>
+<a class="ind1" href="#err-j8-lines-encode">err-j8-lines-encode</a>
+<a class="ind1" href="#err-j8-lines-decode">err-j8-lines-decode</a>
+<a class="ind0" href="#json">JSON</a>
+<a class="ind1" href="#err-json-encode">err-json-encode</a>
+<a class="ind1" href="#err-json-decode">err-json-decode</a>
+<a class="ind0" href="#json8">JSON8</a>
+<a class="ind1" href="#err-json8-encode">err-json8-encode</a>
+<a class="ind1" href="#err-json8-decode">err-json8-decode</a>
+<div class="file-counts"> 186 lines, 130 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>title</th>
+      <th>all_docs_url</th>
+      <th>body_css_class</th>
+      <th>default_highlighter</th>
+      <th>preserve_anchor_case</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>Errors (Oils Reference)</td>
+    <td>..</td>
+    <td>width40</td>
+    <td>oils-sh</td>
+    <td>yes</td>
+  </tr>
+</table>
+<div class="doc-ref-header">
+<p><a href="index.html">Oils Reference</a> —
+Chapter <strong>Errors</strong></p>
+</div>
+<p>This chapter describes <strong>errors</strong> for data languages.  An error checklist is
+often a nice, concise way to describe a language.</p>
+<p>Related: <a href="../error-catalog.html">Oils Error Catalog, With Hints</a> describes
+errors in code.</p>
+<p><span class="in-progress">(in progress)</span></p>
+<div id="dense-toc">
+</div>
+<h2 id="utf8">UTF8</h2>
+<p>J8 Notation is built on UTF-8, so let's summarize UTF-8 errors.</p>
+<h3 id="err-utf8-encode">err-utf8-encode</h3>
+<p>Oils stores strings as UTF-8 in memory, so it doesn't encode UTF-8 often.</p>
+<p>But it may have a function to encode UTF-8 from a <code>List[Int]</code>.  These errors
+would be handled:</p>
+<ol>
+<li>Integer greater than max code point</li>
+<li>Code point in the surrogate range</li>
+</ol>
+<h3 id="err-utf8-decode">err-utf8-decode</h3>
+<p>A UTF-8 decoder should handle these errors:</p>
+<ol>
+<li>Overlong encoding.  In UTF-8, each code point should be represented with the
+fewest possible bytes.
+<ul>
+<li>Overlong encodings are the equivalent of writing the integer <code>42</code> as
+<code>042</code>, <code>0042</code>, <code>00042</code>, etc.  This is not allowed.</li>
+</ul>
+</li>
+<li>Surrogate code point.  The sequence decodes to a code point in the surrogate
+range, which is used only for the UTF-16 encoding, not for string data.</li>
+<li>Exceeds max code point.  The sequence decodes to an integer that's larger
+than the maximum code point.</li>
+<li>Bad encoding.  A byte is not encoded like a UTF-8 start byte or a
+continuation byte.</li>
+<li>Incomplete sequence.  Too few continuation bytes appeared after the start
+byte.</li>
+</ol>
+<h2 id="j8-string">J8 String</h2>
+<p>J8 strings extend <a href="/cross-ref.html?tag=JSON#JSON">JSON</a> strings, and are a primary building block of J8
+Notation.</p>
+<h3 id="err-j8-str-encode">err-j8-str-encode</h3>
+<p>J8 strings can represent any string — bytes or unicode — so there
+are <strong>no encoding errors</strong>.</p>
+<h3 id="err-j8-str-decode">err-j8-str-decode</h3>
+<ol>
+<li>Escape sequence like <code>\u{dc00}</code> should not be in the surrogate range.
+<ul>
+<li>This means it doesn't represent a real character.  Byte escapes like
+<code>\yff</code> should be used instead.</li>
+</ul>
+</li>
+<li>Escape sequence like <code>\u{110000}</code> is greater than the maximum Unicode code
+point.</li>
+<li>Byte escapes like <code>\yff</code> should not be in <code>u''</code> string.
+<ul>
+<li>By design, they're only valid in <code>b''</code> strings.</li>
+</ul>
+</li>
+</ol>
+<p>Implementation-defined limit:</p>
+<ol start="4">
+<li>Max string length (NYI)
+<ul>
+<li>e.g. more than 4 billion bytes could overflow a length field, in some
+implementations</li>
+</ul>
+</li>
+</ol>
+<h2 id="j8-lines">J8 Lines</h2>
+<p>Roughly speaking, J8 Lines are an encoding for a stream of J8 strings.  In
+<a href="/cross-ref.html?tag=YSH#YSH">YSH</a>, it's used by <code>@(split command sub)</code>.</p>
+<h3 id="err-j8-lines-encode">err-j8-lines-encode</h3>
+<p>Like J8 strings, J8 Lines have no encoding errors by design.</p>
+<h3 id="err-j8-lines-decode">err-j8-lines-decode</h3>
+<ol>
+<li>Any error in a J8 quoted string.
+<ul>
+<li>e.g. no closing quote, invalid UTF-8, invalid backslash escape, ...</li>
+</ul>
+</li>
+<li>A line with a quoted string has extra text after it.
+<ul>
+<li>e.g. <code>&quot;mystr&quot; extra</code>.</li>
+</ul>
+</li>
+<li>An unquoted line is not valid UTF-8.</li>
+</ol>
+<h2 id="json">JSON</h2>
+<h3 id="err-json-encode">err-json-encode</h3>
+<p>JSON encoding has these errors:</p>
+<ol>
+<li>Object of this type can't be serialized.
+<ul>
+<li>For example, <code>Str List Dict</code> are Oils objects can be serialized, but
+<code>Eggex Func Range</code> can't.</li>
+</ul>
+</li>
+<li>Circular reference.
+<ul>
+<li>e.g. a Dict that points to itself, a List that points to itself, and other
+permutations</li>
+</ul>
+</li>
+<li>Float values of NaN, Inf, and -Inf can't be encoded.
+<ul>
+<li>(These encode to <code>null</code> in Oils, following JavaScript.)</li>
+</ul>
+</li>
+</ol>
+<p>Note that invalid UTF-8 bytes like <code>0xfe</code> produce a Unicode replacement
+character, not a hard error.</p>
+<h3 id="err-json-decode">err-json-decode</h3>
+<ol>
+<li>The encoded message itself is not valid UTF-8.
+<ul>
+<li>(Typically, you need to check the unescaped bytes in string literals
+<code>&quot;abc\n&quot;</code>).</li>
+</ul>
+</li>
+<li>Lexical error, like
+<ul>
+<li>the message <code>+</code></li>
+<li>an invalid escape <code>&quot;\z&quot;</code> or a truncated escape <code>&quot;\u1&quot;</code></li>
+<li>A single quoted string like <code>u''</code></li>
+</ul>
+</li>
+<li>Grammatical error
+<ul>
+<li>like the message <code>}{</code></li>
+</ul>
+</li>
+<li>Unexpected trailing input
+<ul>
+<li>like the message <code>42]</code> or <code>{}]</code></li>
+</ul>
+</li>
+</ol>
+<p>Implementation-defined limits, i.e. outside the grammar:</p>
+<ol start="5">
+<li>Integer too big
+<ul>
+<li>implementations may decode to a 64-bit integer</li>
+</ul>
+</li>
+<li>Floats that are too big
+<ul>
+<li>may decode to <code>Inf</code></li>
+</ul>
+</li>
+<li>Max array length (NYI)
+<ul>
+<li>e.g. more than 4 billion objects in an array could overflow a length
+field, in some implementations</li>
+</ul>
+</li>
+<li>Max object length (NYI)</li>
+<li>Max depth for arrays and objects (NYI)
+<ul>
+<li>to avoid a recursive parser blowing the stack</li>
+</ul>
+</li>
+</ol>
+<h2 id="json8">JSON8</h2>
+<h3 id="err-json8-encode">err-json8-encode</h3>
+<p>JSON8 has the same encoding errors as JSON.</p>
+<p>However, the encoding is lossless by design.  Instead of invalid UTF-8 being
+turned into a Unicode replacement character, it can use J8 strings with byte
+escapes like <code>b'byte \yfe\yff'</code>.</p>
+<h3 id="err-json8-decode">err-json8-decode</h3>
+<p>JSON8 has the same decoding errors as JSON, plus J8 string decoding errors.</p>
+<p>See <a href="#err-j8-str-decode">err-j8-str-decode</a>.</p>
+
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>title: Errors (Oils Reference)
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: ..
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>body_css_class: width40
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>preserve_anchor_case: yes
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>---
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>&lt;div class="doc-ref-header"&gt;
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>[Oils Reference](index.html) &amp;mdash;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>Chapter **Errors**
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>This chapter describes **errors** for data languages.  An error checklist is
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>often a nice, concise way to describe a language.
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>Related: [Oils Error Catalog, With Hints](../error-catalog.html) describes
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>errors in code.
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>&lt;span class="in-progress"&gt;(in progress)&lt;/span&gt;
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>&lt;div id="dense-toc"&gt;
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>## UTF8
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>J8 Notation is built on UTF-8, so let's summarize UTF-8 errors.
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>### err-utf8-encode
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>Oils stores strings as UTF-8 in memory, so it doesn't encode UTF-8 often.
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>But it may have a function to encode UTF-8 from a `List[Int]`.  These errors
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>would be handled:
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>1. Integer greater than max code point
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>1. Code point in the surrogate range
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>### err-utf8-decode
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>A UTF-8 decoder should handle these errors:
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>1. Overlong encoding.  In UTF-8, each code point should be represented with the
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>   fewest possible bytes. 
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>   - Overlong encodings are the equivalent of writing the integer `42` as
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>     `042`, `0042`, `00042`, etc.  This is not allowed.
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>1. Surrogate code point.  The sequence decodes to a code point in the surrogate
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>   range, which is used only for the UTF-16 encoding, not for string data.
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>1. Exceeds max code point.  The sequence decodes to an integer that's larger
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>   than the maximum code point.
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>1. Bad encoding.  A byte is not encoded like a UTF-8 start byte or a
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>   continuation byte.
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>1. Incomplete sequence.  Too few continuation bytes appeared after the start
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>   byte.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>## J8 String
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>J8 strings extend [JSON]($xref) strings, and are a primary building block of J8
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>Notation.
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>### err-j8-str-encode
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>J8 strings can represent any string &amp;mdash; bytes or unicode &amp;mdash; so there
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>are **no encoding errors**.
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>### err-j8-str-decode
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>1. Escape sequence like `\u{dc00}` should not be in the surrogate range.
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>   - This means it doesn't represent a real character.  Byte escapes like
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>     `\yff` should be used instead.
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>1. Escape sequence like `\u{110000}` is greater than the maximum Unicode code
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>   point.
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>1. Byte escapes like `\yff` should not be in `u''` string.
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>   - By design, they're only valid in `b''` strings.
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>Implementation-defined limit:
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>4. Max string length (NYI)
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>   - e.g. more than 4 billion bytes could overflow a length field, in some
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>     implementations
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>## J8 Lines
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>Roughly speaking, J8 Lines are an encoding for a stream of J8 strings.  In
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>[YSH]($xref), it's used by `@(split command sub)`.
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>### err-j8-lines-encode
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>Like J8 strings, J8 Lines have no encoding errors by design.
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>### err-j8-lines-decode
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>1. Any error in a J8 quoted string.
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>   -  e.g. no closing quote, invalid UTF-8, invalid backslash escape, ...
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>1. A line with a quoted string has extra text after it.
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>   - e.g. `"mystr" extra`.
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>1. An unquoted line is not valid UTF-8.
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>## JSON
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>### err-json-encode
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>JSON encoding has these errors:
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>1. Object of this type can't be serialized.
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>   - For example, `Str List Dict` are Oils objects can be serialized, but
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>     `Eggex Func Range` can't.
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>1. Circular reference.
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>   - e.g. a Dict that points to itself, a List that points to itself, and other
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>     permutations
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>1. Float values of NaN, Inf, and -Inf can't be encoded.
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>   - (These encode to `null` in Oils, following JavaScript.)
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>Note that invalid UTF-8 bytes like `0xfe` produce a Unicode replacement
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>character, not a hard error.
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>### err-json-decode
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>1. The encoded message itself is not valid UTF-8.
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>   - (Typically, you need to check the unescaped bytes in string literals
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>     `"abc\n"`).
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>1. Lexical error, like
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>   - the message `+`
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>   - an invalid escape `"\z"` or a truncated escape `"\u1"`
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>   - A single quoted string like `u''`
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>1. Grammatical error
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>   - like the message `}{`
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>1. Unexpected trailing input
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>   - like the message `42]` or `{}]`
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>Implementation-defined limits, i.e. outside the grammar:
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>5. Integer too big
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>   - implementations may decode to a 64-bit integer
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>1. Floats that are too big 
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>   - may decode to `Inf`
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>1. Max array length (NYI)
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>   - e.g. more than 4 billion objects in an array could overflow a length
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>     field, in some implementations
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>1. Max object length (NYI)
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>1. Max depth for arrays and objects (NYI)
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>   - to avoid a recursive parser blowing the stack
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>## JSON8
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>### err-json8-encode
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>JSON8 has the same encoding errors as JSON.
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>However, the encoding is lossless by design.  Instead of invalid UTF-8 being
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>turned into a Unicode replacement character, it can use J8 strings with byte
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>escapes like `b'byte \yfe\yff'`.
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>### err-json8-decode
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>JSON8 has the same decoding errors as JSON, plus J8 string decoding errors.
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>See [err-j8-str-decode](#err-j8-str-decode).
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>&lt;!--
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>## Packle
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>TODO: Not implemented!
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>### err-packle-encode
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>Packle has no encoding errors!
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>1. TODO: Unserializable `Eggex Func Range` can be turned into "wire Tuple"
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>   `(type_name: Str, heap_id: Int)`.
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>   - When you read a packle into Python, you'll get a tuple.
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>   - When you read a packle back into YSH, you'll get a `value.Tombstone`?
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>1. Circular references are allowed.  Packle data expresses a **graph**, not a
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>   tree.
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>1. Float values NaN, Inf, and -Inf use their binary representations.
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>1. Both Unicode and binary data are allowed.
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>### err-packle-decode
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>TODO
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>--&gt;
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#utf8">UTF8</a>
+<a class="ind1" href="#err-utf8-encode">err-utf8-encode</a>
+<a class="ind1" href="#err-utf8-decode">err-utf8-decode</a>
+<a class="ind0" href="#j8-string">J8 String</a>
+<a class="ind1" href="#err-j8-str-encode">err-j8-str-encode</a>
+<a class="ind1" href="#err-j8-str-decode">err-j8-str-decode</a>
+<a class="ind0" href="#j8-lines">J8 Lines</a>
+<a class="ind1" href="#err-j8-lines-encode">err-j8-lines-encode</a>
+<a class="ind1" href="#err-j8-lines-decode">err-j8-lines-decode</a>
+<a class="ind0" href="#json">JSON</a>
+<a class="ind1" href="#err-json-encode">err-json-encode</a>
+<a class="ind1" href="#err-json-decode">err-json-decode</a>
+<a class="ind0" href="#json8">JSON8</a>
+<a class="ind1" href="#err-json8-encode">err-json8-encode</a>
+<a class="ind1" href="#err-json8-decode">err-json8-decode</a>
+<div class="file-counts"> 186 lines, 130 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

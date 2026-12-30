@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/known-differences.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    known-differences.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/known-differences.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#numbers-and-arithmetic">Numbers and Arithmetic</a>
+<a class="ind1" href="#printf-d-and-other-numeric-formats-require-a-valid-integer">printf '%d' and other numeric formats require a valid integer</a>
+<a class="ind1" href="#dynamically-parsed-command-subs-disallowed-unless-shopt-s-eval_unsafe_arith">Dynamically parsed command subs disallowed unless <code>shopt -s eval_unsafe_arith</code></a>
+<a class="ind0" href="#static-parsing-differences">Static Parsing Differences</a>
+<a class="ind1" href="#strings-vs-bare-words-in-array-indices">Strings vs. Bare words in array indices</a>
+<a class="ind1" href="#subshell-in-command-sub-versus">Subshell in command sub - <code>$((</code> versus <code>$( (</code></a>
+<a class="ind1" href="#nested-subshells-versus">Nested Subshells - <code>((</code> versus <code>( (</code></a>
+<a class="ind1" href="#extended-glob-vs-negation-of-boolean-expression">Extended glob vs. Negation of boolean expression</a>
+<a class="ind1" href="#here-doc-terminators-must-be-on-their-own-line">Here doc terminators must be on their own line</a>
+<a class="ind1" href="#spaces-arent-allowed-in-lhs-indices">Spaces aren't allowed in LHS indices</a>
+<a class="ind1" href="#break-continue-return-are-keywords-not-builtins">break / continue / return are keywords, not builtins</a>
+<a class="ind1" href="#osh-has-more-builtins-which-shadow-external-commands">OSH has more builtins, which shadow external commands</a>
+<a class="ind1" href="#osh-has-more-keywords-which-shadow-builtins-functions-and-commands">OSH has more keywords, which shadow builtins, functions, and commands</a>
+<a class="ind0" href="#later-parsing-differences">Later Parsing Differences</a>
+<a class="ind1" href="#brace-expansion-is-all-or-nothing">Brace expansion is all or nothing</a>
+<a class="ind1" href="#brackets-should-be-escaped-within-character-classes">Brackets should be escaped within Character Classes</a>
+<a class="ind1" href="#v-var-doesnt-allow-expressions">[[ -v var ]] doesn't allow expressions</a>
+<a class="ind0" href="#data-structures">Data Structures</a>
+<a class="ind1" href="#arrays-arent-split-inside">Arrays aren't split inside ${}</a>
+<a class="ind1" href="#values-are-tagged-with-types-not-locations-declare-i-a-a">Values are tagged with types, not locations (<code>declare -i -a -A</code>)</a>
+<a class="ind1" href="#indexed-and-associative-arrays-are-distinct">Indexed and Associative arrays are distinct</a>
+<a class="ind0" href="#assignment-builtins">Assignment builtins</a>
+<a class="ind1" href="#builtin-declare-xy-is-a-runtime-error"><code>builtin declare x=$y</code> is a runtime error</a>
+<a class="ind1" href="#args-arent-split-or-globbed">Args aren't split or globbed</a>
+<a class="ind0" href="#pipelines">Pipelines</a>
+<a class="ind1" href="#last-pipeline-part-may-run-in-shell-process-zsh-bash-shopt-s-lastpipe">Last pipeline part may run in shell process (zsh, bash <code>shopt -s lastpipe</code>)</a>
+<a class="ind1" href="#pipelines-cant-be-suspended-with-ctrl-z">Pipelines can't be suspended with Ctrl-Z</a>
+<a class="ind1" href="#pipestatus-is-only-set-after-an-actual-pipeline"><code>${PIPESTATUS[@]}</code> is only set after an actual pipeline</a>
+<a class="ind0" href="#more-differences-at-runtime">More Differences at Runtime</a>
+<a class="ind1" href="#alias-expansion">Alias expansion</a>
+<a class="ind1" href="#extended-globs-are-more-static-like-mksh-and-have-other-differences">Extended globs are more static like <code>mksh</code>, and have other differences</a>
+<a class="ind1" href="#completion">Completion</a>
+<a class="ind0" href="#interactive-features">Interactive Features</a>
+<a class="ind1" href="#history-substitution-language">History Substitution Language</a>
+<a class="ind0" href="#links">Links</a>
+<div class="file-counts"> 511 lines, 320 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Known Differences Between OSH and Other Shells</h1>
+<p>This document is for <strong>sophisticated shell users</strong>.</p>
+<p>You're unlikely to encounter these incompatibilities in everyday shell usage.
+If you do, there's almost always a <strong>simple workaround</strong>, like adding a space
+or a backslash.</p>
+<p>OSH is meant to run all POSIX shell programs, and most bash programs.</p>
+
+<div id="toc">
+</div>
+
+<h2 id="numbers-and-arithmetic">Numbers and Arithmetic</h2>
+<h3 id="printf-d-and-other-numeric-formats-require-a-valid-integer">printf '%d' and other numeric formats require a valid integer</h3>
+<p>In other shells, <code>printf %d invalid_integer</code> prints <code>0</code> and a warning.  OSH
+gives you a runtime error.</p>
+
+<h3 id="dynamically-parsed-command-subs-disallowed-unless-shopt-s-eval_unsafe_arith">Dynamically parsed command subs disallowed unless <code>shopt -s eval_unsafe_arith</code></h3>
+<p>In shell, array locations are often dynamically parsed, and the index can have
+command subs, which execute arbitrary code.</p>
+<p>For example, if you have <code>code='a[$(echo 42 | tee PWNED)]'</code>, shells will parse
+this data and execute it in many situations:</p>
+<pre><code>echo $(( code ))  # dynamic parsing and evaluation in bash, mksh, zsh
+
+unset $code
+
+printf -v $code hi
+
+echo ${!code}
+</code></pre>
+<p>OSH disallows this by default.  If you want this behavior, you can turn on
+<code>shopt -s eval_unsafe_arith</code>.</p>
+<p>Related: <a href="https://www.oilshell.org/blog/2019/01/18.html#a-story-about-a-30-year-old-security-problem">A 30-year-old security problem</a></p>
+<h2 id="static-parsing-differences">Static Parsing Differences</h2>
+<p>This section describes differences related to <a href="http://www.oilshell.org/blog/2016/10/22.html">static
+parsing</a>.  OSH avoids the
+dynamic parsing of most shells.</p>
+<p>(Note: This section should encompass all the failures from the <a href="http://oilshell.org/cross-ref.html?tag=wild-test#wild-test">wild
+tests</a> and <a href="http://oilshell.org/cross-ref.html?tag=spec-test#spec-test">spec
+tests</a>.</p>
+<h3 id="strings-vs-bare-words-in-array-indices">Strings vs. Bare words in array indices</h3>
+<p>Strings should be quoted inside array indices:</p>
+<p>No:</p>
+<pre><code>&quot;${SETUP_STATE[$err.cmd]}&quot;
+</code></pre>
+<p>Yes:</p>
+<pre><code>&quot;${SETUP_STATE[&quot;$err.cmd&quot;]}&quot;
+</code></pre>
+<p>When unquoted, the period causes an ambiguity with respect to regular arrays
+vs. associative arrays.  See <a href="https://www.oilshell.org/blog/2016/10/20.html">Parsing Bash is
+Undecidable</a> (2016).</p>
+<ul>
+<li><a href="error-catalog.html#oils-err-101">OILS-ERR-101</a> explains more ways to fix
+this.</li>
+</ul>
+<h3 id="subshell-in-command-sub-versus">Subshell in command sub - <code>$((</code> versus <code>$( (</code></h3>
+<p>You can have a subshell <code>(</code> in a command sub <code>$(</code>, but it usually doesn't make
+sense.</p>
+<p>In OSH you need a space after <code>$(</code>, so it would be <code>$( (</code>.</p>
+<p>characters <code>$((</code> always start an arith sub.</p>
+<p>No:</p>
+<pre><code>$((cd / &amp;&amp; ls))
+</code></pre>
+<p>Yes:</p>
+<pre><code>$( (cd / &amp;&amp; ls) )   # Valid but usually doesn't make sense.
+$({ cd / &amp;&amp; ls; })  # Use {} for grouping, not ().  Note trailing ;
+$(cd / &amp;&amp; ls)       # Even better
+</code></pre>
+<h3 id="nested-subshells-versus">Nested Subshells - <code>((</code> versus <code>( (</code></h3>
+<p>You should never need nested subshells with <code>((</code> in Bourne shell or Oils.</p>
+<p>If you do, you should add a space with <code>( (</code> instead of <code>((</code>, similar to the
+issue above.</p>
+<p>In OSH, <code>((</code> always starts bash-style arithmetic.</p>
+<hr />
+<p>The only place I see <code>((</code> arise is when shell users try to use <code>( )</code> to mean
+<strong>grouping</strong>, because they are used to C or Python.</p>
+<p>But it means <strong>subshell</strong>, not grouping.  In shell, <code>{ }</code> is the way to group
+commands.</p>
+<p>No:</p>
+<pre><code>if ((test -f a || test -f b) &amp;&amp; grep foo c); then
+  echo ok
+fi
+</code></pre>
+<p>Allowed, but not what you want:</p>
+<pre><code>if ( (test -f a || test -f b) &amp;&amp; grep foo c); then
+  echo ok
+fi
+</code></pre>
+<p>Yes:</p>
+<pre><code>if { test -f a || test -f b; } &amp;&amp; grep foo c; then
+  echo ok
+fi
+</code></pre>
+<h3 id="extended-glob-vs-negation-of-boolean-expression">Extended glob vs. Negation of boolean expression</h3>
+<p>The OSH parser distinguishes these two constructs with a space:</p>
+<ul>
+<li><code>[[ !(a == a) ]]</code> is an extended glob.</li>
+<li><code>[[ ! (a == a) ]]</code> is the negation of an equality test.</li>
+</ul>
+<p>In bash, the parsing of such expressions depends on <code>shopt -s extglob</code>.  In
+OSH, <code>shopt -s extglob</code> is accepted, but doesn't affect parsing.</p>
+<h3 id="here-doc-terminators-must-be-on-their-own-line">Here doc terminators must be on their own line</h3>
+<p>Lines like <code>EOF]</code> or <code>EOF)</code> don't end here docs.  The delimiter must be on its
+own line.</p>
+<p>No:</p>
+<pre><code>a=$(cat &lt;&lt;EOF
+abc
+EOF)
+
+a=$(cat &lt;&lt;EOF
+abc
+EOF  # this is not a comment; it makes the EOF delimiter invalid
+)
+</code></pre>
+<p>Yes:</p>
+<pre><code>a=$(cat &lt;&lt;EOF
+abc
+EOF
+)  # this is actually a comment
+</code></pre>
+<h3 id="spaces-arent-allowed-in-lhs-indices">Spaces aren't allowed in LHS indices</h3>
+<p>Bash allows:</p>
+<pre><code>a[1 + 2 * 3]=value
+</code></pre>
+<p>OSH only allows:</p>
+<pre><code>a[1+2*3]=value
+</code></pre>
+<p>because it parses with limited lookahead.  The first line would result in the
+execution of a command named <code>a[1</code>.</p>
+<h3 id="break-continue-return-are-keywords-not-builtins">break / continue / return are keywords, not builtins</h3>
+<p>This means that they aren't &quot;dynamic&quot;:</p>
+<pre><code>b=break
+while true; do
+  $b  # doesn't break in OSH
+done
+</code></pre>
+<p>Static control flow will allow static analysis of shell scripts.</p>
+<p>(Test cases are in <a href="../test/spec.wwz/loop.html">spec/loop</a>).</p>
+<h3 id="osh-has-more-builtins-which-shadow-external-commands">OSH has more builtins, which shadow external commands</h3>
+<p>For example, <code>append</code> is a builtin in OSH, but not in <code>bash</code>.  Use <code>env append</code>
+or <code>/path/to/append</code> if you want to run an external command.</p>
+<p>(Note that a user-defined proc <code>append</code> takes priority over the builtin
+<code>append</code>.)</p>
+<h3 id="osh-has-more-keywords-which-shadow-builtins-functions-and-commands">OSH has more keywords, which shadow builtins, functions, and commands</h3>
+<p>In contrast with builtins, <strong>keywords</strong> affect shell parsing.</p>
+<p>For example, <code>func</code> is a keyword in OSH, but not in <code>bash</code>.  To run a command
+named <code>func</code>, use <code>command func arg1</code>.</p>
+<p>Note that all shells have extensions that cause this issue.  For example, <code>[[</code>
+is a keyword in <code>bash</code> but not in POSIX shell.</p>
+<h2 id="later-parsing-differences">Later Parsing Differences</h2>
+<p>These differences occur in subsequent stages of parsing, or in runtime parsing.</p>
+<h3 id="brace-expansion-is-all-or-nothing">Brace expansion is all or nothing</h3>
+<p>No:</p>
+<pre><code>{a,b}{        # what does the second { mean?
+{a,b}{1...3}  # 3 dots instead of 2
+</code></pre>
+<p>Yes:</p>
+<pre><code>{a,b}\{
+{a,b}\{1...3\}
+</code></pre>
+<p>bash will do a <strong>partial expansion</strong> in the former cases, giving you <code>a{ b{</code>
+and <code>a{1...3} b{1...3}</code>.</p>
+<p>OSH considers them syntax errors and aborts all brace expansion, giving you
+the same thing back: <code>{a,b}{</code> and <code>{a,b}{1...3}</code>.</p>
+<h3 id="brackets-should-be-escaped-within-character-classes">Brackets should be escaped within Character Classes</h3>
+<p>Don't use ambiguous syntax for a character class consisting of a single bracket
+character.</p>
+<p>No:</p>
+<pre><code>echo [[]
+echo []]
+</code></pre>
+<p>Yes:</p>
+<pre><code>echo [\[]
+echo [\]]
+</code></pre>
+<p>The ambiguous syntax is allowed when we pass globs through to <code>libc</code>, but it's
+good practice to be explicit.</p>
+<h3 id="v-var-doesnt-allow-expressions">[[ -v var ]] doesn't allow expressions</h3>
+<p>In bash, you can use <code>[[</code> with <code>-v</code> to test whether an array contains an entry:</p>
+<pre><code>declare -a array=('' foo)
+if [[ -v array[1] ]]; then
+  echo 'exists'
+fi  # =&gt; exists
+</code></pre>
+<p>Likewise for an associative array:</p>
+<pre><code>declare -A assoc=([key]=value)
+if [[ -v assoc['key'] ]]
+  echo 'exists'
+fi  # =&gt; exists
+</code></pre>
+<p>OSH currently treats these expressions as a string, which means the status will
+be 1 (<code>false</code>).</p>
+<p>Workaround:</p>
+<pre><code>if [[ &quot;${assoc['key']:+exists}&quot; ]]; then
+  echo 'exists'
+fi  # =&gt; exists
+</code></pre>
+<p>In ysh, you can use:</p>
+<pre><code>var d = { key: 42 }
+if ('key' in d) {
+  echo 'exists'
+}  # =&gt; exists
+</code></pre>
+<h2 id="data-structures">Data Structures</h2>
+<h3 id="arrays-arent-split-inside">Arrays aren't split inside ${}</h3>
+<p>Most shells split the entries of arrays like <code>&quot;$@&quot;</code> and <code>&quot;${a[@]}&quot;</code> here:</p>
+<pre><code>echo ${undef:-&quot;$@&quot;}
+</code></pre>
+<p>In OSH, omit the quotes if you want splitting:</p>
+<pre><code>echo ${undef:-$@}
+</code></pre>
+<p>I think OSH is more consistent, but it disagrees with other shells.</p>
+<h3 id="values-are-tagged-with-types-not-locations-declare-i-a-a">Values are tagged with types, not locations (<code>declare -i -a -A</code>)</h3>
+<p>Even though there's a large common subset, OSH and bash have a different model
+for typed data.</p>
+<ul>
+<li>In OSH, <strong>values</strong> are tagged with types, which is how Python and JavaScript
+work.</li>
+<li>In bash, <strong>cells</strong> (locations for values) are tagged with types.  Everything
+is a string, but in certain contexts, strings are treated as integers or as
+structured data.</li>
+</ul>
+<p>In particular,</p>
+<ul>
+<li>The <code>-i</code> flag is a no-op in OSH.  See <a href="shell-idioms.html#remove-dynamic-parsing">Shell Idioms &gt; Remove Dynamic
+Parsing</a> for alternatives to <code>-i</code>.</li>
+<li>The <code>-a</code> and <code>-A</code> flags behave differently.  They pertain to the value, not
+the location.</li>
+</ul>
+<p>For example, these two statements are different in bash, but the same in OSH:</p>
+<pre><code>declare -A assoc     # unset cell that will LATER be an assoc array
+declare -A assoc=()  # empty associative array
+</code></pre>
+<p>In bash, you can tell the difference with <code>set -u</code>, but there's no difference
+in OSH.</p>
+<h3 id="indexed-and-associative-arrays-are-distinct">Indexed and Associative arrays are distinct</h3>
+<p>Here is how you can create arrays in OSH, in a bash-compatible way:</p>
+<pre><code>local indexed=(foo bar)
+local -a indexed=(foo bar)            # -a is redundant
+echo ${indexed[1]}                    # bar
+
+local -A assoc=(['one']=1 ['two']=2)  # -A is necessary
+echo ${assoc['one']}                  # 1
+</code></pre>
+<p>In bash, the distinction between the two is blurry, with cases like this:</p>
+<pre><code>local -A x=(foo bar)                  # -A disagrees with literal
+local -a y=(['one']=1 ['two']=2)      # -a disagrees with literal
+</code></pre>
+<p>The latter was disallowed in OSH, but <code>osh &gt;= 0.28.0</code> has started to support
+it.</p>
+<p>Notes:</p>
+<ul>
+<li>The <code>=</code> keyword is useful for gaining an understanding of the data model.</li>
+<li>See the <a href="quirks.html">Quirks</a> doc for details on how OSH uses this cleaner
+model while staying compatible with bash.</li>
+</ul>
+<h2 id="assignment-builtins">Assignment builtins</h2>
+<p>The assignment builtins are <code>export</code>, <code>readonly</code>, <code>local</code>, and
+<code>declare</code>/<code>typeset</code>.  They're parsed in 2 ways:</p>
+<ul>
+<li>Statically: to avoid word splitting in <code>declare x=$y</code> when <code>$y</code> contains
+spaces.  bash and other shells behave this way.</li>
+<li>Dynamically: to handle expressions like <code>declare $1</code> where <code>$1</code> is <code>a=b</code></li>
+</ul>
+<h3 id="builtin-declare-xy-is-a-runtime-error"><code>builtin declare x=$y</code> is a runtime error</h3>
+<p>This is because the special parsing of <code>x=$y</code> depends on the first word
+<code>declare</code>.</p>
+<h3 id="args-arent-split-or-globbed">Args aren't split or globbed</h3>
+<p>In bash, you can do unusual things with args to assignment builtins:</p>
+<pre><code>vars='a=b x=y'
+touch foo=bar.py spam=eggs.py
+
+declare $vars *.py       # assigns at least 4 variables
+echo $a       # b
+echo $x       # y
+echo $foo     # bar.py
+echo $spam    # eggs.py
+</code></pre>
+<p>In contrast, OSH doesn't split or glob args to assignment builtins.  This is
+more like the behavior of zsh.</p>
+<h2 id="pipelines">Pipelines</h2>
+<h3 id="last-pipeline-part-may-run-in-shell-process-zsh-bash-shopt-s-lastpipe">Last pipeline part may run in shell process (zsh, bash <code>shopt -s lastpipe</code>)</h3>
+<p>In this pipeline, the builtin <code>read</code> is run in the shell process, not a child
+process:</p>
+<pre><code>$ echo hi | read x
+$ echo x=$x
+x=hi  # empty in bash unless shopt -s lastpipe
+</code></pre>
+<p>If the last part is an external command, there is no difference:</p>
+<pre><code>$ ls | wc -l
+42
+</code></pre>
+<p>This is how zsh behaves, and how bash (sometimes) behaves with <code>shopt -s lastpipe</code>.</p>
+<h3 id="pipelines-cant-be-suspended-with-ctrl-z">Pipelines can't be suspended with Ctrl-Z</h3>
+<p>Because the last part may be the current shell process, the entire pipeline
+can't be suspended.</p>
+<p>OSH and zsh share this consequence of the <code>lastpipe</code> semantics.</p>
+<p>In contrast, bash's <code>shopt -s lastpipe</code> is ignored in interactive shells.</p>
+<h3 id="pipestatus-is-only-set-after-an-actual-pipeline"><code>${PIPESTATUS[@]}</code> is only set after an actual pipeline</h3>
+<p>This makes it easier to check compound status codes without worrying about them
+being &quot;clobbered&quot;.</p>
+<p>Bash will set <code>${PIPESTATUS[@]}</code> on every command, regardless of whether its a
+pipeline.</p>
+<h2 id="more-differences-at-runtime">More Differences at Runtime</h2>
+<h3 id="alias-expansion">Alias expansion</h3>
+<p>Almost all &quot;real&quot; aliases should work in OSH.  But these don't work:</p>
+<pre><code>alias left='{'
+left echo hi; }
+</code></pre>
+<p>(cases #33-#34 in <a href="../test/spec.wwz/alias.html">spec/alias</a>)</p>
+<p>or</p>
+<pre><code>alias a=
+a (( var = 0 ))
+</code></pre>
+<p>Details on the OSH parsing model:</p>
+<ol>
+<li>Your code is statically parsed into an abstract syntax tree, which contains
+many types of nodes.</li>
+<li><code>SimpleCommand</code> are the only ones that are further alias-expanded.</li>
+</ol>
+<p>For example, these result in <code>SimpleCommand</code> nodes:</p>
+<ul>
+<li><code>ls -l</code></li>
+<li><code>read -n 1</code> (normally a builtin)</li>
+<li><code>myfunc foo</code></li>
+</ul>
+<p>These don't:</p>
+<ul>
+<li><code>x=42</code></li>
+<li><code>declare -r x=42</code></li>
+<li><code>break</code>, <code>continue</code>, <code>return</code>, <code>exit</code> — as explained above, these are
+keywords and not builtins.</li>
+<li><code>{ echo one; echo two; }</code></li>
+<li><code>for</code>, <code>while</code>, <code>case</code>, functions, etc.</li>
+</ul>
+<h3 id="extended-globs-are-more-static-like-mksh-and-have-other-differences">Extended globs are more static like <code>mksh</code>, and have other differences</h3>
+<p>That is, in OSH and mksh, something like <code>echo *.@(cc|h)</code> is an extended glob.
+But <code>echo $x</code>, where <code>$x</code> contains the pattern, is not.</p>
+<p>For more details and differences, see the <a href="word-language.html#extended-glob">Extended Glob
+section</a> of the Word Language doc.</p>
+<h3 id="completion">Completion</h3>
+<p>The OSH completion API is mostly compatible with the bash completion API,
+except that it moves the <strong>responsibility for quoting</strong> out of plugins and onto
+the shell itself.  Plugins should return candidates as <code>argv</code> entries, not
+shell words.</p>
+<p>See the <a href="completion.html">completion doc</a> for details.</p>
+<h2 id="interactive-features">Interactive Features</h2>
+<h3 id="history-substitution-language">History Substitution Language</h3>
+<p>The rules for history substitution like <code>!echo</code> are simpler.  There are no
+special cases to avoid clashes with <code>${!indirect}</code> and so forth.</p>
+<p>TODO: Link to the history lexer.</p>
+
+<h2 id="links">Links</h2>
+<ul>
+<li><a href="../test/spec.wwz/survey/osh.html">OSH Spec Tests</a> run shell snippets with OSH and other
+shells to compare their behavior.</li>
+</ul>
+<p>External:</p>
+<ul>
+<li>This list may seem long, but compare the list of differences in <a href="https://www.gnu.org/software/bash/manual/html_node/Bash-POSIX-Mode.html">Bash POSIX
+Mode</a>.
+That page tells you what <code>set -o posix</code> does in bash.</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Known Differences Between OSH and Other Shells
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>==============================================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>This document is for **sophisticated shell users**.
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>You're unlikely to encounter these incompatibilities in everyday shell usage.
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>If you do, there's almost always a **simple workaround**, like adding a space
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>or a backslash.
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>OSH is meant to run all POSIX shell programs, and most bash programs.
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>&lt;!-- cmark.py expands this --&gt;
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>&lt;!-- 
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>TODO:
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>- `` as comments in sandstorm
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  # This relates to comments being EOL or not
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- Pipelines
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>  - PIPESTATUS only set when a pipeline is actually run.
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>  - zsh-like lastpipe semantics.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>--&gt;
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>## Numbers and Arithmetic
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>### printf '%d' and other numeric formats require a valid integer
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>In other shells, `printf %d invalid_integer` prints `0` and a warning.  OSH
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>gives you a runtime error.
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>&lt;!-- TODO: Probably should be strict_arith --&gt;
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>### Dynamically parsed command subs disallowed unless `shopt -s eval_unsafe_arith`
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>In shell, array locations are often dynamically parsed, and the index can have
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>command subs, which execute arbitrary code.
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>For example, if you have `code='a[$(echo 42 | tee PWNED)]'`, shells will parse
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>this data and execute it in many situations:
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>    echo $(( code ))  # dynamic parsing and evaluation in bash, mksh, zsh
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>    unset $code
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    printf -v $code hi
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>    echo ${!code}
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>OSH disallows this by default.  If you want this behavior, you can turn on
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>`shopt -s eval_unsafe_arith`.
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>Related: [A 30-year-old security problem](https://www.oilshell.org/blog/2019/01/18.html#a-story-about-a-30-year-old-security-problem)
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>## Static Parsing Differences
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>This section describes differences related to [static
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>parsing](http://www.oilshell.org/blog/2016/10/22.html).  OSH avoids the
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>dynamic parsing of most shells.
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>(Note: This section should encompass all the failures from the [wild
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>tests](http://oilshell.org/cross-ref.html?tag=wild-test#wild-test) and [spec
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>tests](http://oilshell.org/cross-ref.html?tag=spec-test#spec-test).
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>### Strings vs. Bare words in array indices
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>Strings should be quoted inside array indices:
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>No:
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>    "${SETUP_STATE[$err.cmd]}"
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>Yes:
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>    "${SETUP_STATE["$err.cmd"]}"
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>When unquoted, the period causes an ambiguity with respect to regular arrays
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>vs. associative arrays.  See [Parsing Bash is
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>Undecidable](https://www.oilshell.org/blog/2016/10/20.html) (2016).
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>- [OILS-ERR-101](error-catalog.html#oils-err-101) explains more ways to fix
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>  this.
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>### Subshell in command sub - `$((` versus `$( (`
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>You can have a subshell `(` in a command sub `$(`, but it usually doesn't make
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>sense.
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>In OSH you need a space after `$(`, so it would be `$( (`.
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>characters `$((` always start an arith sub.
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>No:
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>    $((cd / &amp;&amp; ls))
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>Yes:
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>    $( (cd / &amp;&amp; ls) )   # Valid but usually doesn't make sense.
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>    $({ cd / &amp;&amp; ls; })  # Use {} for grouping, not ().  Note trailing ;
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    $(cd / &amp;&amp; ls)       # Even better
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>### Nested Subshells - `((` versus `( (`
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>You should never need nested subshells with `((` in Bourne shell or Oils.
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>If you do, you should add a space with `( (` instead of `((`, similar to the
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>issue above.
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>In OSH, `((` always starts bash-style arithmetic.
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>---
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>The only place I see `((` arise is when shell users try to use `( )` to mean
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>**grouping**, because they are used to C or Python.
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>But it means **subshell**, not grouping.  In shell, `{ }` is the way to group
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>commands.
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>No:
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>    if ((test -f a || test -f b) &amp;&amp; grep foo c); then
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>      echo ok
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>    fi
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>Allowed, but not what you want:
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>    if ( (test -f a || test -f b) &amp;&amp; grep foo c); then
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>      echo ok
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>    fi
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>Yes:
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>    if { test -f a || test -f b; } &amp;&amp; grep foo c; then
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>      echo ok
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>    fi
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>### Extended glob vs. Negation of boolean expression
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>The OSH parser distinguishes these two constructs with a space:
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>- `[[ !(a == a) ]]` is an extended glob.
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>- `[[ ! (a == a) ]]` is the negation of an equality test.
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>In bash, the parsing of such expressions depends on `shopt -s extglob`.  In
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>OSH, `shopt -s extglob` is accepted, but doesn't affect parsing.
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>### Here doc terminators must be on their own line
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>Lines like `EOF]` or `EOF)` don't end here docs.  The delimiter must be on its
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>own line.
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>No:
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>    a=$(cat &lt;&lt;EOF
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>    abc
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>    EOF)
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>    a=$(cat &lt;&lt;EOF
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>    abc
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>    EOF  # this is not a comment; it makes the EOF delimiter invalid
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>    )
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>Yes:
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>    a=$(cat &lt;&lt;EOF
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>    abc
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>    EOF
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>    )  # this is actually a comment
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>### Spaces aren't allowed in LHS indices
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>Bash allows:
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>    a[1 + 2 * 3]=value
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>OSH only allows:
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>    a[1+2*3]=value
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>because it parses with limited lookahead.  The first line would result in the
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>execution of a command named `a[1`.
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>### break / continue / return are keywords, not builtins
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>This means that they aren't "dynamic":
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>    b=break
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>    while true; do
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>      $b  # doesn't break in OSH
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>    done
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>Static control flow will allow static analysis of shell scripts.
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>(Test cases are in [spec/loop][]).
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>### OSH has more builtins, which shadow external commands
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>For example, `append` is a builtin in OSH, but not in `bash`.  Use `env append`
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>or `/path/to/append` if you want to run an external command.
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>(Note that a user-defined proc `append` takes priority over the builtin
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>`append`.)
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>### OSH has more keywords, which shadow builtins, functions, and commands
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>In contrast with builtins, **keywords** affect shell parsing.
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>For example, `func` is a keyword in OSH, but not in `bash`.  To run a command
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>named `func`, use `command func arg1`.
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>Note that all shells have extensions that cause this issue.  For example, `[[`
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>is a keyword in `bash` but not in POSIX shell.
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>## Later Parsing Differences
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>These differences occur in subsequent stages of parsing, or in runtime parsing.
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>### Brace expansion is all or nothing
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>No:
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>    {a,b}{        # what does the second { mean?
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>    {a,b}{1...3}  # 3 dots instead of 2
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>Yes:
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>    {a,b}\{
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>    {a,b}\{1...3\}
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>bash will do a **partial expansion** in the former cases, giving you `a{ b{`
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>and `a{1...3} b{1...3}`.
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>OSH considers them syntax errors and aborts all brace expansion, giving you
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>the same thing back: `{a,b}{` and `{a,b}{1...3}`.
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>### Brackets should be escaped within Character Classes
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>Don't use ambiguous syntax for a character class consisting of a single bracket
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>character.
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>No:
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>    echo [[]
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>    echo []]
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>Yes:
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>    echo [\[]
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>    echo [\]]
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>The ambiguous syntax is allowed when we pass globs through to `libc`, but it's
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>good practice to be explicit.
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>### [[ -v var ]] doesn't allow expressions
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>In bash, you can use `[[` with `-v` to test whether an array contains an entry:
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>    declare -a array=('' foo)
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>    if [[ -v array[1] ]]; then
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>      echo 'exists'
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>    fi  # =&gt; exists
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>Likewise for an associative array:
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>    declare -A assoc=([key]=value)
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>    if [[ -v assoc['key'] ]]
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>      echo 'exists'
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>    fi  # =&gt; exists
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>OSH currently treats these expressions as a string, which means the status will
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>be 1 (`false`).
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>Workaround:
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>    if [[ "${assoc['key']:+exists}" ]]; then
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>      echo 'exists'
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>    fi  # =&gt; exists
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>In ysh, you can use:
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>    var d = { key: 42 }
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>    if ('key' in d) {
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>      echo 'exists'
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>    }  # =&gt; exists
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>## Data Structures
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>### Arrays aren't split inside ${}
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>Most shells split the entries of arrays like `"$@"` and `"${a[@]}"` here:
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>    echo ${undef:-"$@"}
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>In OSH, omit the quotes if you want splitting:
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>    echo ${undef:-$@}
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>I think OSH is more consistent, but it disagrees with other shells.
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>### Values are tagged with types, not locations (`declare -i -a -A`)
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>Even though there's a large common subset, OSH and bash have a different model
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>for typed data.
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>- In OSH, **values** are tagged with types, which is how Python and JavaScript
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>  work.
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>- In bash, **cells** (locations for values) are tagged with types.  Everything
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>  is a string, but in certain contexts, strings are treated as integers or as
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>  structured data.
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>In particular,
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>- The `-i` flag is a no-op in OSH.  See [Shell Idioms &gt; Remove Dynamic
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>  Parsing](shell-idioms.html#remove-dynamic-parsing) for alternatives to `-i`.
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>- The `-a` and `-A` flags behave differently.  They pertain to the value, not
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>  the location.
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>For example, these two statements are different in bash, but the same in OSH:
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>    declare -A assoc     # unset cell that will LATER be an assoc array
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>    declare -A assoc=()  # empty associative array
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>In bash, you can tell the difference with `set -u`, but there's no difference
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>in OSH.
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>### Indexed and Associative arrays are distinct
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>Here is how you can create arrays in OSH, in a bash-compatible way:
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>    local indexed=(foo bar)
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>    local -a indexed=(foo bar)            # -a is redundant
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>    echo ${indexed[1]}                    # bar
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>    local -A assoc=(['one']=1 ['two']=2)  # -A is necessary
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>    echo ${assoc['one']}                  # 1
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>In bash, the distinction between the two is blurry, with cases like this:
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>    local -A x=(foo bar)                  # -A disagrees with literal
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>    local -a y=(['one']=1 ['two']=2)      # -a disagrees with literal
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>The latter was disallowed in OSH, but `osh &gt;= 0.28.0` has started to support
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>it.
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>Notes:
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>- The `=` keyword is useful for gaining an understanding of the data model.
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>- See the [Quirks](quirks.html) doc for details on how OSH uses this cleaner
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>  model while staying compatible with bash.
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>## Assignment builtins
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>The assignment builtins are `export`, `readonly`, `local`, and
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>`declare`/`typeset`.  They're parsed in 2 ways:
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>- Statically: to avoid word splitting in `declare x=$y` when `$y` contains
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>  spaces.  bash and other shells behave this way.
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>- Dynamically: to handle expressions like `declare $1` where `$1` is `a=b`
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>### `builtin declare x=$y` is a runtime error
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>This is because the special parsing of `x=$y` depends on the first word
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>`declare`.
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>### Args aren't split or globbed
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>In bash, you can do unusual things with args to assignment builtins:
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>    vars='a=b x=y'
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>    touch foo=bar.py spam=eggs.py
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>    declare $vars *.py       # assigns at least 4 variables
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>    echo $a       # b
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>    echo $x       # y
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>    echo $foo     # bar.py
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>    echo $spam    # eggs.py
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>In contrast, OSH doesn't split or glob args to assignment builtins.  This is
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>more like the behavior of zsh.
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>## Pipelines
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>### Last pipeline part may run in shell process (zsh, bash `shopt -s lastpipe`)
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>In this pipeline, the builtin `read` is run in the shell process, not a child
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>process:
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>    $ echo hi | read x
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>    $ echo x=$x
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>    x=hi  # empty in bash unless shopt -s lastpipe
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>If the last part is an external command, there is no difference:
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>    $ ls | wc -l
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>    42
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>This is how zsh behaves, and how bash (sometimes) behaves with `shopt -s
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>lastpipe`.
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>  
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>### Pipelines can't be suspended with Ctrl-Z
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>Because the last part may be the current shell process, the entire pipeline
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>can't be suspended.
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>OSH and zsh share this consequence of the `lastpipe` semantics.
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>In contrast, bash's `shopt -s lastpipe` is ignored in interactive shells.
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>### `${PIPESTATUS[@]}` is only set after an actual pipeline
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>This makes it easier to check compound status codes without worrying about them
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>being "clobbered".
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>Bash will set `${PIPESTATUS[@]}` on every command, regardless of whether its a
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>pipeline.
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>## More Differences at Runtime
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>### Alias expansion
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>Almost all "real" aliases should work in OSH.  But these don't work:
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>    alias left='{'
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>    left echo hi; }
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>(cases #33-#34 in [spec/alias][])
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>or
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>    alias a=
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>    a (( var = 0 ))
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>Details on the OSH parsing model:
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>1. Your code is statically parsed into an abstract syntax tree, which contains
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>   many types of nodes.
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>2. `SimpleCommand` are the only ones that are further alias-expanded.
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>For example, these result in `SimpleCommand` nodes:
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>- `ls -l` 
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>- `read -n 1` (normally a builtin)
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>- `myfunc foo`
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>These don't:
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>- `x=42`
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>- `declare -r x=42`
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>- `break`, `continue`, `return`, `exit` &amp;mdash; as explained above, these are
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>  keywords and not builtins.
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>- `{ echo one; echo two; }`
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>- `for`, `while`, `case`, functions, etc.
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>### Extended globs are more static like `mksh`, and have other differences
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>That is, in OSH and mksh, something like `echo *.@(cc|h)` is an extended glob.
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>But `echo $x`, where `$x` contains the pattern, is not.
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>For more details and differences, see the [Extended Glob
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>section](word-language.html#extended-glob) of the Word Language doc.
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>### Completion
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>The OSH completion API is mostly compatible with the bash completion API,
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>except that it moves the **responsibility for quoting** out of plugins and onto
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>the shell itself.  Plugins should return candidates as `argv` entries, not
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>shell words.
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>See the [completion doc](completion.html) for details.
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>## Interactive Features
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>### History Substitution Language
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>The rules for history substitution like `!echo` are simpler.  There are no
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>special cases to avoid clashes with `${!indirect}` and so forth.
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>TODO: Link to the history lexer.
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>&lt;!--
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>TODO: we want to make history more statically parsed.  Should test the ZSH
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>parser.
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>--&gt;
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>## Links
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>- [OSH Spec Tests](../test/spec.wwz/survey/osh.html) run shell snippets with OSH and other
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>  shells to compare their behavior.
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>External:
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>- This list may seem long, but compare the list of differences in [Bash POSIX
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>  Mode](https://www.gnu.org/software/bash/manual/html_node/Bash-POSIX-Mode.html).
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>  That page tells you what `set -o posix` does in bash.
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>[spec/command-sub]: ../test/spec.wwz/command-sub.html
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>[spec/loop]: ../test/spec.wwz/loop.html
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>[spec/alias]: ../test/spec.wwz/alias.html
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#numbers-and-arithmetic">Numbers and Arithmetic</a>
+<a class="ind1" href="#printf-d-and-other-numeric-formats-require-a-valid-integer">printf '%d' and other numeric formats require a valid integer</a>
+<a class="ind1" href="#dynamically-parsed-command-subs-disallowed-unless-shopt-s-eval_unsafe_arith">Dynamically parsed command subs disallowed unless <code>shopt -s eval_unsafe_arith</code></a>
+<a class="ind0" href="#static-parsing-differences">Static Parsing Differences</a>
+<a class="ind1" href="#strings-vs-bare-words-in-array-indices">Strings vs. Bare words in array indices</a>
+<a class="ind1" href="#subshell-in-command-sub-versus">Subshell in command sub - <code>$((</code> versus <code>$( (</code></a>
+<a class="ind1" href="#nested-subshells-versus">Nested Subshells - <code>((</code> versus <code>( (</code></a>
+<a class="ind1" href="#extended-glob-vs-negation-of-boolean-expression">Extended glob vs. Negation of boolean expression</a>
+<a class="ind1" href="#here-doc-terminators-must-be-on-their-own-line">Here doc terminators must be on their own line</a>
+<a class="ind1" href="#spaces-arent-allowed-in-lhs-indices">Spaces aren't allowed in LHS indices</a>
+<a class="ind1" href="#break-continue-return-are-keywords-not-builtins">break / continue / return are keywords, not builtins</a>
+<a class="ind1" href="#osh-has-more-builtins-which-shadow-external-commands">OSH has more builtins, which shadow external commands</a>
+<a class="ind1" href="#osh-has-more-keywords-which-shadow-builtins-functions-and-commands">OSH has more keywords, which shadow builtins, functions, and commands</a>
+<a class="ind0" href="#later-parsing-differences">Later Parsing Differences</a>
+<a class="ind1" href="#brace-expansion-is-all-or-nothing">Brace expansion is all or nothing</a>
+<a class="ind1" href="#brackets-should-be-escaped-within-character-classes">Brackets should be escaped within Character Classes</a>
+<a class="ind1" href="#v-var-doesnt-allow-expressions">[[ -v var ]] doesn't allow expressions</a>
+<a class="ind0" href="#data-structures">Data Structures</a>
+<a class="ind1" href="#arrays-arent-split-inside">Arrays aren't split inside ${}</a>
+<a class="ind1" href="#values-are-tagged-with-types-not-locations-declare-i-a-a">Values are tagged with types, not locations (<code>declare -i -a -A</code>)</a>
+<a class="ind1" href="#indexed-and-associative-arrays-are-distinct">Indexed and Associative arrays are distinct</a>
+<a class="ind0" href="#assignment-builtins">Assignment builtins</a>
+<a class="ind1" href="#builtin-declare-xy-is-a-runtime-error"><code>builtin declare x=$y</code> is a runtime error</a>
+<a class="ind1" href="#args-arent-split-or-globbed">Args aren't split or globbed</a>
+<a class="ind0" href="#pipelines">Pipelines</a>
+<a class="ind1" href="#last-pipeline-part-may-run-in-shell-process-zsh-bash-shopt-s-lastpipe">Last pipeline part may run in shell process (zsh, bash <code>shopt -s lastpipe</code>)</a>
+<a class="ind1" href="#pipelines-cant-be-suspended-with-ctrl-z">Pipelines can't be suspended with Ctrl-Z</a>
+<a class="ind1" href="#pipestatus-is-only-set-after-an-actual-pipeline"><code>${PIPESTATUS[@]}</code> is only set after an actual pipeline</a>
+<a class="ind0" href="#more-differences-at-runtime">More Differences at Runtime</a>
+<a class="ind1" href="#alias-expansion">Alias expansion</a>
+<a class="ind1" href="#extended-globs-are-more-static-like-mksh-and-have-other-differences">Extended globs are more static like <code>mksh</code>, and have other differences</a>
+<a class="ind1" href="#completion">Completion</a>
+<a class="ind0" href="#interactive-features">Interactive Features</a>
+<a class="ind1" href="#history-substitution-language">History Substitution Language</a>
+<a class="ind0" href="#links">Links</a>
+<div class="file-counts"> 511 lines, 320 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

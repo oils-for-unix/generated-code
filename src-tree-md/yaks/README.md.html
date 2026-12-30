@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>yaks/README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">yaks</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/yaks/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#goals">Goals</a>
+<a class="ind1" href="#why-compile-to-c">Why Compile to C++?</a>
+<a class="ind1" href="#more-issues-with-mycpp-i-want-to-address">More Issues with mycpp I want to address</a>
+<a class="ind0" href="#end-goal">End Goal</a>
+<a class="ind0" href="#implementation-strategy-it-requires-bootstrapping">Implementation Strategy - It Requires Bootstrapping</a>
+<a class="ind0" href="#notes">Notes</a>
+<a class="ind1" href="#nil8-features">NIL8 Features</a>
+<a class="ind1" href="#line-wrapping">Line Wrapping</a>
+<a class="ind0" href="#first-words">First Words</a>
+<a class="ind1" href="#py_foo-for-mycpp-ambiguities"><code>PY_foo</code> for mycpp ambiguities</a>
+<a class="ind1" href="#other-issues">Other Issues</a>
+<div class="file-counts"> 320 lines, 222 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Yaks</h1>
+<p>A minimal, TYPED language that compiles to the mycpp runtime.</p>
+<ul>
+<li>It uses NIL8 for its syntax
+<ul>
+<li>It's a Lisp-ish IR, but the semantics are imperative.  (WebAssembly also
+has a Lispy text format, but is imperative.)</li>
+</ul>
+</li>
+<li>It can be written by hand, and easily read by humans.
+<ul>
+<li><code>(func f [] (var [x Int] 42))</code> etc.</li>
+<li>See <code>oilshell/yaks</code> experiment in TypeScript.</li>
+</ul>
+</li>
+<li>It can also be generated in a LOSSLESS way from other languages, like Python
+<ul>
+<li>So that we can generate precise type errors that point back to Python source code</li>
+<li>File, Line, Column</li>
+<li>We will probably split files into spans/Tokens like
+<code>doctools/micro-syntax.md</code>.  And then the tree can refer to this linear
+list.</li>
+</ul>
+</li>
+</ul>
+<h2 id="goals">Goals</h2>
+<p>Medium-term goals:</p>
+<ul>
+<li>Get rid of dependence on (old version of) MyPy!
+<ul>
+<li>this is causing build problems, e.g. on Fedora</li>
+</ul>
+</li>
+<li>Type check and run bin/{osh,ysh} in less than <strong>one second</strong>.
+<ul>
+<li>Similar to my <code>deno check &amp;&amp; deno run</code> experience (which was on a tiny
+codebase; maybe it wasn't that fast.)</li>
+</ul>
+</li>
+</ul>
+<p>Non-Goal: change the source language of Oils.</p>
+<ul>
+<li>For the immediate future, it will still be in Python 2 with type comments.
+<ul>
+<li>Contributors will be able to see a familiar language.</li>
+<li>We just got the yapf formatter working, etc.</li>
+</ul>
+</li>
+</ul>
+<h3 id="why-compile-to-c">Why Compile to C++?</h3>
+<p>To be fast.  Language processors should be written in AOT -compiled languages:</p>
+<ul>
+<li><a href="https://news.ycombinator.com/item?id=35045520">https://news.ycombinator.com/item?id=35045520</a></li>
+</ul>
+<p><code>pea/TEST.sh</code> shows that</p>
+<ul>
+<li>parsing all of Oils serially (wiht Python 3 ast.parse()) takes 410 ms.</li>
+<li>Pickling also takes some time.</li>
+<li>Unpickling takes time</li>
+</ul>
+<h3 id="more-issues-with-mycpp-i-want-to-address">More Issues with mycpp I want to address</h3>
+<ul>
+<li>speed of Python dev build
+<ul>
+<li>type check and run Python in 1 second</li>
+</ul>
+</li>
+<li>speed of C++ build
+<ul>
+<li>type check, generate multiple C++ MODULES, compile the whole program in
+say 5-10 seconds.  I think it's more like 30 seconds now.</li>
+</ul>
+</li>
+<li>rooting: can be optimize it, not generate 480 KB of StackRoots or wahtever
+<ul>
+<li>this requires analyzing the call graph</li>
+</ul>
+</li>
+<li>MODULES and dependencies -- may require re-organizing the Oils codebase
+itself.
+<ul>
+<li>cpp/preamble.h is a hack.</li>
+<li>This includes things like &quot;system&quot; deps like ENOENT and fork(), etc.</li>
+</ul>
+</li>
+</ul>
+<h2 id="end-goal">End Goal</h2>
+<ul>
+<li><code>pea/pea_main.py</code> (written in Python 3!) exports Yaks for the ~40-50K lines
+of Python 2 code in ~300-400 ms.</li>
+<li>I think ASDL also needs to exports Yaks.
+<ul>
+<li>so we can build a symbol table</li>
+</ul>
+</li>
+<li><code>pea/pea.yaks</code> is compiled to C++.  We use Ninja for that.
+<ul>
+<li>How long will a non-incremental build take?  I think this should be like
+<ul>
+<li>500 lines for the reader/front end,</li>
+<li>1000-3000 lines for the type checker?</li>
+<li>1000-3000 lines for the C++ code generator?</li>
+</ul>
+</li>
+<li>Plus 4000 lines of the mycpp runtime</li>
+<li>So I hope this will take just 1 second to compile and LINK.  Unit tests
+against mycpp seem sto take about 1 second, so it could be comparable.</li>
+</ul>
+</li>
+</ul>
+<p>Then</p>
+<ul>
+<li><code>pea/pea_main.py | yaks check</code> type checks Oils in 1 second, and then you run
+<code>bin/osh</code>.</li>
+<li><code>pea/pea_main.py | yaks cpp</code> generates C++ in one second
+<ul>
+<li>then it should take 5-10 seconds to compile the output in Ninja.</li>
+</ul>
+</li>
+<li>Then you run <code>_bin/cxx-dbg/osh</code></li>
+</ul>
+<h2 id="implementation-strategy-it-requires-bootstrapping">Implementation Strategy - It Requires Bootstrapping</h2>
+<p>Let's minimize the stuff we need to write twice.</p>
+<ul>
+<li>
+<p>Write the first pass &quot;yaks0&quot; in Python 2 with re2c and ASDL.</p>
+<ul>
+<li>uses the NIL8 parser</li>
+<li>custom transformer from nil8.asdl -&gt; yaks.asdl</li>
+<li>then print C++ directly with no type checking</li>
+</ul>
+</li>
+<li>
+<p>Then I think you can write &quot;myyaks&quot; ?</p>
+<ul>
+<li>It's a single mycpp pass that outputs Yaks, with all the type information?</li>
+</ul>
+</li>
+</ul>
+<p>OLDER</p>
+<ul>
+<li>
+<p>then rewrite all of that in Yaks itself???</p>
+<ul>
+<li>lexer - does it invoke re2c directly?  No Python</li>
+<li>parser - with infix rule</li>
+<li>transform</li>
+<li>print</li>
+</ul>
+</li>
+<li>
+<p>then translate Python 2 to Yaks, and type check that</p>
+<ul>
+<li>first use MyPy?  does that make sense?  I think so.
+<ul>
+<li>you preserve all the hacks</li>
+<li>REDUCE MYCPP TO A SINGLE PASS TO YAKS</li>
+<li>all passes go over yaks, not over MyPy
+<ul>
+<li>const pass, forward decl pass, etc.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>then run it on itself!</p>
+</li>
+<li>
+<p>then run it on Oils</p>
+</li>
+<li>
+<p>then add your own type checker</p>
+<ul>
+<li>go from <code>pea/pea_main.py</code> with the Python 2 AST to Yaks directly, without MyPy</li>
+</ul>
+</li>
+</ul>
+<p>So you could have:</p>
+<ul>
+<li><code>yaks/{yaks_main.py,yaks.asdl}</code> -&gt; generates mycpp C++ from <code>test.yaks</code>
+<ul>
+<li>copy mycpp/examples</li>
+<li>{lex,read,transform,cppgen}.py</li>
+</ul>
+</li>
+<li><code>yaks/yaks_main.yaks</code> -&gt; generates mycpp C++ from <code>oils-for-unix.yaks</code>, which
+is the CST dump of Python 2 !!!
+<ul>
+<li>{lex,read,transform,check,cppgen}.yaks -- add type checker here</li>
+</ul>
+</li>
+<li><code>pea/py2_to_yaks.py</code>?
+<ul>
+<li>I guess this dumps yaks directly?  Or is there another step?</li>
+<li>So we can use that type checker.  We're only writing a single type checker?</li>
+<li>Yaks will have to be expanded with <code>class with</code> and all that.</li>
+</ul>
+</li>
+</ul>
+<p>OK that's a little weird.  Why not just stick with all Python?  Because:</p>
+<ul>
+<li><code>pea.yaks</code> has to be FAST!</li>
+<li>Python has some weaknesses, like you need this extra ASDL</li>
+</ul>
+<p>Although I suppose you could consider typed Python 3 or something?</p>
+<p>That has proper declarations.  But you would still need ASDL.</p>
+<h2 id="notes">Notes</h2>
+<h3 id="nil8-features">NIL8 Features</h3>
+<ul>
+<li>Might want multiline strings that are indented
+<ul>
+<li>for printing blocks of C++</li>
+</ul>
+</li>
+</ul>
+<h3 id="line-wrapping">Line Wrapping</h3>
+<p>How do we make the output wrapped to 80 columns?  We need some kind of limit</p>
+<ul>
+<li>ASDL has an ad hoc function I borrowed from CPython
+<ul>
+<li>it doesn't work all the time</li>
+</ul>
+</li>
+</ul>
+<h2 id="first-words">First Words</h2>
+<p>Operators for names:</p>
+<pre><code>(obj.field)
+(obj..method)      # not -&gt; because it conflicts with C syntax?  
+                   # We might want values and methods
+(namespace::func)
+</code></pre>
+<p>Arithmetic:</p>
+<pre><code>(+ 1 2) et.c
+
+# + - / * %
+# ^ &amp; |
+# unary ~
+
+a,42   is a[42]
+
+(== 3 4)
+(&lt;  3 4)
+(&lt;= 3 4)
+(&gt;  3 4)
+(&gt;= 3 4)
+</code></pre>
+<p>Boolean:</p>
+<pre><code>(not true)
+(and true true)
+(or false false)
+</code></pre>
+<p>Only 1 top level keyword:</p>
+<pre><code># Everything lives in a module.
+(module osh
+  ...
+)
+(module ysh
+  ...
+)
+</code></pre>
+<p>How do we do import and export?  Do we have a require/provide kind of things?</p>
+<p>Does this replace Ninja?  Info is duplicated in C++ and Ninja.</p>
+<p>Module-level keywords:</p>
+<pre><code>(global [s Str] &quot;123&quot;)
+
+(func main [x Int] ...)
+
+(class Foo
+  (construct Foo [x Int] ...)  
+  (method main [x Str] ...)
+
+  (member x Int)
+  # Or you could do this I suppose
+
+  [x Int]
+  [y Int]
+)
+
+# Do we need something special for
+# There could be a macro that desugars this
+
+(class ctx_Foo
+  (construct ctx_Foo)
+  (method __enter__  # no-op
+    ...
+    )
+  (method __exit__
+)
+</code></pre>
+<p>Within functions:</p>
+<pre><code>(var [x Str] &quot;123&quot;)
+
+# function call
+(print &quot;hi&quot;)
+
+# or maybe
+(call print &quot;hi&quot;)
+
+(if true (print &quot;true&quot;) (print &quot;false&quot;))
+
+(while true
+  (print &quot;hi&quot;)
+)
+
+(foreach  # not like for in C, that could be separate
+
+(switch x
+  (case [1 2 3]
+    (call print &quot;num&quot;)
+    (call print &quot;hi&quot;)
+  )
+  (case [4 5 6]
+    (call print &quot;num&quot;)
+    (call print &quot;hi&quot;)
+  )
+)
+
+(break)
+(continue)
+(return 42)
+</code></pre>
+<p>Special within functions:</p>
+<pre><code>(tagswitch (call obj..tag)  # method call I guess
+  (case command_e.Simple
+    (call print &quot;simple&quot;)
+  )
+  (case command_e::Pipeline  # maybe use ::
+    (call print &quot;pipe&quot;)
+  )
+)
+
+(with (call ctx_Foo a b) 
+  (call print &quot;hi&quot;)
+)
+</code></pre>
+<p>Not used in mycpp, but could be in other C++ code generators:</p>
+<pre><code>(&amp; i)  # address of
+(* pi)  # pointer dereference
+</code></pre>
+<h3 id="py_foo-for-mycpp-ambiguities"><code>PY_foo</code> for mycpp ambiguities</h3>
+<p>I think there can be a separate pass that resolves this?</p>
+<p>Export</p>
+<pre><code>t(x)
+(PY_call t x)
+</code></pre>
+<p>Then this gets turned into EITHER:</p>
+<pre><code>(call t x)
+(call [Alloc t] x)
+</code></pre>
+<p>I think it depends on the symbol table.</p>
+<p>Likewise if you have</p>
+<pre><code>x.y()
+</code></pre>
+<p>That has to be</p>
+<pre><code>(call (PY_attr x y))
+</code></pre>
+<p>Turn it into either</p>
+<pre><code>(call x-&gt;y)  # obj-&gt;member
+(call x::y)  # namespace::func
+</code></pre>
+<p>More</p>
+<ul>
+<li><code>PY_cast</code> -&gt; <code>reinterpret_cast</code> or <code>static_cast</code></li>
+</ul>
+<h3 id="other-issues">Other Issues</h3>
+<ul>
+<li>C++ nested scope vs. flat function scope</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Yaks
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>====
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>A minimal, TYPED language that compiles to the mycpp runtime.
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>- It uses NIL8 for its syntax
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>   - It's a Lisp-ish IR, but the semantics are imperative.  (WebAssembly also
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>     has a Lispy text format, but is imperative.)
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>- It can be written by hand, and easily read by humans.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>  - `(func f [] (var [x Int] 42))` etc.
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>  - See `oilshell/yaks` experiment in TypeScript.
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>- It can also be generated in a LOSSLESS way from other languages, like Python
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>  - So that we can generate precise type errors that point back to Python source code
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>  - File, Line, Column 
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>  - We will probably split files into spans/Tokens like
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>    `doctools/micro-syntax.md`.  And then the tree can refer to this linear
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>    list.
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>## Goals
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>Medium-term goals:
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>- Get rid of dependence on (old version of) MyPy!
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  - this is causing build problems, e.g. on Fedora
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>- Type check and run bin/{osh,ysh} in less than **one second**.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>  - Similar to my `deno check &amp;&amp; deno run` experience (which was on a tiny
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>    codebase; maybe it wasn't that fast.)
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>Non-Goal: change the source language of Oils.
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>- For the immediate future, it will still be in Python 2 with type comments.
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>  - Contributors will be able to see a familiar language.
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>  - We just got the yapf formatter working, etc.
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>### Why Compile to C++?
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>To be fast.  Language processors should be written in AOT -compiled languages:
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>- &lt;https://news.ycombinator.com/item?id=35045520&gt;
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>`pea/TEST.sh` shows that 
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>- parsing all of Oils serially (wiht Python 3 ast.parse()) takes 410 ms.
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>- Pickling also takes some time.
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>- Unpickling takes time
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>### More Issues with mycpp I want to address
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>- speed of Python dev build
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>  - type check and run Python in 1 second
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>- speed of C++ build
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>  - type check, generate multiple C++ MODULES, compile the whole program in
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    say 5-10 seconds.  I think it's more like 30 seconds now.
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>- rooting: can be optimize it, not generate 480 KB of StackRoots or wahtever
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>  - this requires analyzing the call graph
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>- MODULES and dependencies -- may require re-organizing the Oils codebase
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>itself.
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>  - cpp/preamble.h is a hack.
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>  - This includes things like "system" deps like ENOENT and fork(), etc.
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>## End Goal
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>- `pea/pea_main.py` (written in Python 3!) exports Yaks for the ~40-50K lines
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>  of Python 2 code in ~300-400 ms.
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- I think ASDL also needs to exports Yaks.
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>  - so we can build a symbol table
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>- `pea/pea.yaks` is compiled to C++.  We use Ninja for that.
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>  - How long will a non-incremental build take?  I think this should be like
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    - 500 lines for the reader/front end, 
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>    - 1000-3000 lines for the type checker?
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>    - 1000-3000 lines for the C++ code generator?
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>  - Plus 4000 lines of the mycpp runtime
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>  - So I hope this will take just 1 second to compile and LINK.  Unit tests
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    against mycpp seem sto take about 1 second, so it could be comparable.
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>Then
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>- `pea/pea_main.py | yaks check` type checks Oils in 1 second, and then you run
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>  `bin/osh`.
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>- `pea/pea_main.py | yaks cpp` generates C++ in one second
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  - then it should take 5-10 seconds to compile the output in Ninja.
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>- Then you run `_bin/cxx-dbg/osh`
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>## Implementation Strategy - It Requires Bootstrapping
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>Let's minimize the stuff we need to write twice.
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>- Write the first pass "yaks0" in Python 2 with re2c and ASDL.
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>  - uses the NIL8 parser
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>  - custom transformer from nil8.asdl -&gt; yaks.asdl
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>  - then print C++ directly with no type checking
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>- Then I think you can write "myyaks" ?
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>  - It's a single mycpp pass that outputs Yaks, with all the type information?
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>OLDER
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>- then rewrite all of that in Yaks itself???
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>  - lexer - does it invoke re2c directly?  No Python
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>  - parser - with infix rule
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>  - transform
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>  - print
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>- then translate Python 2 to Yaks, and type check that
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>  - first use MyPy?  does that make sense?  I think so.
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>    - you preserve all the hacks
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>    - REDUCE MYCPP TO A SINGLE PASS TO YAKS
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    - all passes go over yaks, not over MyPy
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>      - const pass, forward decl pass, etc.
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>- then run it on itself!
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>- then run it on Oils
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>- then add your own type checker
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>  - go from `pea/pea_main.py` with the Python 2 AST to Yaks directly, without MyPy
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>So you could have:
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>- `yaks/{yaks_main.py,yaks.asdl}` -&gt; generates mycpp C++ from `test.yaks`
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>  - copy mycpp/examples
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>  - {lex,read,transform,cppgen}.py
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>- `yaks/yaks_main.yaks` -&gt; generates mycpp C++ from `oils-for-unix.yaks`, which
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>  is the CST dump of Python 2 !!!  
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>  - {lex,read,transform,check,cppgen}.yaks -- add type checker here
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>- `pea/py2_to_yaks.py`?
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>  - I guess this dumps yaks directly?  Or is there another step?
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>  - So we can use that type checker.  We're only writing a single type checker?
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>  - Yaks will have to be expanded with `class with` and all that.
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>OK that's a little weird.  Why not just stick with all Python?  Because:
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>- `pea.yaks` has to be FAST!
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>- Python has some weaknesses, like you need this extra ASDL
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>Although I suppose you could consider typed Python 3 or something?
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>That has proper declarations.  But you would still need ASDL.
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>## Notes
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>### NIL8 Features
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>- Might want multiline strings that are indented
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>  - for printing blocks of C++
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>### Line Wrapping
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>How do we make the output wrapped to 80 columns?  We need some kind of limit
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>- ASDL has an ad hoc function I borrowed from CPython
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>  - it doesn't work all the time
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>## First Words
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>Operators for names:
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>    (obj.field)
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>    (obj..method)      # not -&gt; because it conflicts with C syntax?  
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>                       # We might want values and methods
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>    (namespace::func)
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>Arithmetic:
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>    (+ 1 2) et.c
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>    # + - / * %
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>    # ^ &amp; |
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>    # unary ~
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>    a,42   is a[42]
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>    (== 3 4)
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>    (&lt;  3 4)
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>    (&lt;= 3 4)
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>    (&gt;  3 4)
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>    (&gt;= 3 4)
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>Boolean:
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>    (not true)
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>    (and true true)
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>    (or false false)
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>Only 1 top level keyword:
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>    # Everything lives in a module.
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>    (module osh
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>      ...
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>    )
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>    (module ysh
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>      ...
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>    )
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>How do we do import and export?  Do we have a require/provide kind of things?
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>Does this replace Ninja?  Info is duplicated in C++ and Ninja.
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>Module-level keywords:
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>    (global [s Str] "123")
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>    (func main [x Int] ...)
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>    (class Foo
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>      (construct Foo [x Int] ...)  
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>      (method main [x Str] ...)
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>      (member x Int)
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>      # Or you could do this I suppose
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>      [x Int]
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>      [y Int]
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>    )
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>    # Do we need something special for
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>    # There could be a macro that desugars this
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>    (class ctx_Foo
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>      (construct ctx_Foo)
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>      (method __enter__  # no-op
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>        ...
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>        )
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>      (method __exit__
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>    )
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>Within functions:
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>    (var [x Str] "123")
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>    # function call
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>    (print "hi")
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>    # or maybe
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>    (call print "hi")
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>    (if true (print "true") (print "false"))
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>    (while true
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>      (print "hi")
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>    )
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>    (foreach  # not like for in C, that could be separate
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>    (switch x
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>      (case [1 2 3]
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>        (call print "num")
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>        (call print "hi")
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>      )
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>      (case [4 5 6]
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>        (call print "num")
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>        (call print "hi")
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>      )
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>    )
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>    (break)
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>    (continue)
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>    (return 42)
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>Special within functions:
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>    (tagswitch (call obj..tag)  # method call I guess
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>      (case command_e.Simple
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>        (call print "simple")
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>      )
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>      (case command_e::Pipeline  # maybe use ::
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>        (call print "pipe")
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>      )
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>    )
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>    (with (call ctx_Foo a b) 
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>      (call print "hi")
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>    )
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>Not used in mycpp, but could be in other C++ code generators:
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>    (&amp; i)  # address of
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>    (* pi)  # pointer dereference
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>### `PY_foo` for mycpp ambiguities
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>I think there can be a separate pass that resolves this?
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>Export
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>    t(x)
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>    (PY_call t x)
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>Then this gets turned into EITHER:
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>    (call t x)
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>    (call [Alloc t] x)
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>I think it depends on the symbol table.
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>Likewise if you have
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>    x.y()
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>That has to be
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>    (call (PY_attr x y))
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>Turn it into either
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>    (call x-&gt;y)  # obj-&gt;member
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>    (call x::y)  # namespace::func
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>More
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>- `PY_cast` -&gt; `reinterpret_cast` or `static_cast`
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>### Other Issues
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>- C++ nested scope vs. flat function scope
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#goals">Goals</a>
+<a class="ind1" href="#why-compile-to-c">Why Compile to C++?</a>
+<a class="ind1" href="#more-issues-with-mycpp-i-want-to-address">More Issues with mycpp I want to address</a>
+<a class="ind0" href="#end-goal">End Goal</a>
+<a class="ind0" href="#implementation-strategy-it-requires-bootstrapping">Implementation Strategy - It Requires Bootstrapping</a>
+<a class="ind0" href="#notes">Notes</a>
+<a class="ind1" href="#nil8-features">NIL8 Features</a>
+<a class="ind1" href="#line-wrapping">Line Wrapping</a>
+<a class="ind0" href="#first-words">First Words</a>
+<a class="ind1" href="#py_foo-for-mycpp-ambiguities"><code>PY_foo</code> for mycpp ambiguities</a>
+<a class="ind1" href="#other-issues">Other Issues</a>
+<div class="file-counts"> 320 lines, 222 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

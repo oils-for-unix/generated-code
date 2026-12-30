@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ysh-vs-shell.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    ysh-vs-shell.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ysh-vs-shell.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#ysh-is-stricter-at-parse-time-and-runtime">YSH is Stricter at Parse Time, and Runtime</a>
+<a class="ind0" href="#three-core-sublanguages-instead-of-4">Three Core Sublanguages, Instead of 4</a>
+<a class="ind1" href="#python-like-expressions-replace-arith-and-bool">Python-like Expressions Replace Arith and Bool</a>
+<a class="ind1" href="#command-sublanguage">Command Sublanguage</a>
+<a class="ind1" href="#word-sublanguage">Word Sublanguage</a>
+<a class="ind0" href="#runtime">Runtime</a>
+<a class="ind1" href="#builtin-commands-and-functions">Builtin Commands and Functions</a>
+<a class="ind1" href="#shell-options-shvar-registers">Shell Options, <code>shvar</code>, Registers</a>
+<a class="ind1" href="#data-languages-not-ad-hoc-parsing">Data Languages, Not Ad Hoc Parsing</a>
+<a class="ind0" href="#shell-features-retained">Shell Features Retained</a>
+<a class="ind0" href="#related-links">Related Links</a>
+<div class="file-counts"> 153 lines, 100 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>YSH vs. Shell</h1>
+<p>This doc may help shell users understand YSH.  If you don't want to read a
+comparison, see <a href="ysh-tour.html">A Tour of YSH</a>.</p>
+<div id="toc">
+</div>
+<h2 id="ysh-is-stricter-at-parse-time-and-runtime">YSH is Stricter at Parse Time, and Runtime</h2>
+<p>OSH and YSH both prefer <a href="https://www.oilshell.org/blog/2016/10/22.html">static
+parsing</a>, so you get syntax
+errors up front.  In shell, syntax errors can occur at runtime.</p>
+<p>At runtime, we have <code>strict_*</code> shell options that handle edge cases.  YSH
+generally fails faster than shell.  They're in the <a href="options.html">option group</a>
+<code>strict:all</code>.</p>
+<h2 id="three-core-sublanguages-instead-of-4">Three Core Sublanguages, Instead of 4</h2>
+<ul>
+<li>Sublanguages in Bash: Command, Word, Arith, Bool</li>
+<li>Sublanguages in YSH: Command, Word, <strong>Expression</strong></li>
+</ul>
+<p>See the <a href="https://www.oilshell.org/blog/2019/02/07.html#list-of-sublanguages">List of
+Sublanguages</a>
+on the blog.</p>
+<h3 id="python-like-expressions-replace-arith-and-bool">Python-like Expressions Replace Arith and Bool</h3>
+<p>This means that all these constructs are discouraged in favor of YSH
+expressions:</p>
+<pre><code>[[ $x =~ $pat ]]
+
+x=$(( x + 1 ))
+(( x = x + 1 ))
+let x=x+1
+
+declare -A assoc=(['k1']=v1 ['k2']=v2)
+</code></pre>
+<p>See <a href="idioms.html">YSH vs. Shell Idioms</a> for more rewrites.</p>
+<h3 id="command-sublanguage">Command Sublanguage</h3>
+<p>Notable differences:</p>
+<p><strong>Curly Braces</strong> <code>{ }</code>, instead of <code>then fi</code> and <code>do done</code>.</p>
+<p><strong>Keywords for Variable Assignment</strong> like <code>var</code>, <code>const</code>, <code>setvar</code>, instead of
+builtins like <code>local</code>, <code>readonly</code>, <code>myvar=foo</code>, etc.</p>
+<p>Array literals like <code>var a = :| ale bean |</code> instead of <code>local a=(ale bean)</code></p>
+<p><strong><a href="proc-func.html">Procs, Funcs, and Blocks</a></strong> for modularity:</p>
+<ul>
+<li>Shell functions are &quot;upgraded&quot; into procs, with typed and named parameters.
+<ul>
+<li>Procs have truly local variables, like Python and JavaScript.  There's no
+<a href="/cross-ref.html?tag=dynamic-scope#dynamic-scope">dynamic scope</a> rule, as with shell functions.</li>
+</ul>
+</li>
+<li>Python-like pure funcs compute on &quot;interior&quot; data.</li>
+<li>Ruby-like blocks enable reflection and metaprogramming.
+<ul>
+<li>Including declarative <a href="hay.html">Hay</a> blocks</li>
+</ul>
+</li>
+</ul>
+<p><strong>Multiline strings</strong> replace here docs.</p>
+<p><code>fork</code> and <code>forkwait</code> <strong>builtins</strong>, instead of <code>&amp;</code> and <code>()</code></p>
+<p>Parentheses are instead used for Python-like expressions, e.g.</p>
+<pre><code>if (x &gt; 0) {
+  echo 'positive'
+}
+</code></pre>
+<h3 id="word-sublanguage">Word Sublanguage</h3>
+<p>Notable differences:</p>
+<p><a href="simple-word-eval.html">Simple Word Evaluation</a> replaces implicit word
+splitting, and dynamic parsing/evaluation of globs.  It adds splicing of Lists
+into <code>argv</code> arrays.</p>
+<p><strong>Expression substitution</strong> like <code>echo $[42 + a[i]]</code>.</p>
+<p>This includes function calls: <code>echo $[join(['pea', nut'])]</code></p>
+<p>Raw strings can have an <code>r</code> prefix, like <code>echo r'C:\Program Files\'</code>.</p>
+<h2 id="runtime">Runtime</h2>
+<h3 id="builtin-commands-and-functions">Builtin Commands and Functions</h3>
+<ul>
+<li>YSH adds long flags to builtin commands, like <code>read --all</code>.</li>
+<li>YSH has builtin functions like <code>join()</code>.</li>
+</ul>
+<h3 id="shell-options-shvar-registers">Shell Options, <code>shvar</code>, Registers</h3>
+<p>We upgrade bash's <code>shopt</code> mechanism with more options, like <code>shopt --set parse_brace</code>.  These global options are controlled with scope</p>
+<pre><code>shopt --unset errexit {
+  rm /tmp/*
+  rm /etc/*
+}
+</code></pre>
+<p>A <code>shvar</code> is similar to a <code>shopt</code>, but it has a string value, like <code>$IFS</code> and
+<code>$PATH</code>.</p>
+<pre><code>shvar PATH=. {
+  my-command /tmp
+}
+</code></pre>
+<p><strong>Registers</strong> are special variables set by the interpreter, beginning with <code>_</code>:</p>
+<ul>
+<li><code>try</code> sets <code>_error</code> (<code>_error.code</code> preferred over <code>$?</code>)</li>
+<li><code>_pipeline_status</code>, <code>_group()</code>, etc.</li>
+</ul>
+
+<h3 id="data-languages-not-ad-hoc-parsing">Data Languages, Not Ad Hoc Parsing</h3>
+<p>YSH programs are encouraged to use our JSON-like data languages to serialize
+data.</p>
+<p>For example, using an encoded array like <code>[&quot;one\n&quot;, &quot;two \t three&quot;]</code> results in
+more obviously correct code than using ad hoc delimiters like spaces, commas,
+or colons.</p>
+<h2 id="shell-features-retained">Shell Features Retained</h2>
+<p>These bash features are still idiomatic in YSH:</p>
+<ul>
+<li>Brace expansion like <code>{alice,bob}@example.com</code></li>
+<li>Process Substitution like <code>diff &lt;(sort left.txt) &lt;(sort right.txt)</code></li>
+</ul>
+<h2 id="related-links">Related Links</h2>
+<ul>
+<li><a href="idioms.html">YSH vs. Shell Idioms</a> shows example of YSH and shell side by
+side.</li>
+<li><a href="upgrade-breakage.html">What Breaks When You Upgrade to YSH</a>.  These are
+breaking changes.</li>
+<li><a href="ysh-vs-python.html">YSH Expressions vs. Python</a></li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>---
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>YSH vs. Shell
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>=============
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>This doc may help shell users understand YSH.  If you don't want to read a
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>comparison, see [A Tour of YSH](ysh-tour.html).
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>## YSH is Stricter at Parse Time, and Runtime
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>OSH and YSH both prefer [static
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>parsing](https://www.oilshell.org/blog/2016/10/22.html), so you get syntax
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>errors up front.  In shell, syntax errors can occur at runtime.
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>At runtime, we have `strict_*` shell options that handle edge cases.  YSH
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>generally fails faster than shell.  They're in the [option group](options.html)
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>`strict:all`.
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>## Three Core Sublanguages, Instead of 4
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>- Sublanguages in Bash: Command, Word, Arith, Bool
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- Sublanguages in YSH: Command, Word, **Expression**
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>See the [List of
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>Sublanguages](https://www.oilshell.org/blog/2019/02/07.html#list-of-sublanguages)
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>on the blog.
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>### Python-like Expressions Replace Arith and Bool
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>This means that all these constructs are discouraged in favor of YSH
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>expressions:
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>```
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>[[ $x =~ $pat ]]
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>x=$(( x + 1 ))
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>(( x = x + 1 ))
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>let x=x+1
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>declare -A assoc=(['k1']=v1 ['k2']=v2)
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>```
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>See [YSH vs. Shell Idioms](idioms.html) for more rewrites.
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>### Command Sublanguage
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>Notable differences:
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>**Curly Braces** `{ }`, instead of `then fi` and `do done`.
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>**Keywords for Variable Assignment** like `var`, `const`, `setvar`, instead of
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>builtins like `local`, `readonly`, `myvar=foo`, etc.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>Array literals like `var a = :| ale bean |` instead of `local a=(ale bean)`
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>**[Procs, Funcs, and Blocks](proc-func.html)** for modularity:
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>- Shell functions are "upgraded" into procs, with typed and named parameters.
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>  - Procs have truly local variables, like Python and JavaScript.  There's no
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    [dynamic scope]($xref:dynamic-scope) rule, as with shell functions.
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- Python-like pure funcs compute on "interior" data.
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>- Ruby-like blocks enable reflection and metaprogramming.
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>  - Including declarative [Hay](hay.html) blocks
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>**Multiline strings** replace here docs.
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>`fork` and `forkwait` **builtins**, instead of `&amp;` and `()`
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>Parentheses are instead used for Python-like expressions, e.g.
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>    if (x &gt; 0) {
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>      echo 'positive'
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>    }
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>### Word Sublanguage
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>Notable differences:
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>[Simple Word Evaluation](simple-word-eval.html) replaces implicit word
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>splitting, and dynamic parsing/evaluation of globs.  It adds splicing of Lists
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>into `argv` arrays.
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>**Expression substitution** like `echo $[42 + a[i]]`.
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>This includes function calls: `echo $[join(['pea', nut'])]`
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>Raw strings can have an `r` prefix, like `echo r'C:\Program Files\'`.
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>## Runtime
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>### Builtin Commands and Functions
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>- YSH adds long flags to builtin commands, like `read --all`.
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>- YSH has builtin functions like `join()`.
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>### Shell Options, `shvar`, Registers
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>We upgrade bash's `shopt` mechanism with more options, like `shopt --set
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>parse_brace`.  These global options are controlled with scope
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>    shopt --unset errexit {
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>      rm /tmp/*
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>      rm /etc/*
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    }
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>A `shvar` is similar to a `shopt`, but it has a string value, like `$IFS` and
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>`$PATH`.
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>    shvar PATH=. {
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>      my-command /tmp
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>    }
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>**Registers** are special variables set by the interpreter, beginning with `_`:
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>- `try` sets `_error` (`_error.code` preferred over `$?`)
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>- `_pipeline_status`, `_group()`, etc.
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>&lt;!--
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>## TODO
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>- String Safety: tagged strings, ${x|html}
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>  - maybe captureBuffer(^(echo hi))
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>- [Modules](modules.html): for organizing code into files.  'use'
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>--&gt;
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>### Data Languages, Not Ad Hoc Parsing
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>YSH programs are encouraged to use our JSON-like data languages to serialize
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>data.
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>For example, using an encoded array like `["one\n", "two \t three"]` results in
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>more obviously correct code than using ad hoc delimiters like spaces, commas,
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>or colons.
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>## Shell Features Retained
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>These bash features are still idiomatic in YSH:
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>- Brace expansion like `{alice,bob}@example.com`
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>- Process Substitution like `diff &lt;(sort left.txt) &lt;(sort right.txt)`
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>## Related Links
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>- [YSH vs. Shell Idioms](idioms.html) shows example of YSH and shell side by
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>  side.
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>- [What Breaks When You Upgrade to YSH](upgrade-breakage.html).  These are
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>  breaking changes.
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>- [YSH Expressions vs. Python](ysh-vs-python.html)
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#ysh-is-stricter-at-parse-time-and-runtime">YSH is Stricter at Parse Time, and Runtime</a>
+<a class="ind0" href="#three-core-sublanguages-instead-of-4">Three Core Sublanguages, Instead of 4</a>
+<a class="ind1" href="#python-like-expressions-replace-arith-and-bool">Python-like Expressions Replace Arith and Bool</a>
+<a class="ind1" href="#command-sublanguage">Command Sublanguage</a>
+<a class="ind1" href="#word-sublanguage">Word Sublanguage</a>
+<a class="ind0" href="#runtime">Runtime</a>
+<a class="ind1" href="#builtin-commands-and-functions">Builtin Commands and Functions</a>
+<a class="ind1" href="#shell-options-shvar-registers">Shell Options, <code>shvar</code>, Registers</a>
+<a class="ind1" href="#data-languages-not-ad-hoc-parsing">Data Languages, Not Ad Hoc Parsing</a>
+<a class="ind0" href="#shell-features-retained">Shell Features Retained</a>
+<a class="ind0" href="#related-links">Related Links</a>
+<div class="file-counts"> 153 lines, 100 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

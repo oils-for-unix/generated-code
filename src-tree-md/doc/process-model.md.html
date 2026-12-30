@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/process-model.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    process-model.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/process-model.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#shell-constructs-that-start-processes">Shell Constructs That Start Processes</a>
+<a class="ind1" href="#simple-command">Simple Command</a>
+<a class="ind1" href="#pipelines-myproc-wc-l">Pipelines <code>myproc | wc -l</code></a>
+<a class="ind1" href="#command-sub-ddate">Command Sub <code>d=$(date)</code></a>
+<a class="ind1" href="#process-sub-sort-lefttxt">Process Sub <code>&lt;(sort left.txt)</code></a>
+<a class="ind1" href="#async-fork-or-sleep-2">Async - <code>fork</code> or <code>sleep 2 &amp;</code></a>
+<a class="ind1" href="#explicit-subshell-forkwait-or-echo-hi">Explicit Subshell - <code>forkwait</code> or <code>( echo hi )</code></a>
+<a class="ind0" href="#faq-subshells-by-surprise">FAQ: &quot;Subshells By Surprise&quot;</a>
+<a class="ind1" href="#shopt-s-lastpipe">shopt -s lastpipe</a>
+<a class="ind1" href="#other-pipelines">Other Pipelines</a>
+<a class="ind0" href="#process-optimizations-noforklast">Process Optimizations - <code>noforklast</code></a>
+<a class="ind0" href="#process-state">Process State</a>
+<a class="ind1" href="#redirects">Redirects</a>
+<a class="ind0" href="#builtins">Builtins</a>
+<a class="ind1" href="#wait">wait</a>
+<a class="ind1" href="#fg">fg</a>
+<a class="ind1" href="#bg">bg</a>
+<a class="ind1" href="#trap">trap</a>
+<a class="ind0" href="#ysh">YSH</a>
+<a class="ind1" href="#iocaptureall">io.captureAll()</a>
+<a class="ind1" href="#ideas">Ideas</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#non-shell-tools">Non-Shell Tools</a>
+<a class="ind1" href="#related">Related</a>
+<div class="file-counts"> 201 lines, 130 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>in_progress</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>yes</td>
+  </tr>
+</table>
+<h1>The Unix Shell Process Model - When Are Processes Created?</h1>
+<p>OSH and YSH are both extensions of POSIX shell, and share its underlying &quot;process model&quot;.</p>
+<p>Each Unix process has its <strong>own</strong> memory, that is not shared with other
+processes.  (It's created by <code>fork()</code>, which means that the memory is
+&quot;copy-on-write&quot;.)</p>
+<p>Understanding when a shell starts processes will make you a better shell
+programmer.</p>
+<p>As a concrete example, here is some code that behaves differently in
+<a href="/cross-ref.html?tag=bash#bash">bash</a> and <a href="/cross-ref.html?tag=zsh#zsh">zsh</a>:</p>
+<pre><code>$ bash -c 'echo hi | read x; echo x=$x'
+x=
+
+$ zsh -c 'echo hi | read x; echo x=$x'
+x=hi
+</code></pre>
+<p>If you understand why they are different, then that means you understand the
+process model!</p>
+<p>(OSH behaves like zsh.)</p>
+<hr />
+<p>Related: <a href="interpreter-state.html">Interpreter State</a>.  These two docs are the
+missing documentation for shell!</p>
+<div id="toc">
+</div>
+<h2 id="shell-constructs-that-start-processes">Shell Constructs That Start Processes</h2>
+<h3 id="simple-command">Simple Command</h3>
+<pre><code>ls /tmp
+</code></pre>
+<h3 id="pipelines-myproc-wc-l">Pipelines <code>myproc | wc -l</code></h3>
+<p>Affected by these options:</p>
+<ul>
+<li><code>shopt -s lastpipe</code></li>
+<li><code>set -o pipefail</code></li>
+</ul>
+<p>Note that functions Can Be Transparently Put in Pipelines:</p>
+<p>Hidden subshell:</p>
+<pre><code>{ echo 1; echo 2; } | wc -l
+</code></pre>
+<p>A <code>SubProgramThunk</code> is started for the LHS of <code>|</code>.</p>
+<h3 id="command-sub-ddate">Command Sub <code>d=$(date)</code></h3>
+<pre><code>d=$(date)   
+</code></pre>
+<h3 id="process-sub-sort-lefttxt">Process Sub <code>&lt;(sort left.txt)</code></h3>
+<pre><code>diff -u &lt;(sort left.txt) &lt;(sort right.txt)
+</code></pre>
+<h3 id="async-fork-or-sleep-2">Async - <code>fork</code> or <code>sleep 2 &amp;</code></h3>
+<h3 id="explicit-subshell-forkwait-or-echo-hi">Explicit Subshell - <code>forkwait</code> or <code>( echo hi )</code></h3>
+<p>Explicit Subshells are Rarely Needed.</p>
+<ul>
+<li>prefer <code>pushd</code> / <code>popd</code>, or <code>cd { }</code> in YSH.</li>
+</ul>
+<h2 id="faq-subshells-by-surprise">FAQ: &quot;Subshells By Surprise&quot;</h2>
+<p>Sometimes subshells have no syntax.</p>
+<p>Common issues:</p>
+<h3 id="shopt-s-lastpipe">shopt -s lastpipe</h3>
+<p>Mentioned in the intro:</p>
+<pre><code>$ bash -c 'echo hi | read x; echo x=$x'
+x=
+
+$ zsh -c 'echo hi | read x; echo x=$x'
+x=hi
+</code></pre>
+<h3 id="other-pipelines">Other Pipelines</h3>
+<pre><code>myproc (&amp;p) | grep foo
+</code></pre>
+<h2 id="process-optimizations-noforklast">Process Optimizations - <code>noforklast</code></h2>
+<p>Why does a Unix shell start processes?  How many processes are started?</p>
+<p>Bugs / issues</p>
+<ul>
+<li>job control:
+<ul>
+<li>restoring process state after the shell runs</li>
+<li><code>sh -i -c 'echo hi'</code></li>
+</ul>
+</li>
+<li>traps
+<ul>
+<li>not run - issue #1853</li>
+</ul>
+</li>
+<li>Bug with <code>set -o pipefail</code>
+<ul>
+<li>likewise we have to disable process optimizations for <code>! false</code> and
+<code>!  false | true</code></li>
+</ul>
+</li>
+</ul>
+<p>Oils/YSH specific:</p>
+<ul>
+<li><code>shopt -s verbose_errexit</code></li>
+<li>crash dump
+<ul>
+<li>because we don't get to test if it failed</li>
+</ul>
+</li>
+<li>stats / tracing - counting exit codes</li>
+</ul>
+<h2 id="process-state">Process State</h2>
+<h3 id="redirects">Redirects</h3>
+<h2 id="builtins">Builtins</h2>
+<h3 id="wait"><a href="osh-help.html?topic=wait#wait">wait</a></h3>
+<h3 id="fg"><a href="osh-help.html?topic=fg#fg">fg</a></h3>
+<h3 id="bg"><a href="osh-help.html?topic=bg#bg">bg</a></h3>
+<h3 id="trap"><a href="osh-help.html?topic=trap#trap">trap</a></h3>
+<h2 id="ysh">YSH</h2>
+<h3 id="iocaptureall">io.captureAll()</h3>
+<p>Gets stdout, stderr, status all at once.  Other shells can't do this.</p>
+<h3 id="ideas">Ideas</h3>
+<ul>
+<li>Rich history: this feature may fork a process for each interactive line, with
+a PTY (rather than a pipe) connecting the processes</li>
+<li>The &quot;pipecar&quot; process to turn process completion events into pipe events?
+<ul>
+<li>Or perhaps we need general coroutines, like async/await</li>
+</ul>
+</li>
+</ul>
+<h2 id="appendix">Appendix</h2>
+<h3 id="non-shell-tools">Non-Shell Tools</h3>
+<p>These Unix tools start processes:</p>
+<ul>
+<li><code>init</code> - the process supervisor</li>
+<li><code>find -exec</code>
+<ul>
+<li>has a mechanism for batching, e.g. with <code>find . -exec echo {} +</code> vs. <code>\;</code></li>
+</ul>
+</li>
+<li><code>xargs -P</code> starts parallel processes
+<ul>
+<li>but it doesn't do anything with stdout</li>
+</ul>
+</li>
+<li>GNU parallel is enhanced version of <code>xargs -P</code>
+<ul>
+<li>a Perl program in one big 16K line file!</li>
+<li>has many interesting man pages <code>man parallel_design</code>, <code>man parallel_alternatives</code>, ...</li>
+<li>many integrations: SSH, SQL, fish shell, etc.</li>
+</ul>
+</li>
+<li><code>make</code>
+<ul>
+<li><code>make -j</code> starts parallel processes (but doesn't buffer output)</li>
+<li>there is the &quot;job server protocol&quot;, which works across child processes,
+e.g. grandchildren and more</li>
+</ul>
+</li>
+<li><code>ninja</code> (buffers output)</li>
+<li><code>docker build</code> (BuiltKit I think) streams logs from parallel processes
+<ul>
+<li>in a way that's more fine-grained than ninja</li>
+</ul>
+</li>
+<li>Start servers and wait for them to respond: <a href="https://github.com/zombocom/wait_for_it">https://github.com/zombocom/wait_for_it</a>
+<ul>
+<li>Not parallel, but could be - we want parallel FD events</li>
+</ul>
+</li>
+</ul>
+<p>Another concurrent programming problem:</p>
+<ul>
+<li>concurrent HTTPS client
+<ul>
+<li>it's possible use <code>openssl_client</code>, and do our own HTTP parsing, if we
+insist on controlling all languages/protocols</li>
+<li>although if we're using Python, it already has SSL.  It doesn't have
+a built-in async HTTPS client, but there are many third party ones
+<ul>
+<li>we will probably use Python's async HTTP servers anyway</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+<h3 id="related">Related</h3>
+<ul>
+<li>When reading from multiple pipes with <code>select()</code>, we may have to solve the
+<a href="framing.html">Framing Problem</a></li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>in_progress: yes
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>The Unix Shell Process Model - When Are Processes Created?
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>=============
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>OSH and YSH are both extensions of POSIX shell, and share its underlying "process model".
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>Each Unix process has its **own** memory, that is not shared with other
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>processes.  (It's created by `fork()`, which means that the memory is
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>"copy-on-write".)
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>Understanding when a shell starts processes will make you a better shell
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>programmer.
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>As a concrete example, here is some code that behaves differently in
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>[bash]($xref) and [zsh]($xref):
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>   
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>    $ bash -c 'echo hi | read x; echo x=$x'
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>    x=
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>    $ zsh -c 'echo hi | read x; echo x=$x'
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>    x=hi
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>If you understand why they are different, then that means you understand the
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>process model!
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>(OSH behaves like zsh.)
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>---
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>Related: [Interpreter State](interpreter-state.html).  These two docs are the
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>missing documentation for shell!
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>## Shell Constructs That Start Processes
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>### Simple Command
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>    ls /tmp
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>### Pipelines `myproc | wc -l`
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>Affected by these options:
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>- `shopt -s lastpipe`
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>- `set -o pipefail`
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>Note that functions Can Be Transparently Put in Pipelines:
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>Hidden subshell:
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>    { echo 1; echo 2; } | wc -l
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>A `SubProgramThunk` is started for the LHS of `|`.
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>### Command Sub `d=$(date)`
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    d=$(date)   
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>### Process Sub `&lt;(sort left.txt)`
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>    diff -u &lt;(sort left.txt) &lt;(sort right.txt)
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>### Async - `fork` or `sleep 2 &amp;`
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>### Explicit Subshell - `forkwait` or `( echo hi )`
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>Explicit Subshells are Rarely Needed.
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>- prefer `pushd` / `popd`, or `cd { }` in YSH.
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>## FAQ: "Subshells By Surprise"
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>Sometimes subshells have no syntax.
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>Common issues:
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>### shopt -s lastpipe
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>Mentioned in the intro:
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>    $ bash -c 'echo hi | read x; echo x=$x'
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>    x=
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>    $ zsh -c 'echo hi | read x; echo x=$x'
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>    x=hi
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>### Other Pipelines
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>    myproc (&amp;p) | grep foo
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>## Process Optimizations - `noforklast`
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>Why does a Unix shell start processes?  How many processes are started?
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>Bugs / issues
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>- job control:
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>  -  restoring process state after the shell runs
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>  - `sh -i -c 'echo hi'`
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>- traps
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>  - not run - issue #1853
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>- Bug with `set -o pipefail` 
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>  - likewise we have to disable process optimizations for `! false` and
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>    `!  false | true`
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>Oils/YSH specific:
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>- `shopt -s verbose_errexit`
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>- crash dump
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>  - because we don't get to test if it failed
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>- stats / tracing - counting exit codes
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>## Process State
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>### Redirects
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>## Builtins
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>### [wait]($help)
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>### [fg]($help)
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>### [bg]($help)
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>### [trap]($help)
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>## YSH
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>### io.captureAll()
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>Gets stdout, stderr, status all at once.  Other shells can't do this.
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>### Ideas
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>- Rich history: this feature may fork a process for each interactive line, with
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>  a PTY (rather than a pipe) connecting the processes
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>- The "pipecar" process to turn process completion events into pipe events?
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>  - Or perhaps we need general coroutines, like async/await
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>## Appendix
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>### Non-Shell Tools
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>These Unix tools start processes:
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>- `init` - the process supervisor
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>- `find -exec`
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>  - has a mechanism for batching, e.g. with `find . -exec echo {} +` vs. `\;`
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>- `xargs -P` starts parallel processes
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>   - but it doesn't do anything with stdout
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>- GNU parallel is enhanced version of `xargs -P`
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>  - a Perl program in one big 16K line file!
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>  - has many interesting man pages `man parallel_design`, `man
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>    parallel_alternatives`, ...
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>  - many integrations: SSH, SQL, fish shell, etc.
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>- `make`
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>  - `make -j` starts parallel processes (but doesn't buffer output)
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>  - there is the "job server protocol", which works across child processes,
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>    e.g. grandchildren and more
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>- `ninja` (buffers output)
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>- `docker build` (BuiltKit I think) streams logs from parallel processes
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>  - in a way that's more fine-grained than ninja
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>- Start servers and wait for them to respond: &lt;https://github.com/zombocom/wait_for_it&gt;
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>  - Not parallel, but could be - we want parallel FD events
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>Another concurrent programming problem:
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>- concurrent HTTPS client
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>  - it's possible use `openssl_client`, and do our own HTTP parsing, if we
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>    insist on controlling all languages/protocols
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>  - although if we're using Python, it already has SSL.  It doesn't have 
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>    a built-in async HTTPS client, but there are many third party ones
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>    - we will probably use Python's async HTTP servers anyway
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>&lt;!-- TODO
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>- Do most of these in Python async/await
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>- And node.js with async/await
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>  - can Deno and Bun runtimes do them?
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>- Lua has "symmetric coroutines"
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>  - same with Julia - https://docs.julialang.org/en/v1/manual/asynchronous-programming/
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>- Shell philosophy
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>  - Bootstrap YSH, and then YSH can download these tools, with the right
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>    runtime?
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>  - A problem is that you can't serialize YSH closures, but that might be OK
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>    - or we can probably figure out a way to do it
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>--&gt;
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>### Related 
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>- When reading from multiple pipes with `select()`, we may have to solve the
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>  [Framing Problem](framing.html)
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#shell-constructs-that-start-processes">Shell Constructs That Start Processes</a>
+<a class="ind1" href="#simple-command">Simple Command</a>
+<a class="ind1" href="#pipelines-myproc-wc-l">Pipelines <code>myproc | wc -l</code></a>
+<a class="ind1" href="#command-sub-ddate">Command Sub <code>d=$(date)</code></a>
+<a class="ind1" href="#process-sub-sort-lefttxt">Process Sub <code>&lt;(sort left.txt)</code></a>
+<a class="ind1" href="#async-fork-or-sleep-2">Async - <code>fork</code> or <code>sleep 2 &amp;</code></a>
+<a class="ind1" href="#explicit-subshell-forkwait-or-echo-hi">Explicit Subshell - <code>forkwait</code> or <code>( echo hi )</code></a>
+<a class="ind0" href="#faq-subshells-by-surprise">FAQ: &quot;Subshells By Surprise&quot;</a>
+<a class="ind1" href="#shopt-s-lastpipe">shopt -s lastpipe</a>
+<a class="ind1" href="#other-pipelines">Other Pipelines</a>
+<a class="ind0" href="#process-optimizations-noforklast">Process Optimizations - <code>noforklast</code></a>
+<a class="ind0" href="#process-state">Process State</a>
+<a class="ind1" href="#redirects">Redirects</a>
+<a class="ind0" href="#builtins">Builtins</a>
+<a class="ind1" href="#wait">wait</a>
+<a class="ind1" href="#fg">fg</a>
+<a class="ind1" href="#bg">bg</a>
+<a class="ind1" href="#trap">trap</a>
+<a class="ind0" href="#ysh">YSH</a>
+<a class="ind1" href="#iocaptureall">io.captureAll()</a>
+<a class="ind1" href="#ideas">Ideas</a>
+<a class="ind0" href="#appendix">Appendix</a>
+<a class="ind1" href="#non-shell-tools">Non-Shell Tools</a>
+<a class="ind1" href="#related">Related</a>
+<div class="file-counts"> 201 lines, 130 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

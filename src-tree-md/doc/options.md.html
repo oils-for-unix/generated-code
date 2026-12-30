@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/options.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    options.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/options.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#what-every-user-should-know-2-minutes">What Every User Should Know (2 minutes)</a>
+<a class="ind1" href="#strict">Strict</a>
+<a class="ind1" href="#upgrade">Upgrade</a>
+<a class="ind1" href="#ysh">YSH</a>
+<a class="ind0" href="#using-shell-options">Using Shell Options</a>
+<a class="ind1" href="#preferred-style">Preferred Style</a>
+<a class="ind1" href="#bourne-shell-style">Bourne Shell Style</a>
+<a class="ind1" href="#setting-options-via-command-line-flags">Setting Options Via Command Line Flags</a>
+<a class="ind1" href="#inspecting-option-state">Inspecting Option State</a>
+<a class="ind0" href="#kinds-of-options-with-examples">Kinds of Options, With Examples</a>
+<a class="ind1" href="#naming-conventions">Naming Conventions</a>
+<a class="ind1" href="#strict-options-produce-more-errors">Strict Options Produce More Errors</a>
+<a class="ind1" href="#parse-options-change-syntax">Parse Options Change Syntax</a>
+<a class="ind1" href="#runtime-options-change-behavior">Runtime Options Change Behavior</a>
+<a class="ind0" href="#list-of-options">List of Options</a>
+<a class="ind1" href="#selected-options">Selected Options</a>
+<a class="ind1" href="#complete-list">Complete List</a>
+<a class="ind0" href="#faq-arent-global-variables-bad">FAQ: Aren't Global Variables Bad?</a>
+<a class="ind0" href="#related-documents">Related Documents</a>
+<div class="file-counts"> 318 lines, 219 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>in_progress</th>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>yes</td>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Global Shell Options: Turning OSH into YSH</h1>
+<p>This document describes global shell options, which look like this:</p>
+<pre><code>shopt --set strict_backslash  # YSH style
+shopt --set ysh:upgrade       # A whole group of options
+set -o errexit                # Bourne shell style
+</code></pre>
+<p>They can affect parsing or execution, and are used to gradually turn the
+<a href="/cross-ref.html?tag=OSH#OSH">OSH</a> into the <a href="/cross-ref.html?tag=YSH#YSH">YSH</a>.</p>
+<p>For example, YSH doesn't have word splitting on whitespace.  Instead, it use
+<a href="simple-word-eval.html">Simple Word Evaluation</a>.  (Blog: <a href="https://www.oilshell.org/blog/2021/04/simple-word-eval.html">Oil Doesn't Require
+Quoting
+Everywhere</a>).  (Until 2023, YSH was called the &quot;Oil language&quot;.)</p>
+<p>This isn't the <strong>only</strong> use for options, but it's an important one.</p>
+<div id="toc">
+</div>
+<h2 id="what-every-user-should-know-2-minutes">What Every User Should Know (2 minutes)</h2>
+<p>When you run <code>bin/osh</code>, the <strong>option groups</strong> <code>strict:all</code> and <code>ysh:upgrade</code> are
+&quot;canned settings&quot; that relieve you of having to know about dozens of shell
+options.</p>
+<p>Running <code>bin/ysh</code> is equivalent to using <code>shopt --set ysh:all</code> in <code>bin/osh</code>.</p>
+<p>Let's look at three examples.</p>
+<h3 id="strict">Strict</h3>
+<p>If you put this line at the top of your shell script, it will still <strong>run under
+other shells</strong>, but OSH will act as sort of a &quot;runtime linter&quot;:</p>
+<pre><code># Abort on more errors, but fixes will still be compatible
+shopt -s strict:all 2&gt;/dev/null || true 
+</code></pre>
+<h3 id="upgrade">Upgrade</h3>
+<p>If you want to upgrade a script, and don't care about running under other
+shells, use this:</p>
+<pre><code># Start enabling YSH syntax and semantics
+shopt --set ysh:upgrade
+</code></pre>
+<p>This second line may break a few things, but is designed to be an easy upgrade.
+See <a href="upgrade-breakage.html">What Breaks When You Upgrade to YSH</a>.</p>
+<h3 id="ysh">YSH</h3>
+<p>If you're writing a new script, you can use <code>bin/ysh</code> to get <strong>all</strong>
+enhancements.  Typically you use a shebang line like this:</p>
+<pre><code>#!/usr/bin/env ysh
+</code></pre>
+<p>That's all most users need to know.  For more details, see the wiki page:
+<a href="https://github.com/oilshell/oil/wiki/Gradually-Upgrading-Shell-to-Oil">Gradually Upgrading Shell to Oil</a>.</p>
+<h2 id="using-shell-options">Using Shell Options</h2>
+<p>There are several different ways of using shell options.</p>
+<h3 id="preferred-style">Preferred Style</h3>
+<p>YSH has <strong>long flags</strong> for readability, which are preferred:</p>
+<pre><code>shopt --set errexit
+shopt --unset errexit
+</code></pre>
+<p>It also allows <strong>scoped</strong> options:</p>
+<pre><code>shopt --unset errexit {
+  false    # non-zero status ignored
+  ls /bad
+}
+false  # original setting restored
+</code></pre>
+<h3 id="bourne-shell-style">Bourne Shell Style</h3>
+<p>For compatibility, these styles works in YSH:</p>
+<pre><code>set -e          # abort script on non-zero exit exit code
+set +e          # turn it off
+
+set -o errexit  # a more readable version of the above
+set +o errexit 
+</code></pre>
+<p><a href="/cross-ref.html?tag=bash#bash">Bash</a>-style option with <code>shopt</code>:</p>
+<pre><code>shopt -s nullglob  # turn it on
+shopt -u nullglob  # turn it off
+</code></pre>
+<h3 id="setting-options-via-command-line-flags">Setting Options Via Command Line Flags</h3>
+<p>You typically invoke the <code>shopt</code> builtin at the top of a script, but you
+can also set options at the command line:</p>
+<pre><code>osh -O errexit -c 'shopt -p -o'  # turn on Bourne option
+osh +O errexit -c 'shopt -p -o'  # turn off Bourne option
+
+osh -O strict_tilde -c 'shopt -p'  # turn on YSH option
+osh +O strict_tilde -c 'shopt -p'  # turn off YSH option
+</code></pre>
+<h3 id="inspecting-option-state">Inspecting Option State</h3>
+<p>Shell has many ways to do this, like:</p>
+<pre><code>set -o                      # print all Bourne shell options
+shopt -p                    # print all bash options
+shopt -p nullglob failglob  # print selected options
+shopt -p ysh:upgrade          # print options in the given group
+</code></pre>
+<p>TODO: YSH should enable <code>shopt --print</code> for all options.  It should have a flat
+list.</p>
+<h2 id="kinds-of-options-with-examples">Kinds of Options, With Examples</h2>
+<p><em>Option groups</em> like <code>ysh:upgrade</code> are baked into the interpreter.  What follows
+is an informal list of <em>kinds</em> of options, which are different categorization:</p>
+<ul>
+<li>Groups: How much of YSH do you want to use?</li>
+<li>Kinds: Does this option affect parsing behavior, runtime behavior, or
+something else?</li>
+</ul>
+<h3 id="naming-conventions">Naming Conventions</h3>
+<ul>
+<li><code>parse_*</code>: Change parsing.
+<ul>
+<li>enable new features: <code>parse_at</code>, <code>parse_equals</code>.</li>
+<li>turn off to reject bad or old code: <code>no_parse_backticks</code>, <code>no_parse_backslash</code>,
+<code>no_parse_dollar</code>.</li>
+</ul>
+</li>
+<li><code>strict_*</code>: Fail at runtime instead of ignoring the bug like bash.
+<ul>
+<li><code>${#s}</code> on invalid unicode is a runtime error.</li>
+<li><code>~typo</code> is a runtime error.</li>
+</ul>
+</li>
+<li><code>simple_*</code>: Break things to improve style.
+<ul>
+<li><code>simple_eval_builtin</code>, <code>simple_echo</code>.</li>
+<li><code>simple_word_eval</code> is the most aggressive</li>
+</ul>
+</li>
+</ul>
+<h3 id="strict-options-produce-more-errors">Strict Options Produce More Errors</h3>
+<p>These options produce more <strong>programming errors</strong>.  Importantly, the resulting
+program is still compatible with other shells.</p>
+<p>For example, <code>shopt -s strict_array</code> produces runtime errors when you confuse
+strings and arrays.  After you fix these problems, your program will still run
+correctly under <code>bash</code>.</p>
+<p>In contrast, if you set <code>shopt -s simple_word_eval</code> (an option that doesn't
+start with <code>strict_</code>), the semantics of your program have changed, and you can
+<strong>no longer</strong> run it under other shells.  It's considered an &quot;YSH option&quot;: by
+setting it, you're using parts of YSH.</p>
+<h3 id="parse-options-change-syntax">Parse Options Change Syntax</h3>
+<p>Options that affect parsing start with <code>parse_</code>.  For example, <code>shopt -s parse_at</code> enables <strong>splicing</strong> with the <code>@</code> character:</p>
+<pre><code>var words = :| ale bean |
+write -- @words
+# =&gt;
+# ale
+# bean
+</code></pre>
+<p>and inline function calls:</p>
+<pre><code>write -- @[split('ale bean')]
+# =&gt;
+# ale
+# bean
+</code></pre>
+<p>As another example, <code>shopt --set parse_brace</code> takes over the <code>{ }</code> characters.
+Specifically, it does three things:</p>
+<ol>
+<li>Allow builtins like <code>cd</code> to take a block (discussed in a <a href="https://oilshell.zulipchat.com/#narrow/stream/121540-oil-discuss/topic/cd.20now.20takes.20a.20Ruby-like.20block">Zulip
+thread</a>)</li>
+<li>Control flow like <code>if</code>, <code>case</code>, <code>for</code>, and <code>while/until</code>, use curly brace
+delimiters instead of <code>then/fi</code>, <code>do/done</code>, etc.  See below.</li>
+<li>To remove confusion, braces must be balanced inside a word.  echo <code>foo{</code> is
+an error.  It has to be <code>echo foo\{</code> or <code>echo 'foo{'</code>.
+<ul>
+<li>In a correct brace expansion, they're always balanced: <code>{pea,coco}nut</code></li>
+<li>This is so that the syntax errors are better when you forget a space.</li>
+</ul>
+</li>
+</ol>
+
+<p>Here's idiomatic YSH syntax after <code>parse_brace</code>:</p>
+<pre><code>cd /tmp {
+  echo $PWD
+}
+
+if test -d foo {
+  echo 'dir'
+} elif test -f foo {
+  echo 'file'
+} else {
+   echo 'neither'
+}
+
+# Single line statements are supported:
+if test -d / { echo 'dir' } else { echo 'nope' }
+
+while true {
+  echo hi
+  break
+}
+
+# Loop over words
+for x in ale bean *.sh {
+  echo $x
+}
+
+# Replace 'in' with {, and 'esac' with }
+case $x {
+  *.py)
+    echo python
+    ;;
+  *.sh)
+    echo shell
+    ;;
+}
+</code></pre>
+<p>What's the motivation for this?  Mainly familiarity: I hear a lot of feedback
+that nobody can remember how to write if statements in shell.  See <a href="//www.oilshell.org/blog/2020/01/simplest-explanation.html">The
+Simplest Explanation of
+Oil</a>.</p>
+
+<h3 id="runtime-options-change-behavior">Runtime Options Change Behavior</h3>
+<ul>
+<li><code>simple_echo</code>.  Changes the flags accepted by the <code>echo</code> builtin, and style of flag parsing.
+See the <code>Builtins &gt; echo</code> below.</li>
+<li><code>simple_word_eval</code>.  Word evaluation consists of one stage rather than three:
+<ul>
+<li>No word splitting or empty elision.  (In other words, arity isn't data-dependent.)</li>
+<li>Static globbing, but no dynamic globbing.  (In other words, data isn't re-parsed as code.)</li>
+<li>This option is intended to be implemented by other shells.</li>
+</ul>
+</li>
+</ul>
+<p>TODO: copy examples from spec tests</p>
+<pre><code>echo $dir/*.py
+</code></pre>
+<ul>
+<li><code>command_sub_errexit</code>.  A error in a command sub can cause the <strong>parent
+shell</strong> to exit fatally.  Also see <code>inherit_errexit</code> and <code>strict_errexit</code>.</li>
+</ul>
+<h2 id="list-of-options">List of Options</h2>
+<h3 id="selected-options">Selected Options</h3>
+<p><code>strict_arith</code>.  Strings that don't look like integers cause a fatal error in
+arithmetic expressions.</p>
+<p><code>strict_argv</code>.  Empty <code>argv</code> arrays are disallowed (because there's no
+practical use for them).  For example, the second statement in <code>x=''; $x</code>
+results in a fatal error.</p>
+<p><code>strict_array</code>. No implicit conversions between string an array.  In other
+words, turning this on gives you a &quot;real&quot; array type.</p>
+<p><code>strict_control_flow</code>. <code>break</code> and <code>continue</code> outside of a loop are fatal
+errors.</p>
+<p><code>simple_eval_builtin</code>.  The <code>eval</code> builtin takes exactly <strong>one</strong> argument.  It
+doesn't concatenate its arguments with spaces, or accept zero arguments.</p>
+<p><code>strict_word_eval</code>.  More word evaluation errors are fatal.</p>
+<ul>
+<li>String slices with negative arguments like <code>${s: -1}</code> and <code>${s: 1 : -1}</code>
+result in a fatal error.  (NOTE: In array slices, negative start indices are
+allowed, but negative lengths are always fatal, regardless of
+<code>strict_word_eval</code>.)</li>
+<li>UTF-8 decoding errors are fatal when computing lengths (<code>${#s}</code>) and slices.</li>
+</ul>
+<p>For options affecting exit codes, see the <a href="error-handling.html">error handling
+doc</a>.</p>
+<h3 id="complete-list">Complete List</h3>
+<p>See the <a href="ref/chap-option.html">Chapter on Global Shell Options</a> in the
+reference.</p>
+<h2 id="faq-arent-global-variables-bad">FAQ: Aren't Global Variables Bad?</h2>
+<p>Options are technically globals, but YSH controls them in 2 ways:</p>
+<ol>
+<li>It has scoped mutation with Ruby-like <a href="proc-block-func.html">blocks</a>.
+<ul>
+<li>Example: <code>shopt --unset errexit { false }</code></li>
+</ul>
+</li>
+<li>Like all Bourne shells, YSH uses process-based concurrency.  It doesn't have
+shared memory.</li>
+</ol>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li>Up: <a href="interpreter-state.html">Interpreter State</a>, which is under construction</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>in_progress: yes
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>---
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>Global Shell Options: Turning OSH into YSH
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>==========================================
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>This document describes global shell options, which look like this:
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>    shopt --set strict_backslash  # YSH style
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>    shopt --set ysh:upgrade       # A whole group of options
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>    set -o errexit                # Bourne shell style
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>They can affect parsing or execution, and are used to gradually turn the
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>[OSH]($xref:OSH) into the [YSH]($xref:YSH).
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>For example, YSH doesn't have word splitting on whitespace.  Instead, it use
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>[Simple Word Evaluation](simple-word-eval.html).  (Blog: [Oil Doesn't Require
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>Quoting
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>Everywhere](https://www.oilshell.org/blog/2021/04/simple-word-eval.html)).  (Until 2023, YSH was called the "Oil language".)
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>This isn't the **only** use for options, but it's an important one.
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>## What Every User Should Know (2 minutes)
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>When you run `bin/osh`, the **option groups** `strict:all` and `ysh:upgrade` are
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>"canned settings" that relieve you of having to know about dozens of shell
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>options.
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>Running `bin/ysh` is equivalent to using `shopt --set ysh:all` in `bin/osh`.
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>Let's look at three examples.
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>### Strict
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>If you put this line at the top of your shell script, it will still **run under
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>other shells**, but OSH will act as sort of a "runtime linter":
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>    # Abort on more errors, but fixes will still be compatible
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>    shopt -s strict:all 2&gt;/dev/null || true 
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>### Upgrade
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>If you want to upgrade a script, and don't care about running under other
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>shells, use this:
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    # Start enabling YSH syntax and semantics
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    shopt --set ysh:upgrade
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>This second line may break a few things, but is designed to be an easy upgrade.
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>See [What Breaks When You Upgrade to YSH](upgrade-breakage.html).
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>### YSH
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>If you're writing a new script, you can use `bin/ysh` to get **all**
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>enhancements.  Typically you use a shebang line like this:
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    #!/usr/bin/env ysh
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>That's all most users need to know.  For more details, see the wiki page:
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>[Gradually Upgrading Shell to Oil]($wiki).
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>## Using Shell Options
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>There are several different ways of using shell options.
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>### Preferred Style
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>YSH has **long flags** for readability, which are preferred:
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>    shopt --set errexit
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>    shopt --unset errexit
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>It also allows **scoped** options:
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    shopt --unset errexit {
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>      false    # non-zero status ignored
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>      ls /bad
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>    }
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>    false  # original setting restored
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>### Bourne Shell Style
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>For compatibility, these styles works in YSH:
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>    set -e          # abort script on non-zero exit exit code
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>    set +e          # turn it off
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>    set -o errexit  # a more readable version of the above
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>    set +o errexit 
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>[Bash]($xref:bash)-style option with `shopt`:
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>    shopt -s nullglob  # turn it on
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>    shopt -u nullglob  # turn it off
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>### Setting Options Via Command Line Flags
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>You typically invoke the `shopt` builtin at the top of a script, but you
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>can also set options at the command line:
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>    osh -O errexit -c 'shopt -p -o'  # turn on Bourne option
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    osh +O errexit -c 'shopt -p -o'  # turn off Bourne option
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>    osh -O strict_tilde -c 'shopt -p'  # turn on YSH option
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>    osh +O strict_tilde -c 'shopt -p'  # turn off YSH option
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>### Inspecting Option State
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>Shell has many ways to do this, like:
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>    set -o                      # print all Bourne shell options
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>    shopt -p                    # print all bash options
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>    shopt -p nullglob failglob  # print selected options
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>    shopt -p ysh:upgrade          # print options in the given group
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>TODO: YSH should enable `shopt --print` for all options.  It should have a flat
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>list.
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>## Kinds of Options, With Examples
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>*Option groups* like `ysh:upgrade` are baked into the interpreter.  What follows
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>is an informal list of *kinds* of options, which are different categorization:
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>- Groups: How much of YSH do you want to use?
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>- Kinds: Does this option affect parsing behavior, runtime behavior, or
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>  something else?
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>### Naming Conventions
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>- `parse_*`: Change parsing.
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>  - enable new features: `parse_at`, `parse_equals`.
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>  - turn off to reject bad or old code: `no_parse_backticks`, `no_parse_backslash`,
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>    `no_parse_dollar`.
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>- `strict_*`: Fail at runtime instead of ignoring the bug like bash.
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>  - `${#s}` on invalid unicode is a runtime error.
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>  - `~typo` is a runtime error.
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>- `simple_*`: Break things to improve style.
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>  - `simple_eval_builtin`, `simple_echo`.
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>  - `simple_word_eval` is the most aggressive
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>### Strict Options Produce More Errors
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>These options produce more **programming errors**.  Importantly, the resulting
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>program is still compatible with other shells.
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>For example, `shopt -s strict_array` produces runtime errors when you confuse
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>strings and arrays.  After you fix these problems, your program will still run
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>correctly under `bash`.
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>In contrast, if you set `shopt -s simple_word_eval` (an option that doesn't
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>start with `strict_`), the semantics of your program have changed, and you can
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>**no longer** run it under other shells.  It's considered an "YSH option": by
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>setting it, you're using parts of YSH.
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>### Parse Options Change Syntax
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>Options that affect parsing start with `parse_`.  For example, `shopt -s
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>parse_at` enables **splicing** with the `@` character:
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>    var words = :| ale bean |
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>    write -- @words
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>    # =&gt;
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>    # ale
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>    # bean
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>and inline function calls:
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>    write -- @[split('ale bean')]
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>    # =&gt;
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>    # ale
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>    # bean
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>As another example, `shopt --set parse_brace` takes over the `{ }` characters.
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>Specifically, it does three things:
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>1. Allow builtins like `cd` to take a block (discussed in a [Zulip
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>  thread](https://oilshell.zulipchat.com/#narrow/stream/121540-oil-discuss/topic/cd.20now.20takes.20a.20Ruby-like.20block))
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>2. Control flow like `if`, `case`, `for`, and `while/until`, use curly brace
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>   delimiters instead of `then/fi`, `do/done`, etc.  See below.
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>3. To remove confusion, braces must be balanced inside a word.  echo `foo{` is
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>   an error.  It has to be `echo foo\{` or `echo 'foo{'`.
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>   - In a correct brace expansion, they're always balanced: `{pea,coco}nut`
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>   - This is so that the syntax errors are better when you forget a space.
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>&lt;!--
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>Test cases start here: &lt;https://github.com/oils-for-unix/oils/blob/master/spec/oil-options.test.sh#L257&gt;
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>--&gt;
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>Here's idiomatic YSH syntax after `parse_brace`:
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>    cd /tmp {
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>      echo $PWD
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>    }
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>    if test -d foo {
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>      echo 'dir'
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>    } elif test -f foo {
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>      echo 'file'
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>    } else {
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>       echo 'neither'
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>    }
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>    # Single line statements are supported:
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>    if test -d / { echo 'dir' } else { echo 'nope' }
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>    while true {
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>      echo hi
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>      break
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>    }
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>    # Loop over words
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>    for x in ale bean *.sh {
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>      echo $x
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>    }
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>    # Replace 'in' with {, and 'esac' with }
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>    case $x {
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>      *.py)
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>        echo python
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>        ;;
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>      *.sh)
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>        echo shell
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>        ;;
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>    }
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>What's the motivation for this?  Mainly familiarity: I hear a lot of feedback
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>that nobody can remember how to write if statements in shell.  See [The
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>Simplest Explanation of
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>Oil](//www.oilshell.org/blog/2020/01/simplest-explanation.html).
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>&lt;!--
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>There are also **expression** variants of these constructs:
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>    if (x &gt; 0) {
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>      echo hi
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>    }
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>    while (x &gt; 0) {
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>      echo hi
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>    }
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>(`for` and `case` to come later.)
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>--&gt;
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>### Runtime Options Change Behavior
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>- `simple_echo`.  Changes the flags accepted by the `echo` builtin, and style of flag parsing.
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>  See the `Builtins &gt; echo` below.
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>- `simple_word_eval`.  Word evaluation consists of one stage rather than three:
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>  - No word splitting or empty elision.  (In other words, arity isn't data-dependent.)
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>  - Static globbing, but no dynamic globbing.  (In other words, data isn't re-parsed as code.)
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>  - This option is intended to be implemented by other shells.
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>TODO: copy examples from spec tests
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>    echo $dir/*.py
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>- `command_sub_errexit`.  A error in a command sub can cause the **parent
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>   shell** to exit fatally.  Also see `inherit_errexit` and `strict_errexit`.
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>## List of Options
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>### Selected Options
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>`strict_arith`.  Strings that don't look like integers cause a fatal error in
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>arithmetic expressions.
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>`strict_argv`.  Empty `argv` arrays are disallowed (because there's no
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>practical use for them).  For example, the second statement in `x=''; $x`
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>results in a fatal error.
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>`strict_array`. No implicit conversions between string an array.  In other
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>words, turning this on gives you a "real" array type.
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>`strict_control_flow`. `break` and `continue` outside of a loop are fatal
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>errors.
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>`simple_eval_builtin`.  The `eval` builtin takes exactly **one** argument.  It
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>doesn't concatenate its arguments with spaces, or accept zero arguments.
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>`strict_word_eval`.  More word evaluation errors are fatal.
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>- String slices with negative arguments like `${s: -1}` and `${s: 1 : -1}`
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>  result in a fatal error.  (NOTE: In array slices, negative start indices are
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>  allowed, but negative lengths are always fatal, regardless of
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>  `strict_word_eval`.)
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>- UTF-8 decoding errors are fatal when computing lengths (`${#s}`) and slices.
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>For options affecting exit codes, see the [error handling
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>doc](error-handling.html).
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>### Complete List
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>See the [Chapter on Global Shell Options](ref/chap-option.html) in the
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>reference.
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>## FAQ: Aren't Global Variables Bad?
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>Options are technically globals, but YSH controls them in 2 ways:
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>1. It has scoped mutation with Ruby-like [blocks](proc-block-func.html).
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>    - Example: `shopt --unset errexit { false }`
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>2. Like all Bourne shells, YSH uses process-based concurrency.  It doesn't have
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>   shared memory.
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>## Related Documents
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>- Up: [Interpreter State](interpreter-state.html), which is under construction
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#what-every-user-should-know-2-minutes">What Every User Should Know (2 minutes)</a>
+<a class="ind1" href="#strict">Strict</a>
+<a class="ind1" href="#upgrade">Upgrade</a>
+<a class="ind1" href="#ysh">YSH</a>
+<a class="ind0" href="#using-shell-options">Using Shell Options</a>
+<a class="ind1" href="#preferred-style">Preferred Style</a>
+<a class="ind1" href="#bourne-shell-style">Bourne Shell Style</a>
+<a class="ind1" href="#setting-options-via-command-line-flags">Setting Options Via Command Line Flags</a>
+<a class="ind1" href="#inspecting-option-state">Inspecting Option State</a>
+<a class="ind0" href="#kinds-of-options-with-examples">Kinds of Options, With Examples</a>
+<a class="ind1" href="#naming-conventions">Naming Conventions</a>
+<a class="ind1" href="#strict-options-produce-more-errors">Strict Options Produce More Errors</a>
+<a class="ind1" href="#parse-options-change-syntax">Parse Options Change Syntax</a>
+<a class="ind1" href="#runtime-options-change-behavior">Runtime Options Change Behavior</a>
+<a class="ind0" href="#list-of-options">List of Options</a>
+<a class="ind1" href="#selected-options">Selected Options</a>
+<a class="ind1" href="#complete-list">Complete List</a>
+<a class="ind0" href="#faq-arent-global-variables-bad">FAQ: Aren't Global Variables Bad?</a>
+<a class="ind0" href="#related-documents">Related Documents</a>
+<div class="file-counts"> 318 lines, 219 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

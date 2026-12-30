@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/novelties.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    novelties.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/novelties.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#global-options-in-the-interpreter">Global Options in the Interpreter</a>
+<a class="ind0" href="#the-first-word-of-a-command">The First Word of a Command</a>
+<a class="ind1" href="#mutation-uses-the-setvar-keyword">Mutation Uses the <code>setvar</code> Keyword</a>
+<a class="ind1" href="#evaluate-expressions-with-the-call-and-keywords">Evaluate Expressions with the <code>call</code> and <code>=</code> Keywords</a>
+<a class="ind1" href="#hay-case-sensitivity">Hay Case Sensitivity</a>
+<a class="ind0" href="#lazy-arg-lists">Lazy Arg Lists</a>
+<a class="ind0" href="#three-quotation-types">Three Quotation Types</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 122 lines, 70 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Novelties in OSH and YSH</h1>
+<p>Oils usually cleans up existing practice, rather than inventing brand new
+things.  But here are a few features that may be unfamiliar.</p>
+<p>Related: <a href="known-differences.html">Known Differences</a>.</p>
+<div id="toc">
+</div>
+<h2 id="global-options-in-the-interpreter">Global Options in the Interpreter</h2>
+<p>The interpreter has a big list of global settings!  Print them with <code>shopt -p</code>.</p>
+<p>This idea comes from shell, and they can be tamed with blocks to <code>shopt</code>:</p>
+<pre><code>shopt --unset errexit {
+  touch /let
+  touch /it
+  touch /fail
+}
+</code></pre>
+<p>We use options to upgrade OSH to YSH:</p>
+<pre><code>shopt --set ysh:upgrade
+</code></pre>
+<p>It's a bit like <code>use strict;</code> in Perl and JavaScript, or <code>from __future__</code> in
+Python.</p>
+<h2 id="the-first-word-of-a-command">The First Word of a Command</h2>
+<p>The Python-like features in YSH have to co-exist with shell like <code>echo &quot;hello $name&quot;</code>, so there are more &quot;first words&quot;.</p>
+<h3 id="mutation-uses-the-setvar-keyword">Mutation Uses the <code>setvar</code> Keyword</h3>
+<p>In YSH, mutation looks like this:</p>
+<pre><code>setvar x = 42
+setvar x += 3
+</code></pre>
+<p>Not like JavaScript or Python</p>
+<pre><code>x = 42  # doesn't work
+x += 3  # nope
+</code></pre>
+<h3 id="evaluate-expressions-with-the-call-and-keywords">Evaluate Expressions with the <code>call</code> and <code>=</code> Keywords</h3>
+<p>In YSH, you use the <code>call</code> keyword to throw away the result of an expression.
+It's most often used with functions and methods:</p>
+<pre><code>call myFunc(x)
+
+call mylist-&gt;pop()
+</code></pre>
+<p>The <code>=</code> operator works the same way, but prints the return value:</p>
+<pre><code>$ = mylist-&gt;pop()  # pretty-print result with = operator
+(Str)    &quot;x&quot;
+
+$ = 42 + a[i]
+(Int)    43
+</code></pre>
+<p>See <a href="command-vs-expression-mode.html">Command vs. Expression Mode</a> for more.</p>
+<h3 id="hay-case-sensitivity">Hay Case Sensitivity</h3>
+<p>Attribute nodes start with capital letters, and this changes the parsing mode
+to allow &quot;bare&quot; assignment:</p>
+<pre><code>hay define Package
+
+Package {
+  name = 'cpython'  # assignment without var/setvar keyword
+  version = '3.12'
+}
+</code></pre>
+<h2 id="lazy-arg-lists">Lazy Arg Lists</h2>
+<p>These use <code>[]</code> instead of <code>()</code>:</p>
+<pre><code>assert [42 === x]  # assert can pretty-print the expression
+
+ls8 | where [size &gt; 10]  # not implemented
+</code></pre>
+<p>It's motivated by idioms from Awk and R.</p>
+<h2 id="three-quotation-types">Three Quotation Types</h2>
+<p>YSH is Lisp-y!  These <strong>unevaluated</strong> quotation types don't appear in Python
+and JS:</p>
+<pre><code>var myblock = ^(ls /tmp | wc -l)  
+
+var myexpr = ^[age &gt; 10]  # use evalExpr()
+
+var mytemplate = ^&quot;$name is $age years old&quot;  # not implemented
+</code></pre>
+<p>TODO: Explain more.</p>
+
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="quirks.html">Quirks</a> is about OSH.</li>
+<li><a href="warts.html">Warts</a> is about YSH.</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Novelties in OSH and YSH
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>========================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>Oils usually cleans up existing practice, rather than inventing brand new
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>things.  But here are a few features that may be unfamiliar.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>Related: [Known Differences](known-differences.html).
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>## Global Options in the Interpreter
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>The interpreter has a big list of global settings!  Print them with `shopt -p`.
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>This idea comes from shell, and they can be tamed with blocks to `shopt`:
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>    shopt --unset errexit {
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>      touch /let
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>      touch /it
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>      touch /fail
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>    }
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>We use options to upgrade OSH to YSH:
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    shopt --set ysh:upgrade
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>It's a bit like `use strict;` in Perl and JavaScript, or `from __future__` in
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>Python.
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>## The First Word of a Command
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>The Python-like features in YSH have to co-exist with shell like `echo "hello
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>$name"`, so there are more "first words".
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>### Mutation Uses the `setvar` Keyword
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>In YSH, mutation looks like this:
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>    setvar x = 42
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>    setvar x += 3
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>Not like JavaScript or Python
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>    x = 42  # doesn't work
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    x += 3  # nope
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>### Evaluate Expressions with the `call` and `=` Keywords
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>In YSH, you use the `call` keyword to throw away the result of an expression.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>It's most often used with functions and methods:
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>    call myFunc(x)
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    call mylist-&gt;pop()
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>The `=` operator works the same way, but prints the return value:
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>    $ = mylist-&gt;pop()  # pretty-print result with = operator
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>    (Str)    "x"
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>    $ = 42 + a[i]
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    (Int)    43
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>See [Command vs. Expression Mode](command-vs-expression-mode.html) for more.
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>### Hay Case Sensitivity
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>Attribute nodes start with capital letters, and this changes the parsing mode
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>to allow "bare" assignment:
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>    hay define Package
+</td></tr><tr><td class=num>79</td><td id=L79 class=line> 
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    Package {
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>      name = 'cpython'  # assignment without var/setvar keyword
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>      version = '3.12'
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>    }
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>## Lazy Arg Lists
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>These use `[]` instead of `()`:
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>    assert [42 === x]  # assert can pretty-print the expression
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>    ls8 | where [size &gt; 10]  # not implemented
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>It's motivated by idioms from Awk and R.
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>## Three Quotation Types
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>YSH is Lisp-y!  These **unevaluated** quotation types don't appear in Python
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>and JS:
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>    var myblock = ^(ls /tmp | wc -l)  
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>    var myexpr = ^[age &gt; 10]  # use evalExpr()
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>    var mytemplate = ^"$name is $age years old"  # not implemented
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>TODO: Explain more.
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>&lt;!--
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>Other: value.Place could be unfamliar to Python/JS users.  It's based on C/C++
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>(but safe), and Rust also uses a similar syntax.
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>--&gt;
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>## Related 
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>- [Quirks](quirks.html) is about OSH.
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>- [Warts](warts.html) is about YSH.
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#global-options-in-the-interpreter">Global Options in the Interpreter</a>
+<a class="ind0" href="#the-first-word-of-a-command">The First Word of a Command</a>
+<a class="ind1" href="#mutation-uses-the-setvar-keyword">Mutation Uses the <code>setvar</code> Keyword</a>
+<a class="ind1" href="#evaluate-expressions-with-the-call-and-keywords">Evaluate Expressions with the <code>call</code> and <code>=</code> Keywords</a>
+<a class="ind1" href="#hay-case-sensitivity">Hay Case Sensitivity</a>
+<a class="ind0" href="#lazy-arg-lists">Lazy Arg Lists</a>
+<a class="ind0" href="#three-quotation-types">Three Quotation Types</a>
+<a class="ind0" href="#related">Related</a>
+<div class="file-counts"> 122 lines, 70 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

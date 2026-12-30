@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AGENTS.md</title>
+    <link rel="stylesheet" type="text/css" href="../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="index.html">OILS</a>
+  /
+    AGENTS.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/AGENTS.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#orientation">Orientation</a>
+<a class="ind0" href="#conventions">Conventions</a>
+<a class="ind0" href="#building">Building</a>
+<a class="ind0" href="#testing">Testing</a>
+<a class="ind0" href="#making-changes">Making changes</a>
+<a class="ind0" href="#lessons-from-code-review">Lessons from Code Review</a>
+<div class="file-counts"> 81 lines, 58 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>AGENTS.md</h1>
+<p>(2026-12: first draft written by Claude itself)</p>
+<p>Guidance for AI coding agents working in the Oils repo.  Humans should start
+with <a href="README.md.html">README.md</a> and <a href="doc/repo-overview.md.html">doc/repo-overview.md</a>.</p>
+<p>Read the <a href="https://github.com/oils-for-unix/oils/wiki/AI-Contribution-Policy">AI Contribution Policy</a>
+before sending changes.</p>
+<h2 id="orientation">Orientation</h2>
+<ul>
+<li>Oils is written in <strong>typed Python 2</strong>, then translated to C++ by <code>mycpp/</code>.
+The &quot;dev build&quot; runs the Python directly: <code>bin/osh</code>, <code>bin/ysh</code>.</li>
+<li>Code in <code>osh/</code>, <code>ysh/</code>, <code>core/</code>, <code>frontend/</code>, <code>builtin/</code>, <code>data_lang/</code>,
+<code>display/</code> must stay in the subset mycpp can translate: Python 2 syntax,
+MyPy type comments (<code># type: (int) -&gt; str</code>), no dynamic tricks.</li>
+<li>Main directories are described in <a href="doc/repo-overview.md.html">doc/repo-overview.md</a>;
+subdirectory READMEs are linked from <a href="README-index.md.html">README-index.md</a>.</li>
+</ul>
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li><strong>Shell scripts are task files.</strong>  Most entry points are <code>dir/script.sh &lt;function&gt; [args]</code>,
+e.g. <code>doctools/src-tree.sh soil-run</code>.  Read the script to find its functions.
+<code>soil-run</code> is conventionally the function CI runs.</li>
+<li><strong>CI task list:</strong> <code>soil/worker.sh</code> lists every CI task as
+<code>name  command  output-path</code>.  Use it to find how something is built or tested.</li>
+<li><strong>Generated / output dirs</strong> start with <code>_</code>: <code>_devbuild/</code> and <code>_gen/</code> (generated
+code), <code>_bin/</code>, <code>_build/</code> (C++ build), <code>_tmp/</code>, <code>_test/</code> (test output),
+<code>_release/</code>.  Don't edit or commit them.</li>
+<li><code>test/spec.sh</code> is GENERATED (<code>test/spec-runner.sh gen-task-file</code>); don't hand-edit.</li>
+<li>Commit messages are prefixed with the area: <code>[osh] ...</code>, <code>[builtin/umask] ...</code>,
+<code>[spec/builtin-umask] ...</code>, <code>[build] ...</code>, <code>[refactor] ...</code>.</li>
+</ul>
+<h2 id="building">Building</h2>
+<pre><code>build/py.sh all            # Python dev build: generates _devbuild/, *.so, help
+build/py.sh minimal        # faster, fewer deps (slow lexer, no help builtin)
+
+./NINJA-config.sh          # generate build.ninja for the C++ build
+ninja _bin/cxx-dbg/osh     # also cxx-asan, cxx-opt
+</code></pre>
+<p>Dependencies are described on the
+<a href="https://github.com/oils-for-unix/oils/wiki/Contributing">Contributing</a> wiki page.</p>
+<h2 id="testing">Testing</h2>
+<p><strong>Spec tests</strong> (<code>spec/*.test.sh</code>) are the main tests.  They compare OSH against
+bash, dash, mksh, zsh, etc.  Each <code>#### case</code> has expected <code>## STDOUT:</code> and
+per-shell <code>## BUG</code> / <code>## N-I</code> / <code>## OK</code> variants.</p>
+<pre><code>test/spec.sh builtin-umask             # one file, Python OSH vs other shells
+test/spec.sh builtin-umask -r 3 -v     # one case (index 3), verbose
+test/spec-cpp.sh run-file builtin-umask  # same file against C++ (_bin/cxx-asan)
+</code></pre>
+<p>Failing tests are fine to merge if <code>## oils_failures_allowed: N</code> at the top of
+the file is updated.  Search for related tests with <code>grep &lt;feature&gt; spec/*.test.sh</code>.</p>
+<p><strong>Unit tests</strong> are <code>*_test.py</code> next to the code:</p>
+<pre><code>test/unit.sh unit osh/word_parse_test.py
+test/unit.sh all
+</code></pre>
+<p><strong>Type checking and lint:</strong></p>
+<pre><code>devtools/types.sh check-oils
+test/lint.sh all-py
+</code></pre>
+<h2 id="making-changes">Making changes</h2>
+<ul>
+<li>Write or update a spec test first.  A behavior change in OSH should match
+what bash (or most shells) do, or be marked as a deliberate difference.</li>
+<li>Make it work in Python first; then check the C++ translation with
+<code>ninja _bin/cxx-asan/osh</code> and <code>test/spec-cpp.sh run-file &lt;name&gt;</code>.</li>
+<li>Keep diffs small and focused.</li>
+</ul>
+<h2 id="lessons-from-code-review">Lessons from Code Review</h2>
+<ul>
+<li><a href="doc/code-reviews/2026-12-src-tree.md.html">doc/code-reviews/2026-12-src-tree.md</a> - avoid
+shotgun parsing, readable regexes and templates, and reuse the repo's
+infrastructure.</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line># AGENTS.md
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>(2026-12: first draft written by Claude itself)
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Guidance for AI coding agents working in the Oils repo.  Humans should start
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>with [README.md](README.md) and [doc/repo-overview.md](doc/repo-overview.md).
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>Read the [AI Contribution Policy](https://github.com/oils-for-unix/oils/wiki/AI-Contribution-Policy)
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>before sending changes.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>## Orientation
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>- Oils is written in **typed Python 2**, then translated to C++ by `mycpp/`.
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>  The "dev build" runs the Python directly: `bin/osh`, `bin/ysh`.
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>- Code in `osh/`, `ysh/`, `core/`, `frontend/`, `builtin/`, `data_lang/`,
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>  `display/` must stay in the subset mycpp can translate: Python 2 syntax,
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>  MyPy type comments (`# type: (int) -&gt; str`), no dynamic tricks.
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>- Main directories are described in [doc/repo-overview.md](doc/repo-overview.md);
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>  subdirectory READMEs are linked from [README-index.md](README-index.md).
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>## Conventions
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>- **Shell scripts are task files.**  Most entry points are `dir/script.sh &lt;function&gt; [args]`,
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  e.g. `doctools/src-tree.sh soil-run`.  Read the script to find its functions.
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>  `soil-run` is conventionally the function CI runs.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>- **CI task list:** `soil/worker.sh` lists every CI task as
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>  `name  command  output-path`.  Use it to find how something is built or tested.
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>- **Generated / output dirs** start with `_`: `_devbuild/` and `_gen/` (generated
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>  code), `_bin/`, `_build/` (C++ build), `_tmp/`, `_test/` (test output),
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>  `_release/`.  Don't edit or commit them.
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>- `test/spec.sh` is GENERATED (`test/spec-runner.sh gen-task-file`); don't hand-edit.
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>- Commit messages are prefixed with the area: `[osh] ...`, `[builtin/umask] ...`,
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>  `[spec/builtin-umask] ...`, `[build] ...`, `[refactor] ...`.
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>## Building
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>    build/py.sh all            # Python dev build: generates _devbuild/, *.so, help
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>    build/py.sh minimal        # faster, fewer deps (slow lexer, no help builtin)
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>    ./NINJA-config.sh          # generate build.ninja for the C++ build
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>    ninja _bin/cxx-dbg/osh     # also cxx-asan, cxx-opt
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>Dependencies are described on the
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>[Contributing](https://github.com/oils-for-unix/oils/wiki/Contributing) wiki page.
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>## Testing
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>**Spec tests** (`spec/*.test.sh`) are the main tests.  They compare OSH against
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>bash, dash, mksh, zsh, etc.  Each `#### case` has expected `## STDOUT:` and
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>per-shell `## BUG` / `## N-I` / `## OK` variants.
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    test/spec.sh builtin-umask             # one file, Python OSH vs other shells
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    test/spec.sh builtin-umask -r 3 -v     # one case (index 3), verbose
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    test/spec-cpp.sh run-file builtin-umask  # same file against C++ (_bin/cxx-asan)
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>Failing tests are fine to merge if `## oils_failures_allowed: N` at the top of
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>the file is updated.  Search for related tests with `grep &lt;feature&gt; spec/*.test.sh`.
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>**Unit tests** are `*_test.py` next to the code:
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    test/unit.sh unit osh/word_parse_test.py
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    test/unit.sh all
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>**Type checking and lint:**
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>    devtools/types.sh check-oils
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>    test/lint.sh all-py
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>## Making changes
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>- Write or update a spec test first.  A behavior change in OSH should match
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>  what bash (or most shells) do, or be marked as a deliberate difference.
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>- Make it work in Python first; then check the C++ translation with
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>  `ninja _bin/cxx-asan/osh` and `test/spec-cpp.sh run-file &lt;name&gt;`.
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>- Keep diffs small and focused.
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>## Lessons from Code Review
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>- [doc/code-reviews/2026-12-src-tree.md](doc/code-reviews/2026-12-src-tree.md) - avoid
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>  shotgun parsing, readable regexes and templates, and reuse the repo's
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>  infrastructure.
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#orientation">Orientation</a>
+<a class="ind0" href="#conventions">Conventions</a>
+<a class="ind0" href="#building">Building</a>
+<a class="ind0" href="#testing">Testing</a>
+<a class="ind0" href="#making-changes">Making changes</a>
+<a class="ind0" href="#lessons-from-code-review">Lessons from Code Review</a>
+<div class="file-counts"> 81 lines, 58 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

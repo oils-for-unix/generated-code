@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>README.md</title>
+    <link rel="stylesheet" type="text/css" href="../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="index.html">OILS</a>
+  /
+    README.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/README.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#contributing">Contributing</a>
+<a class="ind1" href="#dev-build">Dev Build</a>
+<a class="ind1" href="#important-we-accept-small-contributions">Important: We Accept Small Contributions!</a>
+<a class="ind1" href="#i-aim-for-24-hour-response-time">I aim for 24 hour response time</a>
+<a class="ind0" href="#docs">Docs</a>
+<a class="ind0" href="#links">Links</a>
+<div class="file-counts"> 132 lines, 91 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>Oils Source Code</h1>
+<p><a href="https://github.com/oils-for-unix/oils/actions/workflows/all-builds.yml"><img src="https://github.com/oils-for-unix/oils/actions/workflows/all-builds.yml/badge.svg?branch=master" alt="Build Status" /></a></p>
+<p><a href="https://oils.pub/">Oils</a> is our upgrade path from bash to a better language and runtime!</p>
+<ul>
+<li><a href="https://oils.pub/cross-ref.html#OSH">OSH</a> runs your existing shell scripts.</li>
+<li><a href="https://oils.pub/cross-ref.html#YSH">YSH</a> is for Python and JavaScript users who avoid shell.</li>
+</ul>
+<p><a href="https://www.oilshell.org/blog/2023/03/faq.html">Oils 2023 FAQ</a> / <a href="https://www.oilshell.org/blog/2021/01/why-a-new-shell.html">Why Create a New Unix Shell?</a></p>
+<p>It's written in Python, so the code is short and easy to change.  But we
+translate it to C++ with custom tools, to make it fast and small.  The deployed
+executable doesn't depend on Python.</p>
+<p>This README is at the root of the <a href="https://github.com/oils-for-unix/oils">git repo</a>.</p>
+<p><strong>Important</strong>: If you want to <strong>use</strong> Oils, don't clone this repo.  Instead, visit
+<a href="https://oils.pub/release/latest/">https://oils.pub/release/latest/</a>.
+See the wiki: <a href="https://github.com/oils-for-unix/oils/wiki/The-Oils-Repo-Is-Different-From-the-Tarball-Releases">The Oils Repo Is Different From the Tarball Releases</a>.</p>
+<div id="toc">
+</div>
+<h2 id="contributing">Contributing</h2>
+<ul>
+<li>Try making the <strong>dev build</strong> of Oils with the instructions on the
+<a href="https://github.com/oils-for-unix/oils/wiki/Contributing">Contributing</a> page.  This should take 1 to 5 minutes if you have a Linux
+machine.</li>
+<li>If it doesn't, let us know.  You can post on the <code>#oils-dev</code> channel of
+<a href="https://oilshell.zulipchat.com/">oilshell.zulipchat.com</a>, or file an issue on Github.</li>
+<li>Feel free to grab an <a href="https://github.com/oils-for-unix/oils/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">issue from
+Github</a>.
+Let us know what you're thinking before you get too far.</li>
+</ul>
+<h3 id="dev-build">Dev Build</h3>
+<p>After following those instructions, you should have a Python program that you
+can quickly run and change!  Try it interactively:</p>
+<pre><code>bash$ bin/osh
+
+osh$ name=world
+osh$ echo &quot;hello $name&quot;
+hello world
+</code></pre>
+<ul>
+<li>Try running a shell script you wrote with <code>bin/osh myscript.sh</code>.</li>
+<li>Try <a href="https://oils.pub/cross-ref.html#YSH">YSH</a> with <code>bin/ysh</code>.</li>
+</ul>
+<p>Let us know if any of these things don't work!  <a href="https://op.oilshell.org/">The continuous
+build</a> tests them at every commit.</p>
+<hr />
+<p>Remember that this is the <strong>dev build</strong> in Python, not a released binary.  <a href="https://github.com/oils-for-unix/oils/wiki/The-Oils-Repo-Is-Different-From-the-Tarball-Releases">The
+Oils Repo Is Different From the Tarball Releases</a>.</p>
+<h3 id="important-we-accept-small-contributions">Important: We Accept Small Contributions!</h3>
+<p>Oils is full of <a href="https://oils.pub/blog/">many ideas</a>, which may be
+intimidating at first.</p>
+<p>But the bar to contribution is very low.  It's basically a medium size Python
+program with many tests, and many programmers know how to change such programs.
+It's great for prototyping.</p>
+<ul>
+<li>For OSH compatibility, I often merge <strong>failing <a href="https://oils.pub/cross-ref.html#spec-test">spec
+tests</a></strong>.  You don't even
+have to write code!  The tests alone help.  I search for related tests with
+<code>grep xtrace spec/*.test.sh</code>, where <code>xtrace</code> is a shell feature.</li>
+<li>You only have to make your code work <strong>in Python</strong>.  Plain Python programs
+are easy to modify.  The semi-automated translation to C++ is a separate
+step, although it often just works.</li>
+<li>You can <strong>influence the design</strong> of <a href="https://oils.pub/cross-ref.html#YSH">YSH</a>.  If you have an itch to
+scratch, be ambitious.  For example, you might want to show us how to
+implement <a href="https://github.com/oils-for-unix/oils/issues/843">nonlinear pipelines</a>.</li>
+</ul>
+<h3 id="i-aim-for-24-hour-response-time">I aim for 24 hour response time</h3>
+<p>Please feel free to ping <code>andychu</code> on Zulip or Github if you're <strong>waiting</strong> for
+a pull request review!  (or to ask questions)</p>
+<p>Usually I can respond in 24 hours. I might be traveling, in which case I'll
+respond with something like <em>I hope to look at this by Tuesday</em>.</p>
+<p>I might have also <strong>missed</strong> your Github message, so it doesn't hurt to ping
+me.</p>
+<p>Thank you for the contributions!</p>
+<h2 id="docs">Docs</h2>
+<p>The <a href="https://github.com/oils-for-unix/oils/wiki">Wiki</a> has many developer docs.  Feel
+free to edit them.  If you make a major change, let us know on Zulip!</p>
+<p>If you're confused, the best thing to do is to ask on Zulip and someone should
+produce a pointer and/or improve the docs.</p>
+<p>Docs for <strong>end users</strong> are linked from each <a href="https://oils.pub/releases.html">release
+page</a>.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>The <a href="https://oils.pub/">Oils Home Page</a> has all the important links.</li>
+<li>Related:
+<ul>
+<li>Repository Structure: See the <a href="doc/repo-overview.md.html">Oils Repo Overview</a></li>
+<li>The <a href="README-index.md.html">README-index.md</a> links to docs for some
+subdirectories.  For example, <a href="mycpp/README.md.html">mycpp/README.md</a> is pretty
+detailed.</li>
+<li>FAQ: <a href="https://github.com/oils-for-unix/oils/wiki/The-Oils-Repo-Is-Different-From-the-Tarball-Releases">The Oils Repo Is Different From the Tarball</a></li>
+</ul>
+</li>
+</ul>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>Oils Source Code
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>================
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>[![Build
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Status](https://github.com/oils-for-unix/oils/actions/workflows/all-builds.yml/badge.svg?branch=master)](https://github.com/oils-for-unix/oils/actions/workflows/all-builds.yml)
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>[Oils][home-page] is our upgrade path from bash to a better language and runtime!  
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>- [OSH][] runs your existing shell scripts.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>- [YSH][] is for Python and JavaScript users who avoid shell.
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>[home-page]: https://oils.pub/
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>[OSH]: https://oils.pub/cross-ref.html#OSH
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>[YSH]: https://oils.pub/cross-ref.html#YSH
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>[rename]: https://www.oilshell.org/blog/2023/03/rename.html
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>[Oils 2023 FAQ][faq-2023] / [Why Create a New Unix Shell?][why]
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>[faq-2023]: https://www.oilshell.org/blog/2023/03/faq.html
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>[why]: https://www.oilshell.org/blog/2021/01/why-a-new-shell.html
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>It's written in Python, so the code is short and easy to change.  But we
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>translate it to C++ with custom tools, to make it fast and small.  The deployed
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>executable doesn't depend on Python.
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>This README is at the root of the [git repo][git-repo].
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>**Important**: If you want to **use** Oils, don't clone this repo.  Instead, visit
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>&lt;https://oils.pub/release/latest/&gt;.
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>See the wiki: [The Oils Repo Is Different From the Tarball Releases](https://github.com/oils-for-unix/oils/wiki/The-Oils-Repo-Is-Different-From-the-Tarball-Releases).
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>[git-repo]: https://github.com/oils-for-unix/oils
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>## Contributing
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>* Try making the **dev build** of Oils with the instructions on the
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>  [Contributing][] page.  This should take 1 to 5 minutes if you have a Linux
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>  machine.
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>* If it doesn't, let us know.  You can post on the `#oils-dev` channel of
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>  [oilshell.zulipchat.com][], or file an issue on Github.
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>* Feel free to grab an [issue from
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>  Github](https://github.com/oils-for-unix/oils/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>  Let us know what you're thinking before you get too far.
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>[Contributing]: https://github.com/oils-for-unix/oils/wiki/Contributing
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>[oilshell.zulipchat.com]: https://oilshell.zulipchat.com/
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>[blog]: https://oils.pub/blog/
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>### Dev Build
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>After following those instructions, you should have a Python program that you
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>can quickly run and change!  Try it interactively:
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>    bash$ bin/osh
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    osh$ name=world
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    osh$ echo "hello $name"
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    hello world
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>- Try running a shell script you wrote with `bin/osh myscript.sh`.
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>- Try [YSH][] with `bin/ysh`.
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>Let us know if any of these things don't work!  [The continuous
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>build](https://op.oilshell.org/) tests them at every commit.
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>---
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>Remember that this is the **dev build** in Python, not a released binary.  [The
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>Oils Repo Is Different From the Tarball Releases](https://github.com/oils-for-unix/oils/wiki/The-Oils-Repo-Is-Different-From-the-Tarball-Releases).
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>### Important: We Accept Small Contributions!
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>Oils is full of [many ideas](https://oils.pub/blog/), which may be
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>intimidating at first.
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>But the bar to contribution is very low.  It's basically a medium size Python
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>program with many tests, and many programmers know how to change such programs.
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>It's great for prototyping.
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>- For OSH compatibility, I often merge **failing [spec
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>  tests](https://oils.pub/cross-ref.html#spec-test)**.  You don't even
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>  have to write code!  The tests alone help.  I search for related tests with
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>  `grep xtrace spec/*.test.sh`, where `xtrace` is a shell feature.
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>- You only have to make your code work **in Python**.  Plain Python programs
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>  are easy to modify.  The semi-automated translation to C++ is a separate
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>  step, although it often just works. 
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>- You can **influence the design** of [YSH][].  If you have an itch to
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>  scratch, be ambitious.  For example, you might want to show us how to
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>  implement [nonlinear pipelines](https://github.com/oils-for-unix/oils/issues/843).
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>### I aim for 24 hour response time
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>Please feel free to ping `andychu` on Zulip or Github if you're **waiting** for
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>a pull request review!  (or to ask questions)
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>Usually I can respond in 24 hours. I might be traveling, in which case I'll
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>respond with something like *I hope to look at this by Tuesday*.
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>I might have also **missed** your Github message, so it doesn't hurt to ping
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>me.
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>Thank you for the contributions!
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>## Docs
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>The [Wiki](https://github.com/oils-for-unix/oils/wiki) has many developer docs.  Feel
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>free to edit them.  If you make a major change, let us know on Zulip!
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>If you're confused, the best thing to do is to ask on Zulip and someone should
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>produce a pointer and/or improve the docs.
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>Docs for **end users** are linked from each [release
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>page](https://oils.pub/releases.html).
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>## Links
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>* The [Oils Home Page][home-page] has all the important links.
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>* Related:
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>  * Repository Structure: See the [Oils Repo Overview][repo-overview]
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>  * The [README-index.md](README-index.md) links to docs for some
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>    subdirectories.  For example, [mycpp/README.md](mycpp/README.md) is pretty
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>    detailed.
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>  * FAQ: [The Oils Repo Is Different From the Tarball][repo-tarball-faq]
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>[repo-overview]: doc/repo-overview.md
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>[repo-tarball-faq]: https://github.com/oils-for-unix/oils/wiki/The-Oils-Repo-Is-Different-From-the-Tarball-Releases
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#contributing">Contributing</a>
+<a class="ind1" href="#dev-build">Dev Build</a>
+<a class="ind1" href="#important-we-accept-small-contributions">Important: We Accept Small Contributions!</a>
+<a class="ind1" href="#i-aim-for-24-hour-response-time">I aim for 24 hour response time</a>
+<a class="ind0" href="#docs">Docs</a>
+<a class="ind0" href="#links">Links</a>
+<div class="file-counts"> 132 lines, 91 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

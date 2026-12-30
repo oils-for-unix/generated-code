@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/ref/chap-special-var.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">ref</a>
+  /
+    chap-special-var.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/ref/chap-special-var.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#ysh-vars">YSH Vars</a>
+<a class="ind1" href="#argv">ARGV</a>
+<a class="ind1" href="#env">ENV</a>
+<a class="ind1" href="#__defaults__"><code>__defaults__</code></a>
+<a class="ind1" href="#__builtins__"><code>__builtins__</code></a>
+<a class="ind1" href="#__sh_function__"><code>__sh_function__</code></a>
+<a class="ind1" href="#_this_dir"><code>_this_dir</code></a>
+<a class="ind0" href="#ysh-status">YSH Status</a>
+<a class="ind1" href="#_status"><code>_status</code></a>
+<a class="ind1" href="#_error"><code>_error</code></a>
+<a class="ind1" href="#_pipeline_status"><code>_pipeline_status</code></a>
+<a class="ind1" href="#_process_sub_status"><code>_process_sub_status</code></a>
+<a class="ind0" href="#ysh-tracing">YSH Tracing</a>
+<a class="ind1" href="#shx_indent">SHX_indent</a>
+<a class="ind1" href="#shx_punct">SHX_punct</a>
+<a class="ind1" href="#shx_pid_str">SHX_pid_str</a>
+<a class="ind0" href="#ysh-read">YSH Read</a>
+<a class="ind1" href="#_reply">_reply</a>
+<a class="ind0" href="#oils-vm">Oils VM</a>
+<a class="ind1" href="#oils_version"><code>OILS_VERSION</code></a>
+<a class="ind1" href="#lib_osh"><code>LIB_OSH</code></a>
+<a class="ind1" href="#lib_ysh"><code>LIB_YSH</code></a>
+<a class="ind1" href="#oils_gc_threshold"><code>OILS_GC_THRESHOLD</code></a>
+<a class="ind1" href="#oils_gc_on_exit"><code>OILS_GC_ON_EXIT</code></a>
+<a class="ind1" href="#oils_gc_stats"><code>OILS_GC_STATS</code></a>
+<a class="ind1" href="#oils_gc_stats_fd"><code>OILS_GC_STATS_FD</code></a>
+<a class="ind1" href="#oils_locale_ok"><code>OILS_LOCALE_OK</code></a>
+<a class="ind0" href="#libc-locale">libc locale</a>
+<a class="ind1" href="#osh-locale">osh-locale</a>
+<a class="ind1" href="#ysh-locale">ysh-locale</a>
+<a class="ind0" href="#interactive">Interactive</a>
+<a class="ind1" href="#oils_comp_ui">OILS_COMP_UI</a>
+<a class="ind1" href="#histfile">HISTFILE</a>
+<a class="ind1" href="#ysh_histfile">YSH_HISTFILE</a>
+<a class="ind0" href="#float">Float</a>
+<a class="ind1" href="#nan">NAN</a>
+<a class="ind1" href="#infinity">INFINITY</a>
+<a class="ind0" href="#module">Module</a>
+<a class="ind1" href="#__provide__"><code>__provide__</code></a>
+<a class="ind0" href="#posix-special">POSIX Special</a>
+<a class="ind0" href="#shell-vars">Shell Vars</a>
+<a class="ind1" href="#ifs">IFS</a>
+<a class="ind1" href="#lang">LANG</a>
+<a class="ind1" href="#globignore">GLOBIGNORE</a>
+<a class="ind0" href="#shell-options">Shell Options</a>
+<a class="ind1" href="#shellopts">SHELLOPTS</a>
+<a class="ind1" href="#bashopts">BASHOPTS</a>
+<a class="ind0" href="#other-env">Other Env</a>
+<a class="ind1" href="#home">HOME</a>
+<a class="ind1" href="#path">PATH</a>
+<a class="ind0" href="#other-special">Other Special</a>
+<a class="ind1" href="#bash">BASH</a>
+<a class="ind1" href="#bash_rematch">BASH_REMATCH</a>
+<a class="ind1" href="#pipestatus">PIPESTATUS</a>
+<a class="ind0" href="#platform">Platform</a>
+<a class="ind1" href="#hostname">HOSTNAME</a>
+<a class="ind1" href="#ostype">OSTYPE</a>
+<a class="ind0" href="#call-stack">Call Stack</a>
+<a class="ind1" href="#bash_source">BASH_SOURCE</a>
+<a class="ind1" href="#funcname">FUNCNAME</a>
+<a class="ind1" href="#bash_lineno">BASH_LINENO</a>
+<a class="ind0" href="#tracing">Tracing</a>
+<a class="ind1" href="#lineno">LINENO</a>
+<a class="ind0" href="#process-state">Process State</a>
+<a class="ind1" href="#bashpid">BASHPID</a>
+<a class="ind1" href="#ppid">PPID</a>
+<a class="ind1" href="#uid">UID</a>
+<a class="ind1" href="#euid">EUID</a>
+<a class="ind0" href="#process-stack">Process Stack</a>
+<a class="ind0" href="#shell-state">Shell State</a>
+<a class="ind0" href="#completion">Completion</a>
+<a class="ind1" href="#comp_words">COMP_WORDS</a>
+<a class="ind1" href="#comp_cword">COMP_CWORD</a>
+<a class="ind1" href="#comp_line">COMP_LINE</a>
+<a class="ind1" href="#comp_point">COMP_POINT</a>
+<a class="ind1" href="#comp_wordbreaks">COMP_WORDBREAKS</a>
+<a class="ind1" href="#compreply">COMPREPLY</a>
+<a class="ind1" href="#comp_argv">COMP_ARGV</a>
+<a class="ind0" href="#cd">cd</a>
+<a class="ind1" href="#pwd">PWD</a>
+<a class="ind1" href="#oldpwd">OLDPWD</a>
+<a class="ind1" href="#cdpath">CDPATH</a>
+<a class="ind0" href="#getopts">getopts</a>
+<a class="ind1" href="#optind">OPTIND</a>
+<a class="ind1" href="#optarg">OPTARG</a>
+<a class="ind1" href="#opterr">OPTERR</a>
+<a class="ind0" href="#read">read</a>
+<a class="ind1" href="#reply">REPLY</a>
+<a class="ind0" href="#functions">Functions</a>
+<a class="ind1" href="#random">RANDOM</a>
+<a class="ind1" href="#seconds">SECONDS</a>
+<div class="file-counts"> 559 lines, 328 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>title</th>
+      <th>all_docs_url</th>
+      <th>body_css_class</th>
+      <th>default_highlighter</th>
+      <th>preserve_anchor_case</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>Special Variables (Oils Reference)</td>
+    <td>..</td>
+    <td>width40</td>
+    <td>oils-sh</td>
+    <td>yes</td>
+  </tr>
+</table>
+<div class="doc-ref-header">
+<p><a href="index.html">Oils Reference</a> —
+Chapter <strong>Special Variables</strong></p>
+</div>
+<p>This chapter describes special variables for OSH and YSH.</p>
+<p><span class="in-progress">(in progress)</span></p>
+<div id="dense-toc">
+</div>
+<h2 id="ysh-vars">YSH Vars</h2>
+<h3 id="argv">ARGV</h3>
+<p>ARGV is List of strings contaning an argument array.  This is the YSH
+replacement for shell's <code>&quot;$@&quot;</code>.</p>
+<ul>
+<li>At the top level, it contains the arguments passed to the shell.</li>
+<li>Inside an <strong>open</strong> <a href="chap-ysh-cmd.html#proc">proc</a>, it contains the arguments passed to the proc.</li>
+</ul>
+<p>For example:</p>
+<pre><code>proc p {    # open proc, ARGV is swithout signature
+  echo @ARGV
+}
+p a b c  # =&gt; a b c
+</code></pre>
+<p>In contrast, inside a closed proc, <code>ARGV</code> is empty.</p>
+<pre><code>proc p () {  # closed proc
+  echo @ARGV
+}
+</code></pre>
+<h3 id="env">ENV</h3>
+<p>An <code>Obj</code> that's populated with environment variables.  Example usage:</p>
+<pre><code>var x = ENV.PYTHONPATH
+echo $[ENV.SSH_AUTH_SOCK]
+setglobal ENV.PYTHONPATH = '.'
+</code></pre>
+<p>It's initialized exactly <strong>once</strong> per process, in any of these situations:</p>
+<ol>
+<li>At shell startup, if <code>shopt --set env_obj</code> is on.  This is true when invoking
+<code>bin/ysh</code>.</li>
+<li>When running <code>bin/osh -o ysh:upgrade</code> or <code>ysh:all</code>.</li>
+<li>When running <code>shopt --set ysh:upgrade</code> or <code>ysh:all</code>.</li>
+</ol>
+<p>Related: <a href="chap-builtin-cmd.html#ysh-shopt">ysh-shopt</a>, <a href="chap-front-end.html#osh-usage">osh-usage</a></p>
+<hr />
+<p>When launching an external command, the shell creates a Unix <code>environ</code> from the
+<code>ENV</code> Obj.  This means that mutating it affects all subsequent processes:</p>
+<pre><code>setglobal ENV.PYTHONPATH = '.'
+./foo.py
+./bar.py
+</code></pre>
+<p>You can also limit the change to a single process, without <code>ENV</code>:</p>
+<pre><code>PYTHONPATH=. ./foo.py
+./bar.py               # unaffected
+</code></pre>
+<hr />
+<p>YSH reads these ENV variables:</p>
+<ul>
+<li><code>PATH</code> - where to look for executables</li>
+<li><code>PS1</code> - how to print the prompt</li>
+<li>TODO: <code>PS4</code> - how to show execution traces</li>
+<li><code>YSH_HISTFILE</code> (<code>HISTFILE</code> in OSH) - where to read/write command history</li>
+<li><code>HOME</code> - for tilde substitution (<a href="chap-word-lang.html#tilde-sub">tilde-sub</a>)</li>
+</ul>
+<h3 id="__defaults__"><code>__defaults__</code></h3>
+<p>The shell puts some default settings in this <code>Dict</code>.  In certain situations, it
+consults <code>__defaults__</code> after consulting <code>ENV</code>.  For example:</p>
+<ul>
+<li>if <code>ENV.PATH</code> is not set, consult <code>__defaults__.PATH</code></li>
+<li>if <code>ENV.PS1</code> is not set, consult <code>__defaults__.PS1</code></li>
+</ul>
+
+<h3 id="__builtins__"><code>__builtins__</code></h3>
+<p>An object that contains names visible in every module.</p>
+<p>If a name is not visible in the local scope, or module global scope, then it's
+looked up in <code>__builtins__</code>.</p>
+<h3 id="__sh_function__"><code>__sh_function__</code></h3>
+<p>A Dict that reflects the shell functions defined in the Oils interpreter.</p>
+<pre><code>= keys(__sh_function__)        # enumerate all shell functions
+
+= get(__sh_function__, 'f')    # get a value of type Proc
+
+= __sh_function__ =&gt; get('f')  # synonym for the above
+</code></pre>
+<p>You can reflect on <a href="chap-front-end.html#doc-comment">doc comments</a> by calling the <a href="chap-type-method.html#docComment">docComment</a>
+method on a value of type <a href="chap-ysh-cmd.html#proc">Proc</a>.</p>
+<h3 id="_this_dir"><code>_this_dir</code></h3>
+<p>The directory the current script resides in.  This knows about 3 situations:</p>
+<ul>
+<li>The location of <code>oshrc</code> in an interactive shell</li>
+<li>The location of the main script, e.g. in <code>osh myscript.sh</code></li>
+<li>The location of script loaded with the <code>source</code> builtin</li>
+</ul>
+<p>It's useful for &quot;relative imports&quot;.</p>
+<h2 id="ysh-status">YSH Status</h2>
+<h3 id="_status"><code>_status</code></h3>
+<p>DEPRECATED: Use <code>_error.code</code> instead.</p>
+<h3 id="_error"><code>_error</code></h3>
+<p>A <code>Dict</code> that's set by the <code>try</code> builtin.</p>
+<p>The integer <code>_error.code</code> is always present:</p>
+<pre><code>try {
+  ls /tmp
+}
+echo &quot;status is $[_error.code]&quot;
+</code></pre>
+<p>See <a href="chap-front-end.html#ysh-exit-codes">ysh-exit-codes</a> for info on the <code>_error.code</code> field.</p>
+<p>Some errors also have a <code>message</code> field, like JSON/J8 encoding/decoding errors,
+and user errors from the <a href="chap-builtin-cmd.html#error">error</a> builtin.</p>
+<pre><code>try {
+  echo $[toJson( /d+/ )]  # invalid Eggex type
+}
+echo &quot;failed: $[_error.message]&quot;  # =&gt; failed: Can't serialize ...
+</code></pre>
+<h3 id="_pipeline_status"><code>_pipeline_status</code></h3>
+<p>After a pipeline of processes is executed, this array contains the exit code of
+each process.</p>
+<p>Each exit code is an <a href="chap-type-method.html#Int">Int</a>.  Compare with
+<a href="#PIPESTATUS"><code>PIPESTATUS</code></a>.</p>
+<h3 id="_process_sub_status"><code>_process_sub_status</code></h3>
+<p>The exit status of all the process subs in the last command.</p>
+<h2 id="ysh-tracing">YSH Tracing</h2>
+<h3 id="shx_indent">SHX_indent</h3>
+<h3 id="shx_punct">SHX_punct</h3>
+<h3 id="shx_pid_str">SHX_pid_str</h3>
+<h2 id="ysh-read">YSH Read</h2>
+<h3 id="_reply">_reply</h3>
+<p>Builtins that <code>read</code> set this variable:</p>
+<pre><code>read --all &lt; foo.txt
+= _reply  # =&gt; 'contents of file'
+
+json read &lt; foo.json
+= _reply  # =&gt; (Dict)  {}
+</code></pre>
+<h2 id="oils-vm">Oils VM</h2>
+<h3 id="oils_version"><code>OILS_VERSION</code></h3>
+<p>The version of Oils that's being run, e.g. <code>0.23.0</code>.</p>
+
+<h3 id="lib_osh"><code>LIB_OSH</code></h3>
+<p>The string <code>///osh</code>, which you can use with the <a href="chap-builtin-cmd.html#source">source</a> builtin.</p>
+<pre><code>source $LIB_OSH/two.sh    
+</code></pre>
+<h3 id="lib_ysh"><code>LIB_YSH</code></h3>
+<p>The string <code>///ysh</code>, which you can use with the <a href="chap-builtin-cmd.html#source">source</a> builtin.</p>
+<pre><code>source $LIB_YSH/yblocks.ysh
+</code></pre>
+<h3 id="oils_gc_threshold"><code>OILS_GC_THRESHOLD</code></h3>
+<p>At a GC point, if there are more than this number of live objects, collect
+garbage.</p>
+<h3 id="oils_gc_on_exit"><code>OILS_GC_ON_EXIT</code></h3>
+<p>Set <code>OILS_GC_ON_EXIT=1</code> to explicitly collect and <code>free()</code> before the process
+exits.  By default, we let the OS clean up.</p>
+<p>Useful for ASAN testing.</p>
+<h3 id="oils_gc_stats"><code>OILS_GC_STATS</code></h3>
+<p>When the shell process exists, print GC stats to stderr.</p>
+<h3 id="oils_gc_stats_fd"><code>OILS_GC_STATS_FD</code></h3>
+<p>When the shell process exists, print GC stats to this file descriptor.</p>
+<h3 id="oils_locale_ok"><code>OILS_LOCALE_OK</code></h3>
+<p>Suppress the warning about <code>libc</code> locales that are not UTF-8.</p>
+<h2 id="libc-locale">libc locale</h2>
+<h3 id="osh-locale">osh-locale</h3>
+<p>At startup, reads these env vars and sets global vars in <code>libc</code>:</p>
+<ul>
+<li><code>LC_CTYPE</code>
+<ul>
+<li>Affects how certain <code>libc</code> string functions handle bytes versus code
+points.  For example, what do <code>?</code> in globs and <code>.</code> in regexes mean?</li>
+</ul>
+</li>
+<li><code>LC_COLLATE</code>
+<ul>
+<li>Affects <a href="chap-word-lang.html#osh-glob">glob</a> sort order.</li>
+</ul>
+</li>
+</ul>
+<p>This is done with libc's <code>setlocale()</code> function.</p>
+<h3 id="ysh-locale">ysh-locale</h3>
+<p>At startup, reads these env vars and sets global vars in <code>libc</code>:</p>
+<ul>
+<li><code>LC_CTYPE</code></li>
+</ul>
+<p>This is done with libc's <code>setlocale()</code> function.</p>
+<h2 id="interactive">Interactive</h2>
+<h3 id="oils_comp_ui">OILS_COMP_UI</h3>
+<p>Set which completion UI to use. Defaults to <code>minimal</code>.</p>
+<ul>
+<li><code>minimal</code> - a UI that approximates the default behavior of GNU readline.</li>
+<li><code>nice</code> - a UI with a fancy pager and a prompt with horizontal scrolling instead of wrapping.</li>
+</ul>
+<p>This variable is currently only checked once during shell initialization.</p>
+<h3 id="histfile">HISTFILE</h3>
+<p>Override the default OSH history location.</p>
+<h3 id="ysh_histfile">YSH_HISTFILE</h3>
+<p>Override the default YSH history location.</p>
+<h2 id="float">Float</h2>
+<h3 id="nan">NAN</h3>
+<p>The float value for &quot;not a number&quot;.</p>
+<p>(The name is consistent with the C language.)</p>
+<h3 id="infinity">INFINITY</h3>
+<p>The float value for &quot;infinity&quot;.  You can negate it to get &quot;negative infinity&quot;.</p>
+<p>(The name is consistent with the C language.)</p>
+<h2 id="module">Module</h2>
+<h3 id="__provide__"><code>__provide__</code></h3>
+<p>A module is evaluated upon <code>use</code>.  After evaluation, the names in the
+<code>__provide__</code> <code>List</code> are put in the resulting module <code>Obj</code> instance.</p>
+
+<h2 id="posix-special">POSIX Special</h2>
+<pre><code> $@  $*            all arguments
+ $0 ... $9 ${10}   each argument
+ $#                the number of arguments
+ $?                last exit status
+ $-
+ $$                PID of shell (does not change when shell forks)
+ $!                ID of last job started, with &amp; or bg
+</code></pre>
+<p>Details on <code>$!</code>:</p>
+<ul>
+<li>It's either
+<ul>
+<li>the PID of a process</li>
+<li>the PID of the <em>last</em> part of the pipeline.  (In contrast, the PGID of the
+pipeline is the PID of the first part.)</li>
+</ul>
+</li>
+<li>The <a href="chap-builtin-cmd.html#wait"><code>wait</code></a> builtin knows how to find a
+background pipeline job, given this ID.</li>
+<li>It's set by:
+<ul>
+<li><a href="chap-cmd-lang.html#ampersand"><code>ampersand &amp;</code></a></li>
+<li><a href="chap-builtin-cmd.html#bg"><code>bg</code></a></li>
+<li>In particular, it's not set after Ctrl-Z, only after <code>bg</code>.</li>
+</ul>
+</li>
+</ul>
+<h2 id="shell-vars">Shell Vars</h2>
+<h3 id="ifs">IFS</h3>
+<p>Used for word splitting.  And the builtin <code>shSplit()</code> function.</p>
+<h3 id="lang">LANG</h3>
+<p>TODO: bash compat</p>
+<h3 id="globignore">GLOBIGNORE</h3>
+<p>A colon-separated list of glob patterns that determines which filenames are
+ignored during pathname expansion (globbing).</p>
+<p>When <code>GLOBIGNORE</code> is set to a non-empty value:</p>
+<ul>
+<li>Glob patterns automatically match dotfiles (files starting with <code>.</code>), similar
+to the <code>dotglob</code> shell option</li>
+<li>Files matching any pattern in <code>GLOBIGNORE</code> are excluded from glob results</li>
+<li>The special files <code>.</code> and <code>..</code> are <strong>always</strong> filtered out, even if they
+don't match any pattern</li>
+</ul>
+<p>Examples:</p>
+<pre><code>GLOBIGNORE='*.txt'        # Ignore all .txt files
+echo *                    # Shows all files except *.txt
+
+GLOBIGNORE='*.o:*.h'      # Ignore .o and .h files (colon-separated)
+echo hello*
+
+GLOBIGNORE='dist/*:node_modules/*'  # Ignore directory contents
+echo */*
+
+GLOBIGNORE='.:..'         # Match dotfiles, but filter . and ..
+echo .*                   # Shows .env, .gitignore, etc. (not . or ..)
+</code></pre>
+<p>The patterns use standard glob syntax (see <a href="chap-mini-lang.html#glob-pat">glob-pat</a>). Note that colons
+inside bracket expressions like <code>[[:alnum:]]</code> are treated as part of the
+pattern, not as separators.</p>
+<p>When <code>GLOBIGNORE</code> is unset or set to an empty string, glob expansion returns to
+its default behavior.</p>
+<p>This is a bash-compatible feature.</p>
+<h2 id="shell-options">Shell Options</h2>
+<h3 id="shellopts">SHELLOPTS</h3>
+<p>bash compat: serialized options for the <code>set</code> builtin.</p>
+<h3 id="bashopts">BASHOPTS</h3>
+<p>bash compat: serialized options for the <code>shopt</code> builtin.</p>
+<p>(Not implemented.)</p>
+<h2 id="other-env">Other Env</h2>
+<h3 id="home">HOME</h3>
+<p>The <code>$HOME</code> env var is read by the shell, for:</p>
+<ol>
+<li><code>~</code> expansion</li>
+<li><code>~</code> abbreviation in the UI (the dirs builtin, <code>\W</code> in <code>$PS1</code>).</li>
+</ol>
+<p>The shell does not set $HOME.  According to POSIX, the program that invokes the
+login shell should set it, based on <code>/etc/passwd</code>.</p>
+<h3 id="path">PATH</h3>
+<p>A colon-separated string that's used to find executables to run.</p>
+<p>In YSH, it's <code>ENV.PATH</code>.</p>
+<h2 id="other-special">Other Special</h2>
+<h3 id="bash">BASH</h3>
+<p>An absolute path that runs the shell, like <a href="https://www.gnu.org/software/bash/manual/bash.html#index-BASH"><code>$BASH</code> in bash</a>.  It
+may not be byte-for-byte the same as bash's value.</p>
+<p>OSH sets it only when <code>argv[0]</code> is <code>bash</code>, for example when it runs through a
+<code>bash</code> symlink.  This variable is not inherited from the environment.  When OSH
+runs as <code>osh</code> or <code>sh</code>, <code>$BASH</code> isn't set.  It also isn't set when <code>argv[0]</code> is
+<code>bash</code> but there's no <code>bash</code> in <code>$PATH</code>.</p>
+<h3 id="bash_rematch">BASH_REMATCH</h3>
+<p>Result of regex evaluation <code>[[ $x =~ $pat ]]</code>.</p>
+<h3 id="pipestatus">PIPESTATUS</h3>
+<p>After a pipeline of processes is executed, this array contains the exit code of
+each process.</p>
+<p>Each exit code is a <a href="chap-type-method.html#Str">Str</a>.  Compare with
+<a href="#_pipeline_status"><code>_pipeline_status</code></a>.</p>
+<h2 id="platform">Platform</h2>
+<h3 id="hostname">HOSTNAME</h3>
+<p>The name of the &quot;host&quot; or machine that Oils is running on, determined by
+<code>gethostname()</code>.</p>
+<h3 id="ostype">OSTYPE</h3>
+<p>The operating system that Oils is running on, determined by <code>uname()</code>.</p>
+<p>Examples: <code>linux darwin ...</code></p>
+<h2 id="call-stack">Call Stack</h2>
+<h3 id="bash_source">BASH_SOURCE</h3>
+<h3 id="funcname">FUNCNAME</h3>
+<h3 id="bash_lineno">BASH_LINENO</h3>
+<h2 id="tracing">Tracing</h2>
+<h3 id="lineno">LINENO</h3>
+<h2 id="process-state">Process State</h2>
+<h3 id="bashpid">BASHPID</h3>
+<p>TODO</p>
+<h3 id="ppid">PPID</h3>
+<p>TODO</p>
+<h3 id="uid">UID</h3>
+<h3 id="euid">EUID</h3>
+<h2 id="process-stack">Process Stack</h2>
+<h2 id="shell-state">Shell State</h2>
+<h2 id="completion">Completion</h2>
+<h3 id="comp_words">COMP_WORDS</h3>
+<p>An array of words, split by : and = for compatibility with bash.  New
+completion scripts should use COMP_ARGV instead.</p>
+<h3 id="comp_cword">COMP_CWORD</h3>
+<p>Discouraged; for compatibility with bash.</p>
+<h3 id="comp_line">COMP_LINE</h3>
+<p>Discouraged; for compatibility with bash.</p>
+<h3 id="comp_point">COMP_POINT</h3>
+<p>Discouraged; for compatibility with bash.</p>
+<h3 id="comp_wordbreaks">COMP_WORDBREAKS</h3>
+<p>Discouraged; for compatibility with bash.</p>
+<h3 id="compreply">COMPREPLY</h3>
+<p>User-defined completion functions should Fill this array with candidates.  It
+is cleared on every completion request.</p>
+<h3 id="comp_argv">COMP_ARGV</h3>
+<p>An array of partial command arguments to complete.  Preferred over COMP_WORDS.
+The compadjust builtin uses this variable.</p>
+<p>(An OSH extension to bash.)</p>
+<h2 id="cd">cd</h2>
+<h3 id="pwd">PWD</h3>
+<h3 id="oldpwd">OLDPWD</h3>
+<h3 id="cdpath">CDPATH</h3>
+<h2 id="getopts">getopts</h2>
+<h3 id="optind">OPTIND</h3>
+<h3 id="optarg">OPTARG</h3>
+<h3 id="opterr">OPTERR</h3>
+<h2 id="read">read</h2>
+<h3 id="reply">REPLY</h3>
+<p>OSH read sets this:</p>
+<pre><code>read &lt; myfile
+</code></pre>
+<h2 id="functions">Functions</h2>
+<h3 id="random">RANDOM</h3>
+<p>bash compat</p>
+<h3 id="seconds">SECONDS</h3>
+<p>bash compat</p>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>title: Special Variables (Oils Reference)
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>all_docs_url: ..
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>body_css_class: width40
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>preserve_anchor_case: yes
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>---
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>&lt;div class="doc-ref-header"&gt;
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>[Oils Reference](index.html) &amp;mdash;
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>Chapter **Special Variables**
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>This chapter describes special variables for OSH and YSH.
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>&lt;span class="in-progress"&gt;(in progress)&lt;/span&gt;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>&lt;div id="dense-toc"&gt;
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>## YSH Vars
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>### ARGV
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>ARGV is List of strings contaning an argument array.  This is the YSH
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>replacement for shell's `"$@"`.
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>- At the top level, it contains the arguments passed to the shell.
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>- Inside an **open** [proc][], it contains the arguments passed to the proc.
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>For example:
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>    proc p {    # open proc, ARGV is swithout signature
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>      echo @ARGV
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>    }
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>    p a b c  # =&gt; a b c
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>In contrast, inside a closed proc, `ARGV` is empty.
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>    proc p () {  # closed proc
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>      echo @ARGV
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>    }
+</td></tr><tr><td class=num>45</td><td id=L45 class=line> 
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>[proc]: chap-ysh-cmd.html#proc
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>### ENV
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>An `Obj` that's populated with environment variables.  Example usage:
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    var x = ENV.PYTHONPATH
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    echo $[ENV.SSH_AUTH_SOCK]
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    setglobal ENV.PYTHONPATH = '.'
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>It's initialized exactly **once** per process, in any of these situations:
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>1. At shell startup, if `shopt --set env_obj` is on.  This is true when invoking
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>   `bin/ysh`.
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>2. When running `bin/osh -o ysh:upgrade` or `ysh:all`.
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>3. When running `shopt --set ysh:upgrade` or `ysh:all`.
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>Related: [ysh-shopt][], [osh-usage][]
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>[ysh-shopt]: chap-builtin-cmd.html#ysh-shopt
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>[osh-usage]: chap-front-end.html#osh-usage
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>---
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>When launching an external command, the shell creates a Unix `environ` from the
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>`ENV` Obj.  This means that mutating it affects all subsequent processes:
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>    setglobal ENV.PYTHONPATH = '.'
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    ./foo.py
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>    ./bar.py
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>You can also limit the change to a single process, without `ENV`:
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>    PYTHONPATH=. ./foo.py
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    ./bar.py               # unaffected
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>---
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>YSH reads these ENV variables:
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>- `PATH` - where to look for executables
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>- `PS1` - how to print the prompt
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>- TODO: `PS4` - how to show execution traces
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>- `YSH_HISTFILE` (`HISTFILE` in OSH) - where to read/write command history
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>- `HOME` - for tilde substitution ([tilde-sub])
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>[tilde-sub]: chap-word-lang.html#tilde-sub
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>### `__defaults__`
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>The shell puts some default settings in this `Dict`.  In certain situations, it
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>consults `__defaults__` after consulting `ENV`.  For example:
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>- if `ENV.PATH` is not set, consult `__defaults__.PATH`
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>- if `ENV.PS1` is not set, consult `__defaults__.PS1`
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>&lt;!-- TODO: consider renaming to DEF.PS1 ? --&gt;
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>### `__builtins__`
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>An object that contains names visible in every module.
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>If a name is not visible in the local scope, or module global scope, then it's
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>looked up in `__builtins__`.
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>### `__sh_function__`
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>A Dict that reflects the shell functions defined in the Oils interpreter.
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>    = keys(__sh_function__)        # enumerate all shell functions
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>    = get(__sh_function__, 'f')    # get a value of type Proc
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>    = __sh_function__ =&gt; get('f')  # synonym for the above
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>You can reflect on [doc comments][doc-comment] by calling the [docComment][]
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>method on a value of type [Proc][].
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>[doc-comment]: chap-front-end.html#doc-comment
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>[docComment]: chap-type-method.html#docComment
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>[Proc]: chap-type-method.html#Proc
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>### `_this_dir`
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>The directory the current script resides in.  This knows about 3 situations:
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>- The location of `oshrc` in an interactive shell
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>- The location of the main script, e.g. in `osh myscript.sh`
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>- The location of script loaded with the `source` builtin
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>It's useful for "relative imports".
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>## YSH Status
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>### `_status`
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>DEPRECATED: Use `_error.code` instead.
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>### `_error`
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>A `Dict` that's set by the `try` builtin.
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>The integer `_error.code` is always present:
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>    try {
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>      ls /tmp
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>    }
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>    echo "status is $[_error.code]"
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>See [ysh-exit-codes][] for info on the `_error.code` field.
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>Some errors also have a `message` field, like JSON/J8 encoding/decoding errors,
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>and user errors from the [error][] builtin.
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>    try {
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>      echo $[toJson( /d+/ )]  # invalid Eggex type
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>    }
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>    echo "failed: $[_error.message]"  # =&gt; failed: Can't serialize ...
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>[ysh-exit-codes]: chap-front-end.html#ysh-exit-codes
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>[error]: chap-builtin-cmd.html#error
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>### `_pipeline_status`
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>After a pipeline of processes is executed, this array contains the exit code of
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>each process.
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>Each exit code is an [Int](chap-type-method.html#Int).  Compare with
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>[`PIPESTATUS`](#PIPESTATUS).
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>### `_process_sub_status`
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>The exit status of all the process subs in the last command.
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>## YSH Tracing
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>### SHX_indent
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>### SHX_punct
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>### SHX_pid_str
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>## YSH Read
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>### _reply
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>Builtins that `read` set this variable:
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>    read --all &lt; foo.txt
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>    = _reply  # =&gt; 'contents of file'
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>    json read &lt; foo.json
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>    = _reply  # =&gt; (Dict)  {}
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>## Oils VM
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>### `OILS_VERSION`
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>The version of Oils that's being run, e.g. `0.23.0`.
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>&lt;!-- TODO: specify comparison algorithm. --&gt;
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>### `LIB_OSH`
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>The string `///osh`, which you can use with the [source][] builtin.
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>    source $LIB_OSH/two.sh    
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>[source]: chap-builtin-cmd.html#source
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>### `LIB_YSH`
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>The string `///ysh`, which you can use with the [source][] builtin.
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>    source $LIB_YSH/yblocks.ysh
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>[source]: chap-builtin-cmd.html#source
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>### `OILS_GC_THRESHOLD`
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>At a GC point, if there are more than this number of live objects, collect
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>garbage.
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>### `OILS_GC_ON_EXIT`
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>Set `OILS_GC_ON_EXIT=1` to explicitly collect and `free()` before the process
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>exits.  By default, we let the OS clean up.
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>Useful for ASAN testing.
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>### `OILS_GC_STATS`
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>When the shell process exists, print GC stats to stderr.
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>### `OILS_GC_STATS_FD`
+</td></tr><tr><td class=num>242</td><td id=L242 class=line>
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>When the shell process exists, print GC stats to this file descriptor.
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>### `OILS_LOCALE_OK`
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>Suppress the warning about `libc` locales that are not UTF-8.
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>## libc locale
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>### osh-locale
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>At startup, reads these env vars and sets global vars in `libc`:
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>- `LC_CTYPE`
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>  - Affects how certain `libc` string functions handle bytes versus code
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>    points.  For example, what do `?` in globs and `.` in regexes mean?
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>- `LC_COLLATE`
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>  - Affects [glob][osh-glob] sort order.
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>This is done with libc's `setlocale()` function.
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>[osh-glob]: chap-word-lang.html#osh-glob
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>### ysh-locale
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>At startup, reads these env vars and sets global vars in `libc`:
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>- `LC_CTYPE`
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>This is done with libc's `setlocale()` function.
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>[ysh-glob]: chap-word-lang.html#ysh-glob
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>## Interactive
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>### OILS_COMP_UI
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>Set which completion UI to use. Defaults to `minimal`.
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>- `minimal` - a UI that approximates the default behavior of GNU readline.
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>- `nice` - a UI with a fancy pager and a prompt with horizontal scrolling instead of wrapping.
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>
+</td></tr><tr><td class=num>284</td><td id=L284 class=line>This variable is currently only checked once during shell initialization.
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>### HISTFILE
+</td></tr><tr><td class=num>287</td><td id=L287 class=line>
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>Override the default OSH history location.
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>### YSH_HISTFILE
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>Override the default YSH history location.
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>## Float
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>### NAN
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>The float value for "not a number".
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>(The name is consistent with the C language.)
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>### INFINITY
+</td></tr><tr><td class=num>303</td><td id=L303 class=line>
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>The float value for "infinity".  You can negate it to get "negative infinity".
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>(The name is consistent with the C language.)
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>
+</td></tr><tr><td class=num>308</td><td id=L308 class=line>## Module
+</td></tr><tr><td class=num>309</td><td id=L309 class=line>
+</td></tr><tr><td class=num>310</td><td id=L310 class=line>### `__provide__`
+</td></tr><tr><td class=num>311</td><td id=L311 class=line>
+</td></tr><tr><td class=num>312</td><td id=L312 class=line>A module is evaluated upon `use`.  After evaluation, the names in the
+</td></tr><tr><td class=num>313</td><td id=L313 class=line>`__provide__` `List` are put in the resulting module `Obj` instance.
+</td></tr><tr><td class=num>314</td><td id=L314 class=line>
+</td></tr><tr><td class=num>315</td><td id=L315 class=line>&lt;!--
+</td></tr><tr><td class=num>316</td><td id=L316 class=line>`__provide__` may also be a string, where 'p' stands for --procs, and 'f' stands for funcs.
+</td></tr><tr><td class=num>317</td><td id=L317 class=line>
+</td></tr><tr><td class=num>318</td><td id=L318 class=line>Or we could make it [1, 2] insetad
+</td></tr><tr><td class=num>319</td><td id=L319 class=line>--&gt;
+</td></tr><tr><td class=num>320</td><td id=L320 class=line>
+</td></tr><tr><td class=num>321</td><td id=L321 class=line>## POSIX Special
+</td></tr><tr><td class=num>322</td><td id=L322 class=line>
+</td></tr><tr><td class=num>323</td><td id=L323 class=line>     $@  $*            all arguments
+</td></tr><tr><td class=num>324</td><td id=L324 class=line>     $0 ... $9 ${10}   each argument
+</td></tr><tr><td class=num>325</td><td id=L325 class=line>     $#                the number of arguments
+</td></tr><tr><td class=num>326</td><td id=L326 class=line>     $?                last exit status
+</td></tr><tr><td class=num>327</td><td id=L327 class=line>     $-
+</td></tr><tr><td class=num>328</td><td id=L328 class=line>     $$                PID of shell (does not change when shell forks)
+</td></tr><tr><td class=num>329</td><td id=L329 class=line>     $!                ID of last job started, with &amp; or bg
+</td></tr><tr><td class=num>330</td><td id=L330 class=line>
+</td></tr><tr><td class=num>331</td><td id=L331 class=line>Details on `$!`:
+</td></tr><tr><td class=num>332</td><td id=L332 class=line>
+</td></tr><tr><td class=num>333</td><td id=L333 class=line>- It's either
+</td></tr><tr><td class=num>334</td><td id=L334 class=line>  - the PID of a process
+</td></tr><tr><td class=num>335</td><td id=L335 class=line>  - the PID of the *last* part of the pipeline.  (In contrast, the PGID of the
+</td></tr><tr><td class=num>336</td><td id=L336 class=line>    pipeline is the PID of the first part.)
+</td></tr><tr><td class=num>337</td><td id=L337 class=line>- The [`wait`](chap-builtin-cmd.html#wait) builtin knows how to find a
+</td></tr><tr><td class=num>338</td><td id=L338 class=line>  background pipeline job, given this ID.
+</td></tr><tr><td class=num>339</td><td id=L339 class=line>- It's set by:
+</td></tr><tr><td class=num>340</td><td id=L340 class=line>  - [`ampersand &amp;`](chap-cmd-lang.html#ampersand)
+</td></tr><tr><td class=num>341</td><td id=L341 class=line>  - [`bg`](chap-builtin-cmd.html#bg)
+</td></tr><tr><td class=num>342</td><td id=L342 class=line>  - In particular, it's not set after Ctrl-Z, only after `bg`.
+</td></tr><tr><td class=num>343</td><td id=L343 class=line>
+</td></tr><tr><td class=num>344</td><td id=L344 class=line>## Shell Vars
+</td></tr><tr><td class=num>345</td><td id=L345 class=line>
+</td></tr><tr><td class=num>346</td><td id=L346 class=line>### IFS
+</td></tr><tr><td class=num>347</td><td id=L347 class=line>
+</td></tr><tr><td class=num>348</td><td id=L348 class=line>Used for word splitting.  And the builtin `shSplit()` function.
+</td></tr><tr><td class=num>349</td><td id=L349 class=line>
+</td></tr><tr><td class=num>350</td><td id=L350 class=line>### LANG
+</td></tr><tr><td class=num>351</td><td id=L351 class=line>
+</td></tr><tr><td class=num>352</td><td id=L352 class=line>TODO: bash compat
+</td></tr><tr><td class=num>353</td><td id=L353 class=line>
+</td></tr><tr><td class=num>354</td><td id=L354 class=line>### GLOBIGNORE
+</td></tr><tr><td class=num>355</td><td id=L355 class=line>
+</td></tr><tr><td class=num>356</td><td id=L356 class=line>A colon-separated list of glob patterns that determines which filenames are
+</td></tr><tr><td class=num>357</td><td id=L357 class=line>ignored during pathname expansion (globbing).
+</td></tr><tr><td class=num>358</td><td id=L358 class=line>
+</td></tr><tr><td class=num>359</td><td id=L359 class=line>When `GLOBIGNORE` is set to a non-empty value:
+</td></tr><tr><td class=num>360</td><td id=L360 class=line>
+</td></tr><tr><td class=num>361</td><td id=L361 class=line>- Glob patterns automatically match dotfiles (files starting with `.`), similar
+</td></tr><tr><td class=num>362</td><td id=L362 class=line>  to the `dotglob` shell option
+</td></tr><tr><td class=num>363</td><td id=L363 class=line>- Files matching any pattern in `GLOBIGNORE` are excluded from glob results
+</td></tr><tr><td class=num>364</td><td id=L364 class=line>- The special files `.` and `..` are **always** filtered out, even if they
+</td></tr><tr><td class=num>365</td><td id=L365 class=line>  don't match any pattern
+</td></tr><tr><td class=num>366</td><td id=L366 class=line>
+</td></tr><tr><td class=num>367</td><td id=L367 class=line>Examples:
+</td></tr><tr><td class=num>368</td><td id=L368 class=line>
+</td></tr><tr><td class=num>369</td><td id=L369 class=line>    GLOBIGNORE='*.txt'        # Ignore all .txt files
+</td></tr><tr><td class=num>370</td><td id=L370 class=line>    echo *                    # Shows all files except *.txt
+</td></tr><tr><td class=num>371</td><td id=L371 class=line>
+</td></tr><tr><td class=num>372</td><td id=L372 class=line>    GLOBIGNORE='*.o:*.h'      # Ignore .o and .h files (colon-separated)
+</td></tr><tr><td class=num>373</td><td id=L373 class=line>    echo hello*
+</td></tr><tr><td class=num>374</td><td id=L374 class=line>
+</td></tr><tr><td class=num>375</td><td id=L375 class=line>    GLOBIGNORE='dist/*:node_modules/*'  # Ignore directory contents
+</td></tr><tr><td class=num>376</td><td id=L376 class=line>    echo */*
+</td></tr><tr><td class=num>377</td><td id=L377 class=line>
+</td></tr><tr><td class=num>378</td><td id=L378 class=line>    GLOBIGNORE='.:..'         # Match dotfiles, but filter . and ..
+</td></tr><tr><td class=num>379</td><td id=L379 class=line>    echo .*                   # Shows .env, .gitignore, etc. (not . or ..)
+</td></tr><tr><td class=num>380</td><td id=L380 class=line>
+</td></tr><tr><td class=num>381</td><td id=L381 class=line>The patterns use standard glob syntax (see [glob-pat][]). Note that colons
+</td></tr><tr><td class=num>382</td><td id=L382 class=line>inside bracket expressions like `[[:alnum:]]` are treated as part of the
+</td></tr><tr><td class=num>383</td><td id=L383 class=line>pattern, not as separators.
+</td></tr><tr><td class=num>384</td><td id=L384 class=line>
+</td></tr><tr><td class=num>385</td><td id=L385 class=line>When `GLOBIGNORE` is unset or set to an empty string, glob expansion returns to
+</td></tr><tr><td class=num>386</td><td id=L386 class=line>its default behavior.
+</td></tr><tr><td class=num>387</td><td id=L387 class=line>
+</td></tr><tr><td class=num>388</td><td id=L388 class=line>This is a bash-compatible feature.
+</td></tr><tr><td class=num>389</td><td id=L389 class=line>
+</td></tr><tr><td class=num>390</td><td id=L390 class=line>[glob-pat]: chap-mini-lang.html#glob-pat
+</td></tr><tr><td class=num>391</td><td id=L391 class=line>
+</td></tr><tr><td class=num>392</td><td id=L392 class=line>## Shell Options
+</td></tr><tr><td class=num>393</td><td id=L393 class=line>
+</td></tr><tr><td class=num>394</td><td id=L394 class=line>### SHELLOPTS
+</td></tr><tr><td class=num>395</td><td id=L395 class=line>
+</td></tr><tr><td class=num>396</td><td id=L396 class=line>bash compat: serialized options for the `set` builtin.
+</td></tr><tr><td class=num>397</td><td id=L397 class=line>
+</td></tr><tr><td class=num>398</td><td id=L398 class=line>### BASHOPTS
+</td></tr><tr><td class=num>399</td><td id=L399 class=line>
+</td></tr><tr><td class=num>400</td><td id=L400 class=line>bash compat: serialized options for the `shopt` builtin.
+</td></tr><tr><td class=num>401</td><td id=L401 class=line>
+</td></tr><tr><td class=num>402</td><td id=L402 class=line>(Not implemented.)
+</td></tr><tr><td class=num>403</td><td id=L403 class=line>
+</td></tr><tr><td class=num>404</td><td id=L404 class=line>## Other Env
+</td></tr><tr><td class=num>405</td><td id=L405 class=line>
+</td></tr><tr><td class=num>406</td><td id=L406 class=line>### HOME
+</td></tr><tr><td class=num>407</td><td id=L407 class=line>
+</td></tr><tr><td class=num>408</td><td id=L408 class=line>The `$HOME` env var is read by the shell, for:
+</td></tr><tr><td class=num>409</td><td id=L409 class=line>
+</td></tr><tr><td class=num>410</td><td id=L410 class=line>1. `~` expansion 
+</td></tr><tr><td class=num>411</td><td id=L411 class=line>2. `~` abbreviation in the UI (the dirs builtin, `\W` in `$PS1`).
+</td></tr><tr><td class=num>412</td><td id=L412 class=line>
+</td></tr><tr><td class=num>413</td><td id=L413 class=line>The shell does not set $HOME.  According to POSIX, the program that invokes the
+</td></tr><tr><td class=num>414</td><td id=L414 class=line>login shell should set it, based on `/etc/passwd`.
+</td></tr><tr><td class=num>415</td><td id=L415 class=line>
+</td></tr><tr><td class=num>416</td><td id=L416 class=line>### PATH
+</td></tr><tr><td class=num>417</td><td id=L417 class=line>
+</td></tr><tr><td class=num>418</td><td id=L418 class=line>A colon-separated string that's used to find executables to run.
+</td></tr><tr><td class=num>419</td><td id=L419 class=line>
+</td></tr><tr><td class=num>420</td><td id=L420 class=line>In YSH, it's `ENV.PATH`.
+</td></tr><tr><td class=num>421</td><td id=L421 class=line>
+</td></tr><tr><td class=num>422</td><td id=L422 class=line>## Other Special
+</td></tr><tr><td class=num>423</td><td id=L423 class=line>
+</td></tr><tr><td class=num>424</td><td id=L424 class=line>### BASH
+</td></tr><tr><td class=num>425</td><td id=L425 class=line>
+</td></tr><tr><td class=num>426</td><td id=L426 class=line>An absolute path that runs the shell, like [`$BASH` in bash][bash-var].  It
+</td></tr><tr><td class=num>427</td><td id=L427 class=line>may not be byte-for-byte the same as bash's value.
+</td></tr><tr><td class=num>428</td><td id=L428 class=line>
+</td></tr><tr><td class=num>429</td><td id=L429 class=line>OSH sets it only when `argv[0]` is `bash`, for example when it runs through a
+</td></tr><tr><td class=num>430</td><td id=L430 class=line>`bash` symlink.  This variable is not inherited from the environment.  When OSH
+</td></tr><tr><td class=num>431</td><td id=L431 class=line>runs as `osh` or `sh`, `$BASH` isn't set.  It also isn't set when `argv[0]` is
+</td></tr><tr><td class=num>432</td><td id=L432 class=line>`bash` but there's no `bash` in `$PATH`.
+</td></tr><tr><td class=num>433</td><td id=L433 class=line>
+</td></tr><tr><td class=num>434</td><td id=L434 class=line>[bash-var]: https://www.gnu.org/software/bash/manual/bash.html#index-BASH
+</td></tr><tr><td class=num>435</td><td id=L435 class=line>
+</td></tr><tr><td class=num>436</td><td id=L436 class=line>### BASH_REMATCH
+</td></tr><tr><td class=num>437</td><td id=L437 class=line>
+</td></tr><tr><td class=num>438</td><td id=L438 class=line>Result of regex evaluation `[[ $x =~ $pat ]]`.
+</td></tr><tr><td class=num>439</td><td id=L439 class=line>
+</td></tr><tr><td class=num>440</td><td id=L440 class=line>### PIPESTATUS
+</td></tr><tr><td class=num>441</td><td id=L441 class=line>
+</td></tr><tr><td class=num>442</td><td id=L442 class=line>After a pipeline of processes is executed, this array contains the exit code of
+</td></tr><tr><td class=num>443</td><td id=L443 class=line>each process.
+</td></tr><tr><td class=num>444</td><td id=L444 class=line>
+</td></tr><tr><td class=num>445</td><td id=L445 class=line>Each exit code is a [Str](chap-type-method.html#Str).  Compare with
+</td></tr><tr><td class=num>446</td><td id=L446 class=line>[`_pipeline_status`](#_pipeline_status).
+</td></tr><tr><td class=num>447</td><td id=L447 class=line>
+</td></tr><tr><td class=num>448</td><td id=L448 class=line>## Platform
+</td></tr><tr><td class=num>449</td><td id=L449 class=line>
+</td></tr><tr><td class=num>450</td><td id=L450 class=line>### HOSTNAME
+</td></tr><tr><td class=num>451</td><td id=L451 class=line>
+</td></tr><tr><td class=num>452</td><td id=L452 class=line>The name of the "host" or machine that Oils is running on, determined by
+</td></tr><tr><td class=num>453</td><td id=L453 class=line>`gethostname()`.
+</td></tr><tr><td class=num>454</td><td id=L454 class=line>
+</td></tr><tr><td class=num>455</td><td id=L455 class=line>### OSTYPE
+</td></tr><tr><td class=num>456</td><td id=L456 class=line>
+</td></tr><tr><td class=num>457</td><td id=L457 class=line>The operating system that Oils is running on, determined by `uname()`.
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>Examples: `linux darwin ...`
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>## Call Stack
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>### BASH_SOURCE
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>### FUNCNAME
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>### BASH_LINENO
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>## Tracing
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>### LINENO
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>## Process State
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>### BASHPID
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>TODO
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>### PPID
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>TODO
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>### UID
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>### EUID
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>## Process Stack
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>## Shell State
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>## Completion
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>### COMP_WORDS
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>An array of words, split by : and = for compatibility with bash.  New
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>completion scripts should use COMP_ARGV instead.
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>### COMP_CWORD
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>Discouraged; for compatibility with bash.
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>### COMP_LINE
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>Discouraged; for compatibility with bash.
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>### COMP_POINT
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>Discouraged; for compatibility with bash.
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>### COMP_WORDBREAKS
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>Discouraged; for compatibility with bash.
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>### COMPREPLY
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>User-defined completion functions should Fill this array with candidates.  It
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>is cleared on every completion request.
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>### COMP_ARGV
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>An array of partial command arguments to complete.  Preferred over COMP_WORDS.
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>The compadjust builtin uses this variable.
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>(An OSH extension to bash.)
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>## cd
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>### PWD
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>### OLDPWD
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>### CDPATH
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>## getopts
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>### OPTIND
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>### OPTARG
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>### OPTERR
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>## read
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>### REPLY
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>OSH read sets this:
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>    read &lt; myfile
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>## Functions
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>### RANDOM
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>bash compat
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>### SECONDS
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>bash compat
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#ysh-vars">YSH Vars</a>
+<a class="ind1" href="#argv">ARGV</a>
+<a class="ind1" href="#env">ENV</a>
+<a class="ind1" href="#__defaults__"><code>__defaults__</code></a>
+<a class="ind1" href="#__builtins__"><code>__builtins__</code></a>
+<a class="ind1" href="#__sh_function__"><code>__sh_function__</code></a>
+<a class="ind1" href="#_this_dir"><code>_this_dir</code></a>
+<a class="ind0" href="#ysh-status">YSH Status</a>
+<a class="ind1" href="#_status"><code>_status</code></a>
+<a class="ind1" href="#_error"><code>_error</code></a>
+<a class="ind1" href="#_pipeline_status"><code>_pipeline_status</code></a>
+<a class="ind1" href="#_process_sub_status"><code>_process_sub_status</code></a>
+<a class="ind0" href="#ysh-tracing">YSH Tracing</a>
+<a class="ind1" href="#shx_indent">SHX_indent</a>
+<a class="ind1" href="#shx_punct">SHX_punct</a>
+<a class="ind1" href="#shx_pid_str">SHX_pid_str</a>
+<a class="ind0" href="#ysh-read">YSH Read</a>
+<a class="ind1" href="#_reply">_reply</a>
+<a class="ind0" href="#oils-vm">Oils VM</a>
+<a class="ind1" href="#oils_version"><code>OILS_VERSION</code></a>
+<a class="ind1" href="#lib_osh"><code>LIB_OSH</code></a>
+<a class="ind1" href="#lib_ysh"><code>LIB_YSH</code></a>
+<a class="ind1" href="#oils_gc_threshold"><code>OILS_GC_THRESHOLD</code></a>
+<a class="ind1" href="#oils_gc_on_exit"><code>OILS_GC_ON_EXIT</code></a>
+<a class="ind1" href="#oils_gc_stats"><code>OILS_GC_STATS</code></a>
+<a class="ind1" href="#oils_gc_stats_fd"><code>OILS_GC_STATS_FD</code></a>
+<a class="ind1" href="#oils_locale_ok"><code>OILS_LOCALE_OK</code></a>
+<a class="ind0" href="#libc-locale">libc locale</a>
+<a class="ind1" href="#osh-locale">osh-locale</a>
+<a class="ind1" href="#ysh-locale">ysh-locale</a>
+<a class="ind0" href="#interactive">Interactive</a>
+<a class="ind1" href="#oils_comp_ui">OILS_COMP_UI</a>
+<a class="ind1" href="#histfile">HISTFILE</a>
+<a class="ind1" href="#ysh_histfile">YSH_HISTFILE</a>
+<a class="ind0" href="#float">Float</a>
+<a class="ind1" href="#nan">NAN</a>
+<a class="ind1" href="#infinity">INFINITY</a>
+<a class="ind0" href="#module">Module</a>
+<a class="ind1" href="#__provide__"><code>__provide__</code></a>
+<a class="ind0" href="#posix-special">POSIX Special</a>
+<a class="ind0" href="#shell-vars">Shell Vars</a>
+<a class="ind1" href="#ifs">IFS</a>
+<a class="ind1" href="#lang">LANG</a>
+<a class="ind1" href="#globignore">GLOBIGNORE</a>
+<a class="ind0" href="#shell-options">Shell Options</a>
+<a class="ind1" href="#shellopts">SHELLOPTS</a>
+<a class="ind1" href="#bashopts">BASHOPTS</a>
+<a class="ind0" href="#other-env">Other Env</a>
+<a class="ind1" href="#home">HOME</a>
+<a class="ind1" href="#path">PATH</a>
+<a class="ind0" href="#other-special">Other Special</a>
+<a class="ind1" href="#bash">BASH</a>
+<a class="ind1" href="#bash_rematch">BASH_REMATCH</a>
+<a class="ind1" href="#pipestatus">PIPESTATUS</a>
+<a class="ind0" href="#platform">Platform</a>
+<a class="ind1" href="#hostname">HOSTNAME</a>
+<a class="ind1" href="#ostype">OSTYPE</a>
+<a class="ind0" href="#call-stack">Call Stack</a>
+<a class="ind1" href="#bash_source">BASH_SOURCE</a>
+<a class="ind1" href="#funcname">FUNCNAME</a>
+<a class="ind1" href="#bash_lineno">BASH_LINENO</a>
+<a class="ind0" href="#tracing">Tracing</a>
+<a class="ind1" href="#lineno">LINENO</a>
+<a class="ind0" href="#process-state">Process State</a>
+<a class="ind1" href="#bashpid">BASHPID</a>
+<a class="ind1" href="#ppid">PPID</a>
+<a class="ind1" href="#uid">UID</a>
+<a class="ind1" href="#euid">EUID</a>
+<a class="ind0" href="#process-stack">Process Stack</a>
+<a class="ind0" href="#shell-state">Shell State</a>
+<a class="ind0" href="#completion">Completion</a>
+<a class="ind1" href="#comp_words">COMP_WORDS</a>
+<a class="ind1" href="#comp_cword">COMP_CWORD</a>
+<a class="ind1" href="#comp_line">COMP_LINE</a>
+<a class="ind1" href="#comp_point">COMP_POINT</a>
+<a class="ind1" href="#comp_wordbreaks">COMP_WORDBREAKS</a>
+<a class="ind1" href="#compreply">COMPREPLY</a>
+<a class="ind1" href="#comp_argv">COMP_ARGV</a>
+<a class="ind0" href="#cd">cd</a>
+<a class="ind1" href="#pwd">PWD</a>
+<a class="ind1" href="#oldpwd">OLDPWD</a>
+<a class="ind1" href="#cdpath">CDPATH</a>
+<a class="ind0" href="#getopts">getopts</a>
+<a class="ind1" href="#optind">OPTIND</a>
+<a class="ind1" href="#optarg">OPTARG</a>
+<a class="ind1" href="#opterr">OPTERR</a>
+<a class="ind0" href="#read">read</a>
+<a class="ind1" href="#reply">REPLY</a>
+<a class="ind0" href="#functions">Functions</a>
+<a class="ind1" href="#random">RANDOM</a>
+<a class="ind1" href="#seconds">SECONDS</a>
+<div class="file-counts"> 559 lines, 328 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>

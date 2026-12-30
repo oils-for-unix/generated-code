@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/command-vs-expression-mode.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../index.html">OILS</a>
+  /
+    <a href="index.html">doc</a>
+  /
+    command-vs-expression-mode.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/command-vs-expression-mode.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#from-command-mode-to-expression-mode">From Command Mode to Expression Mode</a>
+<a class="ind1" href="#rhs-of-assignments">RHS of Assignments</a>
+<a class="ind1" href="#and-call-keywords"><code>=</code> and <code>call</code> keywords</a>
+<a class="ind1" href="#ysh-for-while-if-case">YSH <code>for while if case</code>:</a>
+<a class="ind1" href="#expression-sub-and-splice">Expression Sub and Splice</a>
+<a class="ind1" href="#typed-arguments-to-procs">Typed Arguments to Procs</a>
+<a class="ind1" href="#proc-and-func-parameter-lists">Proc and Func Parameter Lists</a>
+<a class="ind0" href="#from-expression-mode-to-command-mode">From Expression Mode to Command Mode</a>
+<a class="ind1" href="#array-literals">Array Literals</a>
+<a class="ind1" href="#command-sub-command-literals">Command Sub, Command Literals</a>
+<a class="ind0" href="#more-examples">More Examples</a>
+<a class="ind1" href="#how-are-glob-patterns-written-in-each-mode">How Are Glob Patterns Written in Each Mode?</a>
+<div class="file-counts"> 218 lines, 142 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <table class="front-matter">
+  <thead>
+    <tr>
+      <th>default_highlighter</th>
+    </tr>
+  </thead>
+  <tr>
+    <td>oils-sh</td>
+  </tr>
+</table>
+<h1>Command vs. Expression Mode</h1>
+<p><a href="/cross-ref.html?tag=YSH#YSH">YSH</a> extends the shell <strong>command</strong> language with a Python-like
+<strong>expression</strong> language.</p>
+<p>Commands and expressions each have a <strong>lexer mode</strong>, which is an essential
+<a href="syntactic-concepts.html">syntactic concept</a> in YSH.</p>
+<p>This doc lists the places where <a href="/cross-ref.html?tag=YSH#YSH">YSH</a> switches between modes.</p>
+<div id="toc">
+</div>
+<h2 id="summary">Summary</h2>
+<p>A main difference is whether you write strings like <code>unquoted</code> or <code>'quoted'</code>,
+and whether you write variables like <code>$dollar</code> or <code>unquoted</code>:</p>
+<style>
+thead { text-align: left; }
+table {
+  width: 100%;
+  margin-left: 2em; /* match */
+}
+</style>
+<table>
+<thead>
+<tr>
+  <th>Description</th>
+  <th>Lexing Mode</th>
+  <th>String</th>
+  <th>Variable</th>
+  <th>Example</th>
+</tr>
+</thead>
+<tr>
+  <td>Shell-Like</td>
+  <td>Command</td>
+  <td><code>unquoted</code></td>
+  <td><code>$dollar</code></td>
+  <td>
+<pre><code>ls foo/bar $myvar
+</code></pre>
+</td>
+</tr>
+<tr>
+  <td>Python-like</td>
+  <td>Expression</td>
+  <td><code>'quoted'</code></td>
+  <td><code>unquoted</code></td>
+  <td>
+<pre><code>var s = myfunc('str', myvar)
+</code></pre>
+</td>
+</tr>
+</table>
+<p>More examples:</p>
+<pre><code>ls foo/bar         # foo and bar are strings - command
+var x = foo / bar  # foo and bar are the names of variables - expression
+</code></pre>
+<p>And:</p>
+<pre><code>echo $filename.py           # $filename is a var - command
+var x = filename ++ '.py'   #  filename is a var - expression
+</code></pre>
+
+<h2 id="from-command-mode-to-expression-mode">From Command Mode to Expression Mode</h2>
+<h3 id="rhs-of-assignments">RHS of Assignments</h3>
+<p>Everything after <code>=</code> is parsed in expression mode:</p>
+<pre><code>var x = 42 + f(x)    # RHS of var/setvar
+setvar x += g(y)
+
+setvar x = obj.method()   
+</code></pre>
+<p>This includes <em>bare assignments</em> in Hay blocks:</p>
+<pre><code>Rule {
+  x = 42 + a[i]
+}
+</code></pre>
+<h3 id="and-call-keywords"><code>=</code> and <code>call</code> keywords</h3>
+<p>Likewise, everything after <code>=</code> or <code>call</code> is in expression mode:</p>
+<pre><code>= 42 + f(x)
+</code></pre>
+<p>Throw away the value:</p>
+<pre><code>call mylist-&gt;append(x)
+</code></pre>
+<h3 id="ysh-for-while-if-case">YSH <code>for while if case</code>:</h3>
+<p>Expressions are surrounded by <code>( )</code>:</p>
+<pre><code>for k, v in (mydict) { 
+  echo &quot;$k $v&quot;
+}
+
+while (x &gt; 0) {
+  setvar x -= 1
+}
+
+if (x &gt; 0) { 
+  echo 'positive'
+}
+
+case (len(x)) {
+  (1)    { echo one }
+  (2)    { echo two }
+  (else) { echo other }
+}
+</code></pre>
+<h3 id="expression-sub-and-splice">Expression Sub and Splice</h3>
+<p>The <code>$[]</code> construct converts an expression to a string:</p>
+<pre><code>echo $[42 + a[i]]
+</code></pre>
+<p>The <code>@[]</code> construct converts a list to an array of strings:</p>
+<pre><code>echo @[arrayfunc('three', 'four', f(x))]
+</code></pre>
+<h3 id="typed-arguments-to-procs">Typed Arguments to Procs</h3>
+<p>Typed arguments are surrounded by <code>( )</code>:</p>
+<pre><code>json write (['three', 'four'])
+# =&gt;
+[ &quot;three&quot;, &quot;four&quot; ]
+</code></pre>
+<p>Lazy arguments:</p>
+<pre><code>assert [42 === x]
+</code></pre>
+<h3 id="proc-and-func-parameter-lists">Proc and Func Parameter Lists</h3>
+<p>Parameters aren't expressions, but they're parsed with the same lexer:</p>
+<pre><code>proc p (x, y) {    # what's between () is in expression mode
+  echo &quot;$x $y&quot;     # back to command mode
+}
+
+func f(x) {
+  return (x)
+}
+</code></pre>
+<h2 id="from-expression-mode-to-command-mode">From Expression Mode to Command Mode</h2>
+<h3 id="array-literals">Array Literals</h3>
+<pre><code>var myarray = :| /tmp/foo ${var} $(echo hi) @myarray |
+</code></pre>
+<h3 id="command-sub-command-literals">Command Sub, Command Literals</h3>
+<p>Everything in between sigil pairs is in command mode:</p>
+<pre><code>var x = $(hostname | tr a-z A-Z) 
+
+var y = @(seq 3)   # Split command sub
+</code></pre>
+<p>This is a command literal:</p>
+<pre><code>var b = ^(echo $PWD)
+</code></pre>
+<h2 id="more-examples">More Examples</h2>
+<h3 id="how-are-glob-patterns-written-in-each-mode">How Are Glob Patterns Written in Each Mode?</h3>
+<p>No:</p>
+<pre><code>echo '*.py'              # a literal string, not a glob
+
+echo @[glob(*.py)]       # syntax error, * is an operator in 
+                         # expression mode
+
+var x = myfunc(*.py)     # ditto, syntax error
+</code></pre>
+<p>Yes:</p>
+<pre><code>echo *.py                # expanded as a glob
+
+echo @[glob('*.py')]     # A literal string passed to the builtin
+                         # glob function
+
+var x = f('*.py')        # Just a string
+
+var x = f(glob('*.py'))  # Now it's expanded
+</code></pre>
+<p>Another way to say this is that YSH works like Python:</p>
+<pre><code class="language-python">from glob import glob
+glob('*.py')             # this is a glob
+os.listdir('*.py')       # no glob because it's not how listdir() works
+</code></pre>
+<p>Also note that YSH has a builtin operator that uses glob aka <code>fnmatch()</code>
+syntax:</p>
+<pre><code>if (x ~~ '*.py') {
+  echo 'Python'
+}
+</code></pre>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>---
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>default_highlighter: oils-sh
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>---
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>Command vs. Expression Mode
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>===========================
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>[YSH][] extends the shell **command** language with a Python-like
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>**expression** language.
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>Commands and expressions each have a **lexer mode**, which is an essential
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>[syntactic concept](syntactic-concepts.html) in YSH.
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>This doc lists the places where [YSH][] switches between modes.
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>[YSH]: $xref
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>## Summary
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>A main difference is whether you write strings like `unquoted` or `'quoted'`,
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>and whether you write variables like `$dollar` or `unquoted`:
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>&lt;style&gt;
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>thead { text-align: left; }
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>table {
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>  width: 100%;
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>  margin-left: 2em; /* match */
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>}
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>&lt;/style&gt;
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>- thead
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>  - Description
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>  - Lexing Mode
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>  - String
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>  - Variable
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>  - Example
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>- tr
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>  - Shell-Like
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>  - Command
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>  - `unquoted`
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>  - `$dollar`
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>  - ```
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>    ls foo/bar $myvar
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>    ```
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>- tr
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>  - Python-like
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>  - Expression
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>  - `'quoted'`
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>  - `unquoted` 
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>  - ```
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>    var s = myfunc('str', myvar)
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>    ```
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>More examples:
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    ls foo/bar         # foo and bar are strings - command
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    var x = foo / bar  # foo and bar are the names of variables - expression
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>And:
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>    echo $filename.py           # $filename is a var - command
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    var x = filename ++ '.py'   #  filename is a var - expression
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>&lt;!--
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>Shell has a similar difference:
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    ls foo/bar        # foo and bar are strings
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>    a=$(( foo/bar ))  # foo and bar are the names of variables
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>--&gt;
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>## From Command Mode to Expression Mode
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>### RHS of Assignments
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>Everything after `=` is parsed in expression mode:
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>    var x = 42 + f(x)    # RHS of var/setvar
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>    setvar x += g(y)
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>    setvar x = obj.method()   
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>This includes *bare assignments* in Hay blocks:
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>    Rule {
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>      x = 42 + a[i]
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>    }
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>### `=` and `call` keywords
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>Likewise, everything after `=` or `call` is in expression mode:
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>    = 42 + f(x)
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>Throw away the value:
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>    call mylist-&gt;append(x)
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>### YSH `for while if case`:
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>Expressions are surrounded by `( )`:
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>    for k, v in (mydict) { 
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>      echo "$k $v"
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>    }
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>    while (x &gt; 0) {
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>      setvar x -= 1
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>    }
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>    
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>    if (x &gt; 0) { 
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>      echo 'positive'
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>    }
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
+</td></tr><tr><td class=num>122</td><td id=L122 class=line>    case (len(x)) {
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>      (1)    { echo one }
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>      (2)    { echo two }
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>      (else) { echo other }
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>    }
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>### Expression Sub and Splice
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>The `$[]` construct converts an expression to a string:
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>    echo $[42 + a[i]]
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>The `@[]` construct converts a list to an array of strings:
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>    echo @[arrayfunc('three', 'four', f(x))]
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>### Typed Arguments to Procs
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>Typed arguments are surrounded by `( )`:
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>    json write (['three', 'four'])
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>    # =&gt;
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>    [ "three", "four" ]
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>Lazy arguments:
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>    assert [42 === x]
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>### Proc and Func Parameter Lists
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>Parameters aren't expressions, but they're parsed with the same lexer:
+</td></tr><tr><td class=num>153</td><td id=L153 class=line>
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>    proc p (x, y) {    # what's between () is in expression mode
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>      echo "$x $y"     # back to command mode
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>    }
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>    func f(x) {
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>      return (x)
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>    }
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>## From Expression Mode to Command Mode
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>### Array Literals
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>
+</td></tr><tr><td class=num>166</td><td id=L166 class=line>    var myarray = :| /tmp/foo ${var} $(echo hi) @myarray |
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>### Command Sub, Command Literals
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>Everything in between sigil pairs is in command mode:
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>    var x = $(hostname | tr a-z A-Z) 
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>    var y = @(seq 3)   # Split command sub
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>This is a command literal:
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>    var b = ^(echo $PWD)
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>## More Examples
+</td></tr><tr><td class=num>181</td><td id=L181 class=line>
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>### How Are Glob Patterns Written in Each Mode?
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>No:
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>    echo '*.py'              # a literal string, not a glob
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>    echo @[glob(*.py)]       # syntax error, * is an operator in 
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>                             # expression mode
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>    var x = myfunc(*.py)     # ditto, syntax error
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>Yes:
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>    echo *.py                # expanded as a glob
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>    echo @[glob('*.py')]     # A literal string passed to the builtin
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>                             # glob function
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>    var x = f('*.py')        # Just a string
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>    var x = f(glob('*.py'))  # Now it's expanded
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>Another way to say this is that YSH works like Python:
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>```python
+</td></tr><tr><td class=num>207</td><td id=L207 class=line>from glob import glob
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>glob('*.py')             # this is a glob
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>os.listdir('*.py')       # no glob because it's not how listdir() works
+</td></tr><tr><td class=num>210</td><td id=L210 class=line>```
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>Also note that YSH has a builtin operator that uses glob aka `fnmatch()`
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>syntax:
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>    if (x ~~ '*.py') {
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>      echo 'Python'
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>    }
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<a class="ind0" href="#summary">Summary</a>
+<a class="ind0" href="#from-command-mode-to-expression-mode">From Command Mode to Expression Mode</a>
+<a class="ind1" href="#rhs-of-assignments">RHS of Assignments</a>
+<a class="ind1" href="#and-call-keywords"><code>=</code> and <code>call</code> keywords</a>
+<a class="ind1" href="#ysh-for-while-if-case">YSH <code>for while if case</code>:</a>
+<a class="ind1" href="#expression-sub-and-splice">Expression Sub and Splice</a>
+<a class="ind1" href="#typed-arguments-to-procs">Typed Arguments to Procs</a>
+<a class="ind1" href="#proc-and-func-parameter-lists">Proc and Func Parameter Lists</a>
+<a class="ind0" href="#from-expression-mode-to-command-mode">From Expression Mode to Command Mode</a>
+<a class="ind1" href="#array-literals">Array Literals</a>
+<a class="ind1" href="#command-sub-command-literals">Command Sub, Command Literals</a>
+<a class="ind0" href="#more-examples">More Examples</a>
+<a class="ind1" href="#how-are-glob-patterns-written-in-each-mode">How Are Glob Patterns Written in Each Mode?</a>
+<div class="file-counts"> 218 lines, 142 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>
