@@ -52,7 +52,7 @@
 <a class="ind0" href="#related">Related</a>
 <a class="ind0" href="#brainstorming-todo">Brainstorming / TODO</a>
 <a class="ind1" href="#foreign-xml-with-svg-and-math">Foreign XML with <code>&lt;svg&gt;</code> and <code>&lt;math&gt;</code> ?</a>
-<div class="file-counts"> 304 lines, 205 significant </div>
+<div class="file-counts"> 307 lines, 207 significant </div>
   </nav>
 </details>
 <div class="file-body with-outline">
@@ -251,9 +251,11 @@ char?  I think that HTML might mandate that</li>
 <p>It's meant to be easy to implement.</p>
 <h3 id="2-layers-of-lexing">2 Layers of Lexing</h3>
 <ol>
-<li>TagLexer</li>
-<li>AttrLexer</li>
+<li>Tags, text, comments, etc.</li>
+<li>Attributes inside a tag, like <code>href=&quot;foo&quot;</code></li>
 </ol>
+<p>Both layers are lexed eagerly, by <code>Lexer.Read()</code>.  So the lexer, not the
+caller, decides where a tag ends, e.g. with <code>&lt;a title=&quot;x &gt; y&quot;&gt;</code>.</p>
 <h3 id="4-regular-expressions">4 Regular Expressions</h3>
 <p>Using re2c as the &quot;choice&quot; primitive.</p>
 <ol>
@@ -600,124 +602,127 @@ char?  I think that HTML might mandate that</li>
 </td></tr><tr><td class=num>184</td><td id=L184 class=line>
 </td></tr><tr><td class=num>185</td><td id=L185 class=line>### 2 Layers of Lexing
 </td></tr><tr><td class=num>186</td><td id=L186 class=line>
-</td></tr><tr><td class=num>187</td><td id=L187 class=line>1. TagLexer
-</td></tr><tr><td class=num>188</td><td id=L188 class=line>1. AttrLexer
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>1. Tags, text, comments, etc.
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>1. Attributes inside a tag, like `href="foo"`
 </td></tr><tr><td class=num>189</td><td id=L189 class=line>
-</td></tr><tr><td class=num>190</td><td id=L190 class=line>### 4 Regular Expressions
-</td></tr><tr><td class=num>191</td><td id=L191 class=line>
-</td></tr><tr><td class=num>192</td><td id=L192 class=line>Using re2c as the "choice" primitive.
-</td></tr><tr><td class=num>193</td><td id=L193 class=line>
-</td></tr><tr><td class=num>194</td><td id=L194 class=line>1. Lexer
-</td></tr><tr><td class=num>195</td><td id=L195 class=line>1. NAME lexer
-</td></tr><tr><td class=num>196</td><td id=L196 class=line>1. Begin VALUE lexer
-</td></tr><tr><td class=num>197</td><td id=L197 class=line>1. Quoted value lexer - for decoding `&lt;a href="&amp;amp;"&gt;`
-</td></tr><tr><td class=num>198</td><td id=L198 class=line>
-</td></tr><tr><td class=num>199</td><td id=L199 class=line>## XML Parsing Mode
-</td></tr><tr><td class=num>200</td><td id=L200 class=line>
-</td></tr><tr><td class=num>201</td><td id=L201 class=line>- Set `NO_SPECIAL_TAGS` - get rid of special cases fo `&lt;script&gt;` and `&lt;style&gt;`
-</td></tr><tr><td class=num>202</td><td id=L202 class=line>
-</td></tr><tr><td class=num>203</td><td id=L203 class=line>Conflicts between HTML5 and XML:
-</td></tr><tr><td class=num>204</td><td id=L204 class=line>
-</td></tr><tr><td class=num>205</td><td id=L205 class=line>- In XML, `&lt;source&gt;` is like any tag, and must be closed,
-</td></tr><tr><td class=num>206</td><td id=L206 class=line>- In HTML, `&lt;source&gt;` is a VOID tag, and must NOT be closedlike any tag, and must be closed,
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>Both layers are lexed eagerly, by `Lexer.Read()`.  So the lexer, not the
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>caller, decides where a tag ends, e.g. with `&lt;a title="x &gt; y"&gt;`.
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>
+</td></tr><tr><td class=num>193</td><td id=L193 class=line>### 4 Regular Expressions
+</td></tr><tr><td class=num>194</td><td id=L194 class=line>
+</td></tr><tr><td class=num>195</td><td id=L195 class=line>Using re2c as the "choice" primitive.
+</td></tr><tr><td class=num>196</td><td id=L196 class=line>
+</td></tr><tr><td class=num>197</td><td id=L197 class=line>1. Lexer
+</td></tr><tr><td class=num>198</td><td id=L198 class=line>1. NAME lexer
+</td></tr><tr><td class=num>199</td><td id=L199 class=line>1. Begin VALUE lexer
+</td></tr><tr><td class=num>200</td><td id=L200 class=line>1. Quoted value lexer - for decoding `&lt;a href="&amp;amp;"&gt;`
+</td></tr><tr><td class=num>201</td><td id=L201 class=line>
+</td></tr><tr><td class=num>202</td><td id=L202 class=line>## XML Parsing Mode
+</td></tr><tr><td class=num>203</td><td id=L203 class=line>
+</td></tr><tr><td class=num>204</td><td id=L204 class=line>- Set `NO_SPECIAL_TAGS` - get rid of special cases fo `&lt;script&gt;` and `&lt;style&gt;`
+</td></tr><tr><td class=num>205</td><td id=L205 class=line>
+</td></tr><tr><td class=num>206</td><td id=L206 class=line>Conflicts between HTML5 and XML:
 </td></tr><tr><td class=num>207</td><td id=L207 class=line>
-</td></tr><tr><td class=num>208</td><td id=L208 class=line>- In XML, `&lt;script&gt;` and `&lt;style&gt;` don't have special treatment
-</td></tr><tr><td class=num>209</td><td id=L209 class=line>- In HTML, they do
+</td></tr><tr><td class=num>208</td><td id=L208 class=line>- In XML, `&lt;source&gt;` is like any tag, and must be closed,
+</td></tr><tr><td class=num>209</td><td id=L209 class=line>- In HTML, `&lt;source&gt;` is a VOID tag, and must NOT be closedlike any tag, and must be closed,
 </td></tr><tr><td class=num>210</td><td id=L210 class=line>
-</td></tr><tr><td class=num>211</td><td id=L211 class=line>- The header is different - `&lt;!DOCTYPE html&gt;` vs.  `&lt;?xml version= ... ?&gt;`
-</td></tr><tr><td class=num>212</td><td id=L212 class=line>
-</td></tr><tr><td class=num>213</td><td id=L213 class=line>- HTML: `&lt;a empty= missing&gt;` is two attributes
-</td></tr><tr><td class=num>214</td><td id=L214 class=line>- right now we don't handle `&lt;a empty = "missing"&gt;` as a single attribute
-</td></tr><tr><td class=num>215</td><td id=L215 class=line>  - that is valid XML, so should we handle it?
-</td></tr><tr><td class=num>216</td><td id=L216 class=line>
-</td></tr><tr><td class=num>217</td><td id=L217 class=line>## Algorithms
-</td></tr><tr><td class=num>218</td><td id=L218 class=line>
-</td></tr><tr><td class=num>219</td><td id=L219 class=line>### What Do You Use This for?
-</td></tr><tr><td class=num>220</td><td id=L220 class=line>
-</td></tr><tr><td class=num>221</td><td id=L221 class=line>- Stripping comments
-</td></tr><tr><td class=num>222</td><td id=L222 class=line>- Adding TOC
-</td></tr><tr><td class=num>223</td><td id=L223 class=line>- Syntax highlighting code
-</td></tr><tr><td class=num>224</td><td id=L224 class=line>- Adding links shortcuts
-</td></tr><tr><td class=num>225</td><td id=L225 class=line>- ul-table
-</td></tr><tr><td class=num>226</td><td id=L226 class=line>
-</td></tr><tr><td class=num>227</td><td id=L227 class=line>TODO:
-</td></tr><tr><td class=num>228</td><td id=L228 class=line>
-</td></tr><tr><td class=num>229</td><td id=L229 class=line>- DOM API  on top of it
-</td></tr><tr><td class=num>230</td><td id=L230 class=line>  - node.elementsByTag('p')
-</td></tr><tr><td class=num>231</td><td id=L231 class=line>  - node.elementsByClassName('left')
-</td></tr><tr><td class=num>232</td><td id=L232 class=line>  - node.elementByID('foo')
-</td></tr><tr><td class=num>233</td><td id=L233 class=line>  - innerHTML() outerHTML()
-</td></tr><tr><td class=num>234</td><td id=L234 class=line>  - tag attrs
-</td></tr><tr><td class=num>235</td><td id=L235 class=line>  - low level:
-</td></tr><tr><td class=num>236</td><td id=L236 class=line>    - outerLeft, outerRight, innerLeft, innerRight
-</td></tr><tr><td class=num>237</td><td id=L237 class=line>- CSS Selectors - `querySelectorAll()`
-</td></tr><tr><td class=num>238</td><td id=L238 class=line>- sed-like model
-</td></tr><tr><td class=num>239</td><td id=L239 class=line>
-</td></tr><tr><td class=num>240</td><td id=L240 class=line>
-</td></tr><tr><td class=num>241</td><td id=L241 class=line>### List of Algorithms
+</td></tr><tr><td class=num>211</td><td id=L211 class=line>- In XML, `&lt;script&gt;` and `&lt;style&gt;` don't have special treatment
+</td></tr><tr><td class=num>212</td><td id=L212 class=line>- In HTML, they do
+</td></tr><tr><td class=num>213</td><td id=L213 class=line>
+</td></tr><tr><td class=num>214</td><td id=L214 class=line>- The header is different - `&lt;!DOCTYPE html&gt;` vs.  `&lt;?xml version= ... ?&gt;`
+</td></tr><tr><td class=num>215</td><td id=L215 class=line>
+</td></tr><tr><td class=num>216</td><td id=L216 class=line>- HTML: `&lt;a empty= missing&gt;` is two attributes
+</td></tr><tr><td class=num>217</td><td id=L217 class=line>- right now we don't handle `&lt;a empty = "missing"&gt;` as a single attribute
+</td></tr><tr><td class=num>218</td><td id=L218 class=line>  - that is valid XML, so should we handle it?
+</td></tr><tr><td class=num>219</td><td id=L219 class=line>
+</td></tr><tr><td class=num>220</td><td id=L220 class=line>## Algorithms
+</td></tr><tr><td class=num>221</td><td id=L221 class=line>
+</td></tr><tr><td class=num>222</td><td id=L222 class=line>### What Do You Use This for?
+</td></tr><tr><td class=num>223</td><td id=L223 class=line>
+</td></tr><tr><td class=num>224</td><td id=L224 class=line>- Stripping comments
+</td></tr><tr><td class=num>225</td><td id=L225 class=line>- Adding TOC
+</td></tr><tr><td class=num>226</td><td id=L226 class=line>- Syntax highlighting code
+</td></tr><tr><td class=num>227</td><td id=L227 class=line>- Adding links shortcuts
+</td></tr><tr><td class=num>228</td><td id=L228 class=line>- ul-table
+</td></tr><tr><td class=num>229</td><td id=L229 class=line>
+</td></tr><tr><td class=num>230</td><td id=L230 class=line>TODO:
+</td></tr><tr><td class=num>231</td><td id=L231 class=line>
+</td></tr><tr><td class=num>232</td><td id=L232 class=line>- DOM API  on top of it
+</td></tr><tr><td class=num>233</td><td id=L233 class=line>  - node.elementsByTag('p')
+</td></tr><tr><td class=num>234</td><td id=L234 class=line>  - node.elementsByClassName('left')
+</td></tr><tr><td class=num>235</td><td id=L235 class=line>  - node.elementByID('foo')
+</td></tr><tr><td class=num>236</td><td id=L236 class=line>  - innerHTML() outerHTML()
+</td></tr><tr><td class=num>237</td><td id=L237 class=line>  - tag attrs
+</td></tr><tr><td class=num>238</td><td id=L238 class=line>  - low level:
+</td></tr><tr><td class=num>239</td><td id=L239 class=line>    - outerLeft, outerRight, innerLeft, innerRight
+</td></tr><tr><td class=num>240</td><td id=L240 class=line>- CSS Selectors - `querySelectorAll()`
+</td></tr><tr><td class=num>241</td><td id=L241 class=line>- sed-like model
 </td></tr><tr><td class=num>242</td><td id=L242 class=line>
-</td></tr><tr><td class=num>243</td><td id=L243 class=line>- Lexing/Parsing
-</td></tr><tr><td class=num>244</td><td id=L244 class=line>  - lex just the top level
-</td></tr><tr><td class=num>245</td><td id=L245 class=line>  - lex both levels
-</td></tr><tr><td class=num>246</td><td id=L246 class=line>  - match tags - this is the level for value.Htm8Frag?
-</td></tr><tr><td class=num>247</td><td id=L247 class=line>- sed-like
-</td></tr><tr><td class=num>248</td><td id=L248 class=line>  - convert to XML!
-</td></tr><tr><td class=num>249</td><td id=L249 class=line>  - sed-like replacement of DOM Tree or element - e.g. Oils TOC 
-</td></tr><tr><td class=num>250</td><td id=L250 class=line>- Structured
-</td></tr><tr><td class=num>251</td><td id=L251 class=line>  - convert to DOMTree
-</td></tr><tr><td class=num>252</td><td id=L252 class=line>  - lazy selection by tag, or attr (id= and class=)
-</td></tr><tr><td class=num>253</td><td id=L253 class=line>  - lazy selection by CSS selector expression
-</td></tr><tr><td class=num>254</td><td id=L254 class=line>  - untrusted HTML filter, e.g. like StackOverflow / Reddit
-</td></tr><tr><td class=num>255</td><td id=L255 class=line>    - this is Safe HTM8
-</td></tr><tr><td class=num>256</td><td id=L256 class=line>    - should have a zero alloc way to support this, with good errors?
-</td></tr><tr><td class=num>257</td><td id=L257 class=line>      - I think most of them silently strip data
-</td></tr><tr><td class=num>258</td><td id=L258 class=line>
-</td></tr><tr><td class=num>259</td><td id=L259 class=line>### Emitting HTM8 as HTML5
-</td></tr><tr><td class=num>260</td><td id=L260 class=line>
-</td></tr><tr><td class=num>261</td><td id=L261 class=line>Just emit it!  This always works, by design.
-</td></tr><tr><td class=num>262</td><td id=L262 class=line>
-</td></tr><tr><td class=num>263</td><td id=L263 class=line>### Converting to XML
-</td></tr><tr><td class=num>264</td><td id=L264 class=line>
-</td></tr><tr><td class=num>265</td><td id=L265 class=line>- Add quotes to unquoted attributes
-</td></tr><tr><td class=num>266</td><td id=L266 class=line>  - single and double quotes stay the same?
-</td></tr><tr><td class=num>267</td><td id=L267 class=line>- Quote special chars - in text, and inside single- and double-quoted attr values
-</td></tr><tr><td class=num>268</td><td id=L268 class=line>  - &amp; BadAmpersand -&gt; `&amp;amp;`
-</td></tr><tr><td class=num>269</td><td id=L269 class=line>  - &lt; BadLessThan -&gt; `&amp;lt;`
-</td></tr><tr><td class=num>270</td><td id=L270 class=line>  - &gt; BadGreaterTnan -&gt; `&amp;gt;`
-</td></tr><tr><td class=num>271</td><td id=L271 class=line>- `&lt;script&gt;` and `&lt;style&gt;`
-</td></tr><tr><td class=num>272</td><td id=L272 class=line>  - either add `&lt;![CDATA[`
-</td></tr><tr><td class=num>273</td><td id=L273 class=line>  - or simply escape their values with `&amp;amp; &amp;lt;`
-</td></tr><tr><td class=num>274</td><td id=L274 class=line>- what to do about case-insensitive tags?
-</td></tr><tr><td class=num>275</td><td id=L275 class=line>  - maybe you can just normalize them
-</td></tr><tr><td class=num>276</td><td id=L276 class=line>  - because we do strict matching
-</td></tr><tr><td class=num>277</td><td id=L277 class=line>- Maybe validate any other declarations, like `&lt;!DOCTYPE foo&gt;`
-</td></tr><tr><td class=num>278</td><td id=L278 class=line>- Add XML header `&lt;?xml version=&gt;`, remove `&lt;!DOCTYPE html&gt;`
-</td></tr><tr><td class=num>279</td><td id=L279 class=line>
-</td></tr><tr><td class=num>280</td><td id=L280 class=line>## Related
-</td></tr><tr><td class=num>281</td><td id=L281 class=line>
-</td></tr><tr><td class=num>282</td><td id=L282 class=line>- [ysh-doc-processing.html](ysh-doc-processing.html)
-</td></tr><tr><td class=num>283</td><td id=L283 class=line>- [table-object-doc.html](table-object-doc.html)
+</td></tr><tr><td class=num>243</td><td id=L243 class=line>
+</td></tr><tr><td class=num>244</td><td id=L244 class=line>### List of Algorithms
+</td></tr><tr><td class=num>245</td><td id=L245 class=line>
+</td></tr><tr><td class=num>246</td><td id=L246 class=line>- Lexing/Parsing
+</td></tr><tr><td class=num>247</td><td id=L247 class=line>  - lex just the top level
+</td></tr><tr><td class=num>248</td><td id=L248 class=line>  - lex both levels
+</td></tr><tr><td class=num>249</td><td id=L249 class=line>  - match tags - this is the level for value.Htm8Frag?
+</td></tr><tr><td class=num>250</td><td id=L250 class=line>- sed-like
+</td></tr><tr><td class=num>251</td><td id=L251 class=line>  - convert to XML!
+</td></tr><tr><td class=num>252</td><td id=L252 class=line>  - sed-like replacement of DOM Tree or element - e.g. Oils TOC 
+</td></tr><tr><td class=num>253</td><td id=L253 class=line>- Structured
+</td></tr><tr><td class=num>254</td><td id=L254 class=line>  - convert to DOMTree
+</td></tr><tr><td class=num>255</td><td id=L255 class=line>  - lazy selection by tag, or attr (id= and class=)
+</td></tr><tr><td class=num>256</td><td id=L256 class=line>  - lazy selection by CSS selector expression
+</td></tr><tr><td class=num>257</td><td id=L257 class=line>  - untrusted HTML filter, e.g. like StackOverflow / Reddit
+</td></tr><tr><td class=num>258</td><td id=L258 class=line>    - this is Safe HTM8
+</td></tr><tr><td class=num>259</td><td id=L259 class=line>    - should have a zero alloc way to support this, with good errors?
+</td></tr><tr><td class=num>260</td><td id=L260 class=line>      - I think most of them silently strip data
+</td></tr><tr><td class=num>261</td><td id=L261 class=line>
+</td></tr><tr><td class=num>262</td><td id=L262 class=line>### Emitting HTM8 as HTML5
+</td></tr><tr><td class=num>263</td><td id=L263 class=line>
+</td></tr><tr><td class=num>264</td><td id=L264 class=line>Just emit it!  This always works, by design.
+</td></tr><tr><td class=num>265</td><td id=L265 class=line>
+</td></tr><tr><td class=num>266</td><td id=L266 class=line>### Converting to XML
+</td></tr><tr><td class=num>267</td><td id=L267 class=line>
+</td></tr><tr><td class=num>268</td><td id=L268 class=line>- Add quotes to unquoted attributes
+</td></tr><tr><td class=num>269</td><td id=L269 class=line>  - single and double quotes stay the same?
+</td></tr><tr><td class=num>270</td><td id=L270 class=line>- Quote special chars - in text, and inside single- and double-quoted attr values
+</td></tr><tr><td class=num>271</td><td id=L271 class=line>  - &amp; BadAmpersand -&gt; `&amp;amp;`
+</td></tr><tr><td class=num>272</td><td id=L272 class=line>  - &lt; BadLessThan -&gt; `&amp;lt;`
+</td></tr><tr><td class=num>273</td><td id=L273 class=line>  - &gt; BadGreaterTnan -&gt; `&amp;gt;`
+</td></tr><tr><td class=num>274</td><td id=L274 class=line>- `&lt;script&gt;` and `&lt;style&gt;`
+</td></tr><tr><td class=num>275</td><td id=L275 class=line>  - either add `&lt;![CDATA[`
+</td></tr><tr><td class=num>276</td><td id=L276 class=line>  - or simply escape their values with `&amp;amp; &amp;lt;`
+</td></tr><tr><td class=num>277</td><td id=L277 class=line>- what to do about case-insensitive tags?
+</td></tr><tr><td class=num>278</td><td id=L278 class=line>  - maybe you can just normalize them
+</td></tr><tr><td class=num>279</td><td id=L279 class=line>  - because we do strict matching
+</td></tr><tr><td class=num>280</td><td id=L280 class=line>- Maybe validate any other declarations, like `&lt;!DOCTYPE foo&gt;`
+</td></tr><tr><td class=num>281</td><td id=L281 class=line>- Add XML header `&lt;?xml version=&gt;`, remove `&lt;!DOCTYPE html&gt;`
+</td></tr><tr><td class=num>282</td><td id=L282 class=line>
+</td></tr><tr><td class=num>283</td><td id=L283 class=line>## Related
 </td></tr><tr><td class=num>284</td><td id=L284 class=line>
-</td></tr><tr><td class=num>285</td><td id=L285 class=line>
-</td></tr><tr><td class=num>286</td><td id=L286 class=line>## Brainstorming / TODO
+</td></tr><tr><td class=num>285</td><td id=L285 class=line>- [ysh-doc-processing.html](ysh-doc-processing.html)
+</td></tr><tr><td class=num>286</td><td id=L286 class=line>- [table-object-doc.html](table-object-doc.html)
 </td></tr><tr><td class=num>287</td><td id=L287 class=line>
-</td></tr><tr><td class=num>288</td><td id=L288 class=line>### Foreign XML with `&lt;svg&gt;` and `&lt;math&gt;` ?
-</td></tr><tr><td class=num>289</td><td id=L289 class=line>
-</td></tr><tr><td class=num>290</td><td id=L290 class=line>`&lt;svg&gt;` and `&lt;math&gt;` are foreign XML content.
-</td></tr><tr><td class=num>291</td><td id=L291 class=line>
-</td></tr><tr><td class=num>292</td><td id=L292 class=line>We might want to support this.
-</td></tr><tr><td class=num>293</td><td id=L293 class=line>
-</td></tr><tr><td class=num>294</td><td id=L294 class=line>- So I can just switch to XML mode in that case
-</td></tr><tr><td class=num>295</td><td id=L295 class=line>- TODO: we need a test corpus for this!
-</td></tr><tr><td class=num>296</td><td id=L296 class=line>- maybe look for wikipedia content
-</td></tr><tr><td class=num>297</td><td id=L297 class=line>- can we also just disallow these?  Can you make these into external XML files?
-</td></tr><tr><td class=num>298</td><td id=L298 class=line>
-</td></tr><tr><td class=num>299</td><td id=L299 class=line>This is one way:
-</td></tr><tr><td class=num>300</td><td id=L300 class=line>
-</td></tr><tr><td class=num>301</td><td id=L301 class=line>    &lt;object data="math.xml" type="application/mathml+xml"&gt;&lt;/object&gt;
-</td></tr><tr><td class=num>302</td><td id=L302 class=line>    &lt;object data="drawing.xml" type="image/svg+xml"&gt;&lt;/object&gt;
+</td></tr><tr><td class=num>288</td><td id=L288 class=line>
+</td></tr><tr><td class=num>289</td><td id=L289 class=line>## Brainstorming / TODO
+</td></tr><tr><td class=num>290</td><td id=L290 class=line>
+</td></tr><tr><td class=num>291</td><td id=L291 class=line>### Foreign XML with `&lt;svg&gt;` and `&lt;math&gt;` ?
+</td></tr><tr><td class=num>292</td><td id=L292 class=line>
+</td></tr><tr><td class=num>293</td><td id=L293 class=line>`&lt;svg&gt;` and `&lt;math&gt;` are foreign XML content.
+</td></tr><tr><td class=num>294</td><td id=L294 class=line>
+</td></tr><tr><td class=num>295</td><td id=L295 class=line>We might want to support this.
+</td></tr><tr><td class=num>296</td><td id=L296 class=line>
+</td></tr><tr><td class=num>297</td><td id=L297 class=line>- So I can just switch to XML mode in that case
+</td></tr><tr><td class=num>298</td><td id=L298 class=line>- TODO: we need a test corpus for this!
+</td></tr><tr><td class=num>299</td><td id=L299 class=line>- maybe look for wikipedia content
+</td></tr><tr><td class=num>300</td><td id=L300 class=line>- can we also just disallow these?  Can you make these into external XML files?
+</td></tr><tr><td class=num>301</td><td id=L301 class=line>
+</td></tr><tr><td class=num>302</td><td id=L302 class=line>This is one way:
 </td></tr><tr><td class=num>303</td><td id=L303 class=line>
-</td></tr><tr><td class=num>304</td><td id=L304 class=line>Then we don't need special parsing?
+</td></tr><tr><td class=num>304</td><td id=L304 class=line>    &lt;object data="math.xml" type="application/mathml+xml"&gt;&lt;/object&gt;
+</td></tr><tr><td class=num>305</td><td id=L305 class=line>    &lt;object data="drawing.xml" type="image/svg+xml"&gt;&lt;/object&gt;
+</td></tr><tr><td class=num>306</td><td id=L306 class=line>
+</td></tr><tr><td class=num>307</td><td id=L307 class=line>Then we don't need special parsing?
 </td></tr>
   </table>
 </div>
@@ -754,7 +759,7 @@ char?  I think that HTML might mandate that</li>
 <a class="ind0" href="#related">Related</a>
 <a class="ind0" href="#brainstorming-todo">Brainstorming / TODO</a>
 <a class="ind1" href="#foreign-xml-with-svg-and-math">Foreign XML with <code>&lt;svg&gt;</code> and <code>&lt;math&gt;</code> ?</a>
-<div class="file-counts"> 304 lines, 205 significant </div>
+<div class="file-counts"> 307 lines, 207 significant </div>
       </nav>
     </div>
   </aside>

@@ -1,0 +1,2 @@
+# _tmp/code-blocks/doc/pure-mode.txt: code blocks extracted from Markdown/HTML
+

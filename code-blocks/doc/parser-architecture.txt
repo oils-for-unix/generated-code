@@ -1,0 +1,11 @@
+# _tmp/code-blocks/doc/parser-architecture.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+(case x in x) ;; esac )
+
+# block 1
+$ grep do_lossless */*.py
+...
+osh/cmd.py: ...
+osh/word_parse.py: ...
+

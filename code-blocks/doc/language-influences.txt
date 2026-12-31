@@ -1,0 +1,186 @@
+# _tmp/code-blocks/doc/language-influences.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+ls | wc -l                        # pipeline
+echo $var "${var} $(hostname)"    # variable and command sub
+echo one; echo two                # sequence of commands
+test -d /tmp && test -d /tmp/foo  # builtins and operators
+
+# block 1
+echo $[42 + a[i]]                 # Expression substitution
+cd /tmp { echo hi }               # Block arguments
+
+# block 2
+f() {
+  local -n out=$1    # -n for named reference
+  out=bar
+}
+
+x=foo
+f x
+echo x=$x            # => x=bar
+
+# block 3
+proc f(; out) {
+  call out->setValue('bar')
+}
+
+var x = 'foo'
+f (&x)               # pass a place
+echo x=$x            # => x=bar
+
+# block 4
+var a = 42 + a[i]
+var b = fib(10)
+var c = 'yes' if mybool else 'no'
+
+# block 5
+proc mycopy(src, dest='/tmp') {  # Python-like default value
+  cp --verbose $src $dest
+}
+
+# block 6
+var raw_str = r'C:\Program Files\'    
+var unicode = u'mu = \u{03bc}'
+var bytes   = b'\yfe \yff'
+
+# block 7
+parser (&spec) {
+  flag --source (List[Str])  # List[Str] is a type object
+}
+
+# block 8
+var d1 = {name: 'Alice', age: 10}  # Keys aren't quoted
+
+var d2 = {[mystr]: 'value'}        # Key expressions in []
+
+var name = 'Bob'
+var age = 15
+var d3 = {name, age}  # Omitted values taken from surrounding scope
+
+# block 9
+if (x > 0) {
+  echo 'positive'
+} else {
+  echo 'zero or negative'
+}
+
+var i = 5
+while (i > 0) {
+  echo $i
+  setvar i -= 1
+}
+
+# block 10
+cd /tmp {
+  echo $PWD  # prints /tmp
+}
+echo $PWD
+
+# block 11
+var myarray = :| one two three |
+echo @myarray          # @ is the "splice" operator
+
+echo @[arrayfunc(x, y)]
+
+for i in @(seq 3) {    # split command sub
+  echo $i
+}
+
+# block 12
+func f(x, y; invert=false) {
+  if (invert) {
+    return (-x - y)
+  } else {
+    return (x + y)
+  }
+}
+
+# block 13
+proc p {
+  # Because leading and trailing space are stripped, this is 2 lines long
+  var foods = '''
+  peanut
+  coconut
+  '''
+}
+
+# block 14
+for i, item in (mylist) {  # ask for index and value
+  echo "$i $item"
+}
+
+for i, k, v in (mydict) {  # ask for index, key, and value
+  echo "$i $k $v"
+}
+
+# block 15
+if (mystr ~ /digit+/) {
+  echo 'Number'
+}
+
+# block 16
+var my_cmd = ^(ls /tmp | wc -l)
+eval (my_cmd)
+
+var my_expr = ^[42 + a[i]]
+var v = evalExpr(my_expr)
+
+var my_template = ^"hi $name"  # unimplemented
+
+# block 17
+var mystr = a ++ b    
+var mystr = "$a$b"       # very similar
+
+var mylist = c ++ d
+var mylist = :| @c @d |  # also converts every element to a string
+
+# block 18
+func renderPrompt(io) {
+  return (io->promptVal('$') ++ " ")
+}
+
+# block 19
+ proc p(x) {
+   setvar y = x * 2
+   echo $y
+ }
+
+ p 3  # prints 6
+
+# block 20
+change 6/11/2003 {
+  author "Will Duquette"
+  description {
+    Added the SATl component to UCLO.
+  }
+}
+
+# block 21
+hay define Change
+
+Change 6/11/2003 {
+  author = "Will Duquette"
+  description = '''
+    Added the SATl component to UCLO.
+  '''
+}
+
+# block 22
+= 1 + 2
+
+# block 23
+$ echo hi | read --all (&myvar)
+$ echo "myvar=$myvar"
+=> myvar=hi
+
+# block 24
+call mylist->append(42)
+
+# block 25
+var x = mystr.trim()
+
+# block 26
+$ = 3 ..< 5  # => 3, 4
+$ = 3 ..= 5  # => 3, 4, 5
+

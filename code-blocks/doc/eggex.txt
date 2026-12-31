@@ -1,0 +1,217 @@
+# _tmp/code-blocks/doc/eggex.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+if (mystr ~ /d+ '.' d+/) {   
+  echo 'mystr looks like a number N.M'
+}
+
+# block 1
+# Define a subpattern.  'digit' and 'D' are the same.
+$ var D = / digit{1,3} /
+
+# Use the subpattern
+$ var ip_pat = / D '.' D '.' D '.' D /
+
+# This eggex compiles to an ERE
+$ echo $ip_pat
+[[:digit:]]{1,3}\.[[:digit:]]{1,3}\.[[:digit:]]{1,3}\.[[:digit:]]{1,3}
+
+# block 2
+$ egrep $ip_pat foo.txt
+
+# block 3
+egrep $/d+/ foo.txt
+
+# block 4
+/ d d d /
+/ digit digit digit /
+/ dot dot dot /
+/ word space word /
+/ 'ab' space /
+/ 'abc' /
+
+# block 5
+/ %start w w /
+/ %start 'if' /
+/ d d %end /
+
+# block 6
+/ %start HexDigit %end /
+
+# block 7
+/ 'xyz ' @var /
+
+# block 8
+/ !digit /
+
+# block 9
+/ ![ a-z A-Z ] /
+
+# block 10
+/ ![ !digit ] /  # translates to /[^\D]/ in PCRE
+                 # error in ERE because it can't be expressed
+
+# block 11
+/ word ; ignorecase /   # flag on
+/ word ; !ignorecase /  # flag off
+/ word ; !i /           # abbreviated
+
+# block 12
+[^abc] vs. [abc]
+[[^:digit:]] vs. [[:digit:]]
+
+\D vs. \d
+
+/\w/-i vs /\w/i
+
+# block 13
+var D = / digit{3} /
+
+var ip_addr = / D '.' D '.' D '.' D /
+
+# block 14
+var part = / digit{3} /
+
+var ip_addr = / @part '.' @part '.' @part '.' @part /
+
+# block 15
+('foo' | 'bar')+
+
+# block 16
+<capture d+>           # Becomes _group(1)
+
+# block 17
+<capture d+ as month>  # Becomes _group('month')
+
+# block 18
+<capture d+ : int>           # _group(1) returns an Int, not Str
+<capture d+ as month: int>   # _group('month') returns an Int, not Str
+
+# block 19
+[ a b c ]                     # individual characters / code points
+[ '?' '*' '+' ]               # quoted characters
+[ 'a' 'bc' '?*+' ]            # reduce the number of quotes
+[ a-f 'A'-'F' x y ]           # ranges of code points
+[ \n \\ \' \" ]               # backslash escapes
+[ \yFF \u{03bc} ]             # a byte and a code point
+
+# block 20
+/['a'-'f' 'A'-'F' '0'-'9']/
+/[a-f A-F 0-9]/              # Equivalent to the above
+
+/['!' - ')']/                # Correct range
+/[!-)]/                      # Syntax Error
+
+# block 21
+/[a-fA-F0-9]/
+
+# block 22
+/[a-f A-f 0-9]/
+
+# block 23
+!!REF 1
+!!REF name
+
+!!AHEAD( d+ )
+!!NOT_AHEAD( d+ )
+!!BEHIND( d+ )
+!!NOT_BEHIND( d+ )
+
+!!ATOMIC( d+ )
+
+# block 24
+/ digit+ ; i /  # ignore case
+
+# block 25
+/ digit+ ; ; ERE /                # translates to [[:digit:]]+
+/ digit+ ; ; python /             # could translate to \d+
+
+# block 26
+/ digit+ ; ignorecase ; python /  # could translate to (?i)\d+
+
+# block 27
+= u'abc123\n' ~ / digit %end ; reg_newline /    # true
+= u'abc\n123' ~ / %start digit ; reg_newline /  # true
+
+# block 28
+= u'abc123\n' ~ / digit %end /                  # false
+= u'abc\n123' ~ / %start digit /                # false
+
+# block 29
+= u'\n' ~ / . ; reg_newline /                   # false
+= u'\n' ~ / !digit ; reg_newline /              # false
+
+# block 30
+= u'\n' ~ / . /                                 # true
+= u'\n' ~ / !digit /                            # true
+
+# block 31
+var x = ///
+  digit{4}   # year e.g. 2001
+  '-'
+  digit{2}   # month e.g. 06
+  '-'
+  digit{2}   # day e.g. 31
+///
+
+# block 32
+var s = 'on 04-01, 10-31'
+var pat = /<capture d+ as month> '-' <capture d+ as day>/
+
+if (s ~ pat) {       # search for the pattern
+  echo $[_group('month')]  # => 04
+}
+
+# block 33
+var m = s => search(pat, pos=8)  # start searching at a position
+if (m) {
+  echo $[m => group('month')]  # => 10
+}
+
+# block 34
+/ $'foo\tbar' /   # Match 7 characters including a tab, but it's hard to read
+/ r'foo\tbar' /   # The string must contain 8 chars including '\' and 't'
+
+# block 35
+# Instead, Take advantage of char literals and implicit regex concatenation
+/ 'foo' \t 'bar' /
+/ 'foo' \\ 'tbar' /
+
+# block 36
+'foo'+ 
+
+# block 37
+<capture 'foo'>+
+
+# block 38
+('foo')+  # but note this is a CAPTURING group in ERE
+
+# block 39
+var pat = / ['^' 'x'] / 
+# translated to [x^], not [^x] for correctness
+
+# block 40
+var pat1 = / ['a'-'^'] /
+var pat2 = / ['a'-'-'] /
+
+# block 41
+if [[ $x =~ '[[:digit:]]+' ]]; then
+  echo 'x looks like a number
+fi
+
+# block 42
+if (x ~ /digit+/) {
+  echo 'x looks like a number'
+}
+
+# block 43
+$x =~ /\d+/
+
+# block 44
+x ~ /d+/
+
+# block 45
+.*
+^[0-9]+$
+^.{1,3}|[0-9][0-9]?$
+

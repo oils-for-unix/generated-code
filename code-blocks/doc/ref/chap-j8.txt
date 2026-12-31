@@ -1,0 +1,67 @@
+# _tmp/code-blocks/doc/ref/chap-j8.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+"hi μ \n"
+
+# block 1
+j"hi μ \n"  # same as above
+
+# block 2
+\" \\
+\b \f \n \r \t
+\u1234
+
+# block 3
+"\ud83e\udd26"
+
+# block 4
+u'hi μ \n'
+
+# block 5
+b'hi μ \n'
+b'this isn\'t a valid unicode string \yff\fe \u{3bc}'
+
+# block 6
+\'
+\yff   # only valid in b'' strings
+\u{3bc} \u{1f926} etc.
+
+# block 7
+u'hi μ \n'  
+ 'hi μ \n'  # same as above, no \yff escapes accepted
+
+# block 8
+foo bar
+C:\Program Files\
+internal "quotes" aren't special
+
+# block 9
+"json-style J8 string"
+b'this is b style'
+u'this is u style'
+
+# block 10
+42       # decoded to Int
+42.0     # decoded to Float
+42e1     # decoded to Float
+42.0e1   # decoded to Float
+
+# block 11
+[42, 43]
+[42, 43,]   # same as above
+
+# block 12
+{"json8": "message"}
+{json8: "message"}     # same as above
+{json8: "message",}    # same as above
+
+# block 13
+{"json8": "message"}   # comment
+
+# block 14
+!tsv8    name    age
+!type    Str     Int
+!other   x       y
+         Alice   42
+         Bob     25
+

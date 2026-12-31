@@ -1,0 +1,142 @@
+# _tmp/code-blocks/doc/stream-table-process.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+$ seq 4 | xargs -n 2 | tee test.txt
+1 2
+3 4 
+
+# block 1
+$ echo 'alice bob' | xargs -n 1 -- echo hi | tee test2.txt
+hi alice
+hi bob
+
+# block 2
+# should we use $_ for _word _line _row?  $[_.age] instead of $[_row.age]
+$ echo 'alice bob' | each-word { echo "hi $_" } | tee test2.txt
+hi alice
+hi bob
+
+# block 3
+$ cat test.txt | awk '{ print $2 " " $1 }'
+2 1
+4 3
+
+# block 4
+$ cat test.txt | chop '$2 $1'
+2 1
+4 3
+
+# block 5
+$ cat test.txt | chop (^"$2 $1")
+2 1
+4 3
+
+# block 6
+$ cat test.txt | chop { mkdir -v -p $2/$1 }
+mkdir: created directory '2/1'
+mkdir: created directory '4/3'
+
+# block 7
+$ cat test.txt | chop
+#.tsv8 $1 $2
+       2  1
+       4  3
+
+$ cat test.txt | chop (names = :|a b|)
+#.tsv8 a  b
+       2  1
+       4  3
+
+# block 8
+$ cat test.txt | split-by (space=true, template='$2 $1')
+$ cat test.txt | split-by (space=true, template=^"$2 $1")
+$ cat test.txt | split-by (space=true) { mkdir -v -p $2/$1 }
+$ cat test.txt | split-by (space=true)
+$ cat test.txt | split-by (space=true, names= :|a b|)
+$ cat test.txt | split-by (space=true, names= :|a b|) {
+    mkdir -v -p $a/$b
+  }
+
+# block 9
+$ var p = /<capture d+> s+ </capture d+>/
+$ cat test.txt | must-match (p, template='$2 $1')
+$ cat test.txt | must-match (p, template=^"$2 $1")
+$ cat test.txt | must-match (p) { mkdir -v -p $2/$1 }
+$ cat test.txt | must-match (p)
+
+# block 10
+$ var p = /<capture d+ as a> s+ </capture d+ as b>/
+$ cat test.txt | must-match (p, template='$b $a')
+$ cat test.txt | must-match (p)
+#.tsv8 a b
+       2 1
+       4 3
+
+$ cat test.txt | must-match (p) {
+    mkdir -v -p $a/$b
+  }
+
+# block 11
+$ cat test.txt | must-match --max-jobs 4 (p) {
+    mkdir -v -p $a/$b
+  }
+
+# block 12
+-j 4
+--max-jobs 4
+
+--max-jobs $(cached-nproc)
+--max-jobs $[_nproc - 1]
+
+# block 13
+echo begin
+var d = {}
+cat -- @files | split-by (ifs=IFS) {
+  echo $2 $1
+  call d->accum($1, $2)
+}
+echo end
+
+# block 14
+Filter foo {  # does this define a proc?  Or a data structure
+
+  split-by (ifs=IFS)  # is this possible?  We register the proc itself?
+
+  config split-by (ifs=IFS)  # register it
+
+  BEGIN {
+    var d = {}
+  }
+  END {
+    echo d.sum
+  }
+
+  when [$1 ~ /d+/] {
+    setvar d.sum += $1
+  }
+
+}
+
+# block 15
+table cat
+table align / table tabify
+table header (cols)
+table slice (1, -1)   or (-1, -2) etc.
+
+# block 16
+cols
+types
+attr units
+
+# block 17
+# we only decode the columns that are necessary
+cat myfile.tsv8 | table --by-col (&out, cols = :|bytes path|)
+
+# block 18
+empty
+this
+this[]
+=>
+select()
+a & b  # more than one
+

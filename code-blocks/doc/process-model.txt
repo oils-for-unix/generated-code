@@ -1,0 +1,31 @@
+# _tmp/code-blocks/doc/process-model.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+$ bash -c 'echo hi | read x; echo x=$x'
+x=
+
+$ zsh -c 'echo hi | read x; echo x=$x'
+x=hi
+
+# block 1
+ls /tmp
+
+# block 2
+{ echo 1; echo 2; } | wc -l
+
+# block 3
+d=$(date)   
+
+# block 4
+diff -u <(sort left.txt) <(sort right.txt)
+
+# block 5
+$ bash -c 'echo hi | read x; echo x=$x'
+x=
+
+$ zsh -c 'echo hi | read x; echo x=$x'
+x=hi
+
+# block 6
+myproc (&p) | grep foo
+

@@ -1,0 +1,47 @@
+# _tmp/code-blocks/doc/old/ysh-keywords.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+$ = 'foo'
+(Str)   'foo'
+
+$ = :| one two |
+(StrArray)   ['one', 'two']
+
+# block 1
+_ f(x)
+
+# block 2
+_ = f(x)  # assign to "meh" variable
+
+# block 3
+auto count += 1
+
+auto hist['key'] += 1
+
+auto total += 3.5
+auto hist['key'] += 4.6
+
+# block 4
+a=(one two three)
+a[0]=zz
+
+# block 5
+var a = :| one two three |
+setvar a[0] = 'zz'  # also acceptable
+
+# block 6
+declare -A A=(['name']=foo ['type']='dir')
+A['type']=file
+
+# block 7
+var A = {name: 'foo', type: 'dir'}
+setvar A['type'] = 'file'  # also acceptable
+
+# block 8
+proc p {
+  echo one
+  echo two
+}
+
+p > file.txt
+

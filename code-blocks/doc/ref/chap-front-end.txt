@@ -1,0 +1,203 @@
+# _tmp/code-blocks/doc/ref/chap-front-end.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+bin/oils-for-unix is an executable that contains OSH, YSH, and more.
+
+Usage:
+    oils-for-unix MAIN_NAME ARG*
+    MAIN_NAME ARG*
+
+It behaves like busybox.  The command name can be passed as the first argument:
+
+    oils-for-unix ysh -c 'echo hi'
+
+More commonly, it's invoked through a symlink like 'ysh', which causes it to
+behave like that command:
+
+    ysh -c 'echo hi'
+
+
+# block 1
+bin/osh is compatible with POSIX shell, bash, and other shells.
+
+Usage:
+   osh FLAG* SCRIPT ARG*
+   osh FLAG* -c COMMAND ARG*
+   osh FLAG*
+
+Examples:
+    osh -c 'echo hi'
+    osh myscript.sh
+    echo 'echo hi' | osh
+
+
+# block 2
+bin/ysh is the shell with data tYpes, influenced by pYthon, JavaScript, ...
+
+Usage:
+    ysh FLAG* SCRIPT ARG*
+    ysh FLAG* -c COMMAND ARG*
+    ysh FLAG*
+
+Examples:
+    ysh -c 'echo hi'
+    ysh myscript.ysh
+    echo 'echo hi' | ysh
+
+Note that bin/ysh is the same as bin/osh with the ysh:all option group set:
+    osh -o ysh:all -c 'echo hi'  # Same as YSH
+
+# block 3
+osh and ysh accept standard POSIX shell flags, like:
+
+    bin/osh -o errexit -c 'false'
+    bin/ysh -n myfile.ysh
+    bin/ysh +o errexit -c 'false; echo ok'
+
+They also accept these flags:
+
+    --eval FILE
+        Evaluate the given file, similar to the 'source' builtin.  Specify it
+        multiple times to run multiple files.
+
+        If the errexit option is on (e.g. in YSH), then the shell stops when $?
+        is non-zero after evaluating a file.  The $0 value is set to FILE.
+
+    --eval-pure FILE
+        Like --eval, but disallow I/O (known as "pure mode").
+
+    --location-str
+        Use this string to display error messages.
+        See 'help sourceCode' for an example.
+
+    --location-start-line
+        Use this line number offset to display error messages.
+
+    --tool            Run a tool instead of the shell (cat-em|syntax-tree)
+    -n                Parse the program but don't execute it.  Print the AST.
+    --ast-format FMT  The format for the AST (text|text-abbrev)
+
+Examples:
+
+    ysh --eval one.ysh --eval two.ysh -c 'echo hi'  # Run 2 files first
+    osh -n -c 'hello'                               # pretty-print the AST
+    ysh --ast-format text -n -c 'hello'             # in unabridged format
+
+# block 4
+try {
+  ls /bad
+}
+if (_error.code !== 0) {
+  echo 'failed'
+}
+
+# block 5
+if boolstatus test -f foo {
+  echo 'foo exists'
+}
+
+# block 6
+echo hi  # print a greeting
+
+# block 7
+ls /usr/bin \
+   /usr/lib \
+   ~/src        # A single command split over three lines
+
+# block 8
+[ \t\r\n]  # space, tab, carriage return, newline
+
+# block 9
+[ \t\r]
+
+# block 10
+proc deploy {   
+  ### Deploy the app
+  echo hi
+}
+
+my_sh_function() {
+  ### This also works
+  echo hi
+}
+
+# block 11
+... chromium-browser
+    # comment on its own line
+    --no-proxy-server
+    --incognito  # comment to the right
+    ;
+
+# block 12
+... find .
+    # exclude tests
+  | grep -v '_test.py'
+  | xargs wc -l
+  | sort -n
+  ;
+
+... ls /
+ && ls /bin
+ && ls /lib
+ || error "oops"
+ ;
+
+# block 13
+osh --tool cat-em stdlib/math.ysh stdlib/other.ysh
+
+# block 14
+osh --tool syntax-tree stdlib/ysh/math.ysh
+
+# block 15
+osh -n stdlib/ysh/math.ysh
+
+# block 16
+The reference is divided in to "chapters", each of which has its own table of
+contents.  Type:
+
+    help osh-$CHAPTER
+
+Where $CHAPTER is one of:
+
+    type-method
+    builtin-cmd
+    stdlib
+    front-end
+    cmd-lang
+    osh-assign
+    word-lang
+    mini-lang
+    option
+    special-var
+    plugin
+
+Example:
+
+    help osh-word-lang
+
+# block 17
+The reference is divided in to "chapters", each of which has its own table of
+contents.  Type:
+
+    help ysh-$CHAPTER
+
+Where $CHAPTER is one of:
+
+    type-method
+    builtin-func
+    builtin-cmd
+    stdlib
+    front-end
+    cmd-lang
+    ysh-cmd
+    expr-lang
+    word-lang
+    option
+    special-var
+    plugin
+
+Example:
+
+    help ysh-expr-lang
+    help ysh-ysh-cmd    # may change
+

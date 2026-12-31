@@ -1,0 +1,397 @@
+# _tmp/code-blocks/doc/ref/chap-expr-lang.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+var x = 42
+setvar x = 43
+
+const name = 'bob'
+
+setglobal a = [3, 4, 5]
+
+# block 1
+setvar x += 2
+setvar x = x + 2
+
+# block 2
+setglobal a[2] -= 5
+setglobal a[2] = a[2] - 5
+
+# block 3
+var decimal = 42
+var big = 42_000
+
+var hex = 0x0010_ffff
+
+var octal = 0o755
+
+var binary = 0b0001_0000
+
+# block 4
+var myfloat = 3.14
+
+var f2 = -1.5e-100
+
+# block 5
+var backslash = \\
+var quotes = \' ++ \"   # same as u'\'' ++ '"'
+
+var mu = \u{3bc}        # same as u'\u{3bc}'
+
+var nul = \y00          # same as b'\y00'
+
+# block 6
+var dq = "hello $name and $(hostname)"
+
+# block 7
+var s = r'line\n'      # raw string means \n is literal, NOT a newline
+
+# block 8
+var s = u'line\n \u{3bc}'        # unicode string means \n is a newline
+var s = b'line\n \u{3bc} \yff'   # same thing, but also allows bytes
+
+# block 9
+var sq = "single quote: ' "
+var sq = u'single quote: \' '
+
+# block 10
+echo 'foo'
+echo r'foo'  # same thing
+
+# block 11
+var strU = u'mu = \u{3bc}'  # J8 string with escapes
+var strB = b'bytes \yff'    # J8 string that can express byte strings
+
+# block 12
+var myRaw = r'[a-z]\n'      # raw strings can be used for regexes (not
+                            # eggexes)
+
+# block 13
+var dq = """
+    hello $name and $(hostname)
+    no leading whitespace
+    """
+
+var myRaw = r'''
+    raw string
+    no leading whitespace
+    '''
+
+var strU = u'''
+    string that happens to be unicode \u{3bc}
+    no leading whitespace
+    '''
+
+var strB = b'''
+    string that happens to be bytes \u{3bc} \yff
+    no leading whitespace
+    '''
+
+# block 14
+var myRaw = '''
+    raw string
+    no leading whitespace
+    '''
+
+# block 15
+var mylist = ['one', 'two', [42, 43]]
+
+# block 16
+var list2 = :| one two |
+
+# block 17
+echo $name @ARGV *.py {foo,bar}@example.com
+
+# Rather than executing echo, evaluate words into a List
+var cmd = :| echo $name @ARGV *.py {foo,bar}@example.com |
+
+# block 18
+var d = {
+  key1: 'value',  # key can be unquoted if it looks like a var name
+  'key2': 42,     # or quote it
+
+  ['key2' ++ name]: 43,   # bracketed expression
+}
+
+# block 19
+var x = 42
+var y = 43
+
+var d = {x, y}  # values omitted
+= d  # => (Dict)  {x: 42, y: 43}
+
+# block 20
+for i in (0 ..< 3) {
+  echo $i
+}
+# => 0
+# => 1
+# => 2
+
+# block 21
+for i in (0 ..= 3) {
+  echo $i
+}
+# => 0
+# => 1
+# => 2
+# => 3
+
+# block 22
+var myblock = ^(echo $PWD; ls *.txt)
+
+# block 23
+cd /tmp {
+  echo $PWD
+  ls *.txt
+}
+
+# block 24
+var myexpr = ^[1 + 2*3]
+
+# block 25
+var mytemplate = ^"name = $name, age = $age"
+
+# block 26
+var x = $[3 * 2]
+= x  # => (Str)   '6'
+
+# block 27
+var mylist = [42, 43]
+var x = @[mylist]
+= x  # => (List)  ['42', '43']
+
+# block 28
+var s = 'hello'
+var t = s ++ ' world'
+
+= t  # => (Str)   "hello world"
+
+# block 29
+var L = ['one', 'two']
+var M = L ++ ['three', '4']
+
+= M  # => (List)   ["one", "two", "three", "4"]
+
+# block 30
+var d = {a: 2, b: 3}
+var other = {a: 42}
+= d ++ other  # => (Dict)   {a: 42, b:3}
+= d           # => (Dict)   {a: 2, b:3}
+
+# block 31
+var t2 = "${s} world"  # same as t
+
+# block 32
+var M2 = :| @L three 4 |  # same as M
+
+# block 33
+var d = {}    
+var e = d
+
+= d is d                    # => (Bool)   true
+
+= d is {other: 'dict'}      # => (Bool)   false
+
+# block 34
+= d is not {other: 'dict'}  # => (Bool)   true
+
+# block 35
+var d = {k: 42}
+if ('k' in d) {
+  echo yes
+}  # => yes
+
+# block 36
+= 4 < 4   # => false
+= 4 <= 4  # => true
+
+= 5.0 > 5.0   # => false
+= 5.0 >= 5.0  # => true
+
+# block 37
+var x = -42
+if (x < 0) {
+  echo 'x is negative'
+}
+
+# block 38
+= 1 / 2   # => (Float) 0.5
+= 1 // 2  # => (Int) 0
+
+# block 39
+= 1 % 2   # -> (Int) 1
+= -4 % 2  # -> (Int) 0
+
+# block 40
+= 10 + '1'  # => (Int) 11
+
+# block 41
+= '1.14' + '2'  # => (Float) 3.14
+
+# block 42
+var x = '3.14'
+= +x  # => (Float) 3.14
+= -x  # => (Float) -3.14
+
+# block 43
+var display = 'yes' if len(s) else 'empty'
+
+# block 44
+var mystr = 'cat'
+= mystr[1]   # => (Str)   'a'  
+
+# index from the end
+= mystr[-1]  # => (Str)   't'
+
+# block 45
+var mylist = [1, 2, 3]
+= mylist[2]  # => (Int)  3
+
+# block 46
+var mydict = {'key': 42}
+= mydict['key']  # => (Int)  42
+
+# block 47
+func Free(i) {
+  return (i + 1)
+}
+var module = Object(null, {Free})
+echo $[module.Free(42)]  # => 43
+
+# block 48
+func method(self, i) {
+  return (self.n + i)
+}
+var methods = Object(null, {method})
+var obj = Object(methods, {n: 10})
+echo $[obj.method(42)]  # => 52
+
+# block 49
+var s = 'spam eggs'
+= s[1:-1]          # => (Str)   "pam egg"
+
+echo "x $[s[2:]]"  # => x am eggs
+
+# block 50
+var foods = ['ale', 'bean', 'corn']
+= foods[-2:]       # => (List)   ["bean","corn"]
+
+write -- @[foods[:2]]
+# => ale
+# => bean
+
+# block 51
+func myFunc(...args; ...kwargs) {
+  return (args ++ keys(kwargs))
+}
+
+# block 52
+= myFunc('s', 't'; named=42)
+
+# block 53
+= myFunc('s', 't', named=42)
+
+# block 54
+var args = [3, 4]
+var kwargs = {name: 42}
+
+= myFunc(...args; ...kwargs)
+
+= myFunc(42, 43; ...kwargs)
+
+# block 55
+var mylist = ['bar']
+call mylist->pop()
+
+var mydict = {name: 'foo'}
+call mydict->erase('name')
+
+# block 56
+func inc(self, n) {
+  setvar self.i += n
+}
+var Counter_methods = Object(null, {'M/inc': inc})
+var c = Object(Counter_methods, {i: 0})
+
+call c->inc(5)
+echo $[c.i]  # => 5
+
+# block 57
+var x = myFunc() => list() => join()
+
+# block 58
+var filename = 'x42.py'
+if (filename ~ / d+ /) {
+  echo 'yes'
+}  # => yes
+
+# block 59
+if (filename ~ / %start d+ %end /) {
+  echo 'yes'
+}  # nothing printed
+
+# block 60
+if (filename ~ '[[:digit:]]+') {
+  echo 'number'
+}
+
+# block 61
+if (filename !~ /space/ ) {
+  echo 'no space'
+}
+
+if (filename !~ '[[:space:]]' ) {
+  echo 'no space'
+}
+
+# block 62
+if (filename ~~ '*.py') {
+  echo 'Python'
+}  # => Python
+
+if (filename !~~ '*.py') {  # negation
+  echo 'not Python'
+}  # nothing printed
+
+# block 63
+var pat = / d+ /  # => [[:digit:]]+
+
+# block 64
+var pat = / d+ ; reg_icase reg_newline / 
+
+# block 65
+var pat = / d+ ; ; ERE / 
+
+# block 66
+var dq = "hi $name"    
+var eggex = / @dq /
+
+# block 67
+var vowels = / [a e i o u] /  # A set of 5 vowels
+
+# block 68
+var x = / [ \y7F \u{3bc} ] /     # a byte and a code point
+
+# block 69
+var pat = / 'hi ' <capture d+> /  # access with _group(1)
+                                  # or Match.group(1)
+
+# block 70
+var D = / [0-9][0-9] /
+var time = / @D ':' @D /  # [0-9][0-9]:[0-9][0-9]
+
+# block 71
+var ip = / D ':' D /
+
+# block 72
+var greeting = 'hi'
+var pat = / @greeting ' world' /  # hi world
+
+# block 73
+var Name  = / <capture [a-z]+ as name> /
+var Num   = / <capture d+ as num> /
+var Space = / <capture s+ as space> /
+
+# For variables named like CapWords, splicing @Name doesn't require @
+var lexer = / Name | Num | Space /
+

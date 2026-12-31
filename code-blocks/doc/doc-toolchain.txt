@@ -1,0 +1,42 @@
+# _tmp/code-blocks/doc/doc-toolchain.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+build/doc.sh split-and-render doc/doc-toolchain.md
+
+# block 1
+---
+in_progress: yes
+default_highlighter: oils-sh
+---
+
+My Title
+========
+
+Hello
+
+# block 2
+<div id="toc">
+</div>
+
+# block 3
+The [GNU bash shell]($xref:bash)
+
+# block 4
+The <a href="$xref:bash">GNU bash shell</a>
+
+# block 5
+The <a href="/cross-ref.html#bash">GNU bash shell</a>
+
+# block 6
+[bash][]
+
+# block 7
+The <a href="/cross-ref.html#bash">bash</a>
+
+# block 8
+```oil-sh
+ysh$ var x = 'hello world'
+ysh$ echo $x
+hello world
+```
+

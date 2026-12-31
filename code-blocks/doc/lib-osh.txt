@@ -1,0 +1,25 @@
+# _tmp/code-blocks/doc/lib-osh.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+: ${LIB_OSH=stdlib/osh}  # to share with bash
+source $LIB_OSH/bash-strict.sh
+source $LIB_OSH/task-five.sh
+
+test-foo() {
+  echo hi
+}
+
+task-five "$@"
+
+# block 1
+nq-capture
+nq-capture-2
+nq-assert
+
+# block 2
+REPO_ROOT=$(cd $(dirname $0)/..; pwd)
+
+# block 3
+pwd -P          # we use pwd 
+readlink -f $0  
+

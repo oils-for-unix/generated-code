@@ -1,0 +1,11 @@
+# _tmp/code-blocks/doc/ref/chap-plugin.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+echo hi
+a=b
+[[ x -eq y ]]
+(( a = 42 ))
+
+# block 1
+{ echo one; echo two; }
+

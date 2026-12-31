@@ -1,0 +1,51 @@
+# _tmp/code-blocks/doc/doc-plugins.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+---
+default_highlighter: oils-sh
+---
+
+My Title
+========
+
+# block 1
+```sh-prompt
+$ echo hi   # comment
+hi
+```
+
+# block 2
+```none
+$ echo 'no syntax highlighting'
+```
+
+# block 3
+```python
+x = 42
+print(x, file=sys.stderr)
+```
+
+# block 4
+```session-bash
+$ echo one
+one
+
+$ for x in foo bar; do
+>   echo $x
+> done
+foo
+bar
+```
+
+# block 5
+```session-ysh
+$ echo one
+one
+
+$ for x in foo bar {
+>   echo $x
+> }
+foo
+bar
+```
+

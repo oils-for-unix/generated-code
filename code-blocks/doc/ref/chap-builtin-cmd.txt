@@ -1,0 +1,873 @@
+# _tmp/code-blocks/doc/ref/chap-builtin-cmd.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+var mylist = :| hello |
+
+append *.py (mylist)  # append all Python files
+
+var myflags = []
+append -- -c 'echo hi' (myflags)  # -- to avoid ambiguity
+
+# block 1
+call myflags->append('-c')
+call myflags->append('echo hi')
+
+# block 2
+$ var x = 42
+$ pp (x + 5)
+myfile.ysh:1: (Int)   47   # print value with code location
+
+# block 3
+$ pp [x + 5]
+myfile.ysh:1: (Int)   47   # evaluate first
+
+# block 4
+$ pp value (x)
+(Int)   42
+
+$ = x 
+(Int)   42
+
+# block 5
+$ pp proc  # subject to change
+
+# block 6
+$ var x = :| one two |
+
+$ pp asdl_ (x)  # dump the ASDL "guts"
+
+$ pp test_ (x)  # single-line stable format, for spec tests
+
+# dump the ASDL representation of a "Cell", which is a location for a value
+# (not the value itself)
+$ pp cell_ x
+
+# block 7
+error 'Missing /tmp'            # program fails with status 10
+
+try {
+   error 'Another problem'
+}
+echo $[error.code] # => 10
+
+# block 8
+error 'Missing /tmp' (code=99)  # program fails with status 99
+
+# block 9
+error 'Oops' (path='foo.json')
+
+# block 10
+try {
+  ls /tmp
+}
+if failed {
+  echo 'ls failed'
+}
+
+# block 11
+try {
+  ls /nonexistent
+}
+if (_error.code !== 0) {
+  echo 'ls failed'
+}
+
+# block 12
+try {
+  var x = 42 / 0
+}
+
+# block 13
+try {
+  ls | wc -l
+  diff <(sort left.txt) <(sort right.txt)
+}
+
+# block 14
+try {
+  grep PATTERN FILE.txt
+}
+case (_error.code) {
+  (0)    { echo 'found' }
+  (1)    { echo 'not found' }
+  (else) { echo "grep returned status $[_error.code]" }
+}
+
+# block 15
+if boolstatus egrep '[0-9]+' myfile {  # e.g. aborts on status 2
+  echo 'found'               # status 0 means found
+} else {
+  echo 'not found'           # status 1 means not found
+}
+
+# block 16
+assert (false)   # fails
+assert [false]   # also fails (the expression is evaluated)
+
+# block 17
+func f() { return (42) }
+
+assert [43 === f()]
+
+# block 18
+cd / {
+  echo $PWD
+}
+
+# block 19
+shopt --unset errexit
+shopt --set errexit
+
+# block 20
+shopt --set ysh:upgrade
+
+# block 21
+shopt --unset errexit {
+  false
+  echo 'ok'
+}
+
+# block 22
+shvar IFS=/ {
+  echo "ifs is $IFS"
+}
+echo "ifs restored to $IFS"
+
+# block 23
+var mydict = {}
+ctx push (mydict) {
+   # = mydict => {}
+   ctx set (mykey='myval')
+}
+# = mydict => { mykey: 'myval' }
+
+# block 24
+ctx push (mydict) {
+   # = mydict => {}
+   ctx emit mylist (0)
+   # = mydict => { mylist: [0] }
+   ctx emit mylist (1)
+}
+# = mydict => { mylist: [0, 1] }
+
+# block 25
+ctx push (mydict1) {
+    ctx set (dict=1)
+    ctx push (mydict2) {
+        ctx set (dict=2)
+    }
+}
+# = mydict1 => { dict: 1 }
+# = mydict2 => { dict: 2 }
+
+# block 26
+proc parser (; place ; ; block_def) {
+  var p = {}
+  ctx push (p, block_def)
+  call place->setValue(p)
+}
+
+proc flag (short_name, long_name; type; help) {
+  ctx emit flag ({short_name, long_name, type, help})
+}
+
+proc arg (name) {
+  ctx emit arg ({name})
+}
+
+parser (&spec) {
+  flag -t --tsv (Bool, help='Output as TSV')
+  flag -r --recursive (Bool, help='Recurse into the given directory')
+  flag -N --count (Int, help='Process no more than N files')
+  arg path
+}
+
+# block 27
+status_42         # returns 42 and sets $?
+push-registers {  # push a new frame
+  status_43       # top of stack changed here
+  echo done
+}                 # stack popped
+echo $?           # 42, read from new top-of-stack
+
+# block 28
+Regex data underlying BASH_REMATCH, _group(), _start(), _end()
+$?             
+_error                # set by the try builtin
+PIPESTATUS            # aka  _pipeline_status
+_process_sub_status
+
+# block 29
+source-guard main || return 0   
+
+# block 30
+source-guard myfile.ysh || return 0   
+
+# block 31
+if is-main {
+  runproc @ARGV
+}
+
+# block 32
+use my-dir/mymodule.ysh
+
+echo $[mymodule.my_integer]   # the module Obj has attributes
+mymodule my-proc              # the module Obj is invokable
+
+# block 33
+use my-dir/mymodule.ysh --pick my-proc other-proc
+
+my-proc 1 2
+other-proc 3 4
+
+# block 34
+use --pick my-proc mymodule.sh  # INVALID
+
+# block 35
+use --extern grep sed awk
+
+# block 36
+read --all               # whole file including trailing \n, fills $_reply
+read --all (&x)          # fills $x
+
+read --num-bytes 3       # read N bytes, fills _reply
+read --num-bytes 3 (&x)  # fills $x
+
+# block 37
+read --raw-line             # unbuffered read of line, omitting trailing \n
+read --raw-line (&x)        # fills $x
+
+read --raw-line --with-eol  # include the trailing \n
+
+# block 38
+read -0                 # read until NUL, synonym for read -r -d ''
+
+# block 39
+ysh$ echo hi there
+hi there
+
+# block 40
+ysh$ echo -n
+-n
+
+# block 41
+--dir            same as -d
+--exists         same as -e
+--file           same as -f
+--symlink        same as -L
+
+--true           Is the argument equal to the string "true"?
+--false          Is the argument equal to the string "false"?
+
+# block 42
+if test --file a && test --true $[bool(mydict)] {
+  echo ok
+}
+
+# block 43
+write -- ale bean         # write two lines
+
+write -n -- ale bean      # synonym for --end '', like echo -n
+write --sep '' --end '' -- a b        # write 2 bytes
+write --sep $'\t' --end $'\n' -- a b  # TSV line
+
+# block 44
+write -- $[toJson8(mystr)]
+write -- $[toJson(mystr)]
+
+# block 45
+fork { sleep 1 }
+wait -n
+
+# block 46
+forkwait {
+  not_mutated=zzz
+}
+echo $not_mutated
+
+# block 47
+redir >out.txt {
+  echo 1
+  echo 2
+}
+
+# block 48
+{ echo 1
+  echo 2
+} >out.txt
+
+# block 49
+sleep 0.1          # runs external process; private builtin not found
+builtin sleep 0.1  # runs private builtin
+
+# block 50
+cat FILE+  # Read from each file, and write to stdout
+           # If the file is -, read from stdin (not the file called -)
+cat        # equivalent to cat -
+
+# block 51
+rm FLAG* FILE*
+
+# block 52
+-f   Don't fail if the file exist, and don't fail if no arguments are
+     passed.
+
+# block 53
+builtin sleep 0.1  # wait 100 milliseconds
+
+# block 54
+sleep 2            # wait 2 seconds
+
+# block 55
+var d = {name: 'bob', age: 42}
+json write (d)                     # default indent of 2, type errors
+json write (d, space=0)            # no indent
+json write (d, type_errors=false)  # non-serializable types become null
+                                   # (e.g. Obj, Proc, Eggex)
+
+# block 56
+echo hi | json read  # fills $_reply by default
+
+# block 57
+var x = ''
+json read (&x) < myfile.txt
+
+# block 58
+read FLAG* VAR*
+
+# block 59
+-a ARRAY  assign the tokens to elements of this array
+-d CHAR   use DELIM as delimiter, instead of newline
+-n NUM    read up to NUM characters, respecting delimiters. When -r is not
+          specified, backslash escape of the form "\?" is counted as one
+          character. This is the Bash behavior, but other shells such as
+          ash and mksh count the number of bytes with "-n" without
+          considering backslash escaping.
+-p STR    print the string PROMPT before reading input
+-r        raw mode: don't let backslashes escape characters
+-s        silent: do not echo input coming from a terminal
+-t NUM    time out and fail after TIME seconds
+          -t 0 returns whether any input is available
+-u FD     read from file descriptor FD instead of 0 (stdin)
+
+# block 60
+echo FLAG* ARG*
+
+# block 61
+-e  enable interpretation of backslash escapes
+-n  omit the trailing newline
+
+# block 62
+printf FLAG* FMT ARG*
+
+# block 63
+-v VAR  Write output in variable VAR instead of standard output.
+
+# block 64
+%%  Prints a single "%".
+%b  Interprets backslash escapes while printing.
+%q  Prints the argument escaping the characters needed to make it reusable
+    as shell input.
+%d  Print as signed decimal number.
+%i  Same as %d.
+%o  Print as unsigned octal number.
+%u  Print as unsigned decimal number.
+%x  Print as unsigned hexadecimal number with lower-case hex-digits (a-f).
+%X  Same as %x, but with upper-case hex-digits (A-F).
+%f  Print as floating point number.
+%e  Print as a double number, in "±e" format (lower-case e).
+%E  Same as %e, but with an upper-case E.
+%g  Interprets the argument as double, but prints it like %f or %e.
+%G  Same as %g, but print it like %E.
+%c  Print as a single char, only the first character is printed.
+%s  Print as string
+%n  The number of characters printed so far is stored in the variable named
+    in the argument.
+%a  Interprets the argument as double, and prints it like a C99 hexadecimal
+    floating-point literal.
+%A  Same as %a, but print it like %E.
+%(FORMAT)T  Prints date and time, according to FORMAT as a format string
+            for strftime(3). The argument is the number of seconds since
+            epoch. It can also be -1 (current time, also the default value
+            if there is no argument) or -2 (shell startup time).
+
+# block 65
+mapfile FLAG* ARRAY?
+
+# block 66
+-t       Remove the trailing newline from every line
+
+# block 67
+source SCRIPT ARG*
+
+# block 68
+source ///osh/two.sh     # load embedded script
+
+: ${LIB_OSH=fallback/dir}
+source $LIB_OSH/two.sh   # same thing
+
+# block 69
+eval ARG+
+
+# block 70
+ # Create the string echo "hello $name" and run it.
+ a='echo'
+ b='"hello $name"'
+ eval $a $b
+
+# block 71
+trap -l          # List all events and their number
+trap -p          # Print the current trap state: events and handlers
+
+# block 72
+trap CMD EVENT*  # Register handler for the given events
+trap -   EVENT*  # Remove handler for the given events (SIG_DFL)
+trap ''  EVENT*  # Do nothing for the given events (SIG_IGN)
+
+# block 73
+trap 'echo hi' EXIT INT   # Register
+trap -  EXIT INT          # Remove
+trap '' EXIT INT          # Ignore
+
+# block 74
+trap 'echo hi' 0   # 0 is the exit trap
+trap INT           # remove signal handler
+trap 0             # remove exit trap
+trap 0 INT         # remove both
+
+# block 75
+trap -l          # List all events and their number
+trap -p          # Print the current trap state: events and handlers
+
+# block 76
+trap --add    EVENT* BLOCK  # Register handlers
+trap --remove EVENT*        # Remove handlers (SIG_DFL)
+trap --ignore EVENT*        # Remove handlers (SIG_IGN)
+
+# block 77
+trap --add EXIT INT {
+  echo 'either exit'
+  echo 'or int'
+}
+
+trap --remove EXIT INT
+trap --ignore EXIT INT
+
+# block 78
+set FLAG* ARG*
+
+# block 79
+set -e
+
+# block 80
+set -o errexit
+
+# block 81
+set -- 1 2 3
+
+# block 82
+shopt FLAG* OPTION* BLOCK?
+
+# block 83
+-s --set    Turn the named options on
+-u --unset  Turn the named options off
+-p          Print option values, and 1 if any option is unset
+-o          Use older set of options, normally controlled by 'set -o'
+-q          Return 0 if the option is true, else 1
+
+# block 84
+cd FLAG* DIR
+
+# block 85
+-L  Follow symbolic links, i.e. change to the TARGET of the symlink.
+    (default).
+-P  Don't follow symbolic links.
+
+# block 86
+pwd FLAG*
+
+# block 87
+-L  Follow symbolic links if present (default)
+-P  Don't follow symbolic links.  Print the link instead of the target.
+
+# block 88
+pushd DIR
+
+# block 89
+popd
+
+# block 90
+dirs FLAG*
+
+# block 91
+-c  Clear the dir stack.
+-l  Show the dir stack, but with the real path instead of ~.
+-p  Show the dir stack, but formatted as one line per entry.
+-v  Like -p, but numbering each line.
+
+# block 92
+compexport -c 'echo $H'
+
+# block 93
+compexport -c 'ha'
+
+# block 94
+exec BIN_PATH ARG*
+
+# block 95
+umask FLAG?     # print the current mask
+
+umask OCTAL     # set the mask, e.g. umask 0124
+
+umask SYMBOLIC  # set the mask, e.g. umask u+w
+
+# block 96
+-p  Print the mask in a form that may be reused as input
+
+# block 97
+0      2      2
+^user  ^group ^other
+        write  write
+
+# block 98
+1  execute
+2  write
+4  read
+
+# block 99
+  666  # rw-rw-rw- (not executable)
+- 022
+-----
+  644  # rw-r--r--
+
+# block 100
+  777  # rwxrwxrwx
+- 022
+-----
+  755  # rwxr-xr-x
+
+# block 101
+umask ug=rwx,o-r
+
+# block 102
+who* (operator permission*)*  # this format is accepted by chmod
+
+# block 103
+ugo  user, group, or other
+a    Modify all bits, equivalent to 'ugo'
+
+# block 104
++    Entries will be created with the permissions
+-    Entries will be created without the permission
+=    Set the umask to (0777 - permissions)
+
+# block 105
+rwx  Set the read, write, or execute bit respectively
+X    Set the execute bit iff the umask before this operation has one of its
+     3 execute bits set
+st   Does nothing, but exists for POSIX compatibility
+ugo  Set permission equal to the umask's u, g, and o bits before this
+     operation
+
+# block 106
+[ugoa]*([-+=]([rwxXstugo]*))*
+
+# block 107
+umask              # print the current umask in octal form
+
+umask u+rwx-x-w-r  # operators can be chained
+
+umask a=u          # [ugo] after the operator represents the initial umask
+
+umask =u           # equivalent to 'umask a=u'
+
+# block 108
+ulimit --all
+ulimit -a
+ulimit FLAGS* -RESOURCE_FLAG VALUE?
+
+ulimit FLAGS* VALUE?  # discouraged
+
+# block 109
+-S  for soft limit
+-H  for hard limit
+
+-c -d -f ...  # ulimit --all shows all resource flags
+
+# block 110
+ulimit --all
+ulimit -a
+
+# block 111
+ulimit -S -n
+ulimit -n     # same thing
+
+# block 112
+ulimit -H -n
+
+# block 113
+ulimit -S -n 100
+ulimit -H -n 100
+
+# block 114
+ulimit -n 100
+
+# block 115
+ulimit      # equivalent to ulimit -f
+ulimit 100  # equivalent to ulimit -f 100
+
+# block 116
+times
+
+# block 117
+jobs
+
+# block 118
+wait  # no arguments
+
+# block 119
+wait -n
+
+# block 120
+wait $pid1 $pid2 ...
+
+# block 121
+wait %3 %2 ...
+
+# block 122
+wait --all      # wait for all jobs, like 'wait'
+                # but exit 1 if any job exits non-zero
+
+wait --verbose  # show a message on each job completion
+
+wait --all --verbose  # show a message, and also respect failure
+
+# block 123
+fg JOB?
+
+# block 124
+bg JOB?
+
+# block 125
+kill (-s SIG | -SIG)? WHAT+  # send SIG to the given processes
+
+# block 126
+SIG  = NAME | NUMBER   # e.g. USR1 or 10
+WHAT = PID  | JOBSPEC  # e.g. 789 or %%
+
+# block 127
+kill -s USR1 789       # send SIGUSR1 to PID 789
+
+kill -s USR1 789 %%    # send signal to PID 789 and the current job
+kill -s 10   789 %%    # specify SIGUSR1 by number instead
+
+kill -USR1   789 %%    # shortcut syntax
+kill -10     789 %%    # shortcut using a number
+
+kill -n USR1 789 %%    # -n is a synonym for -s
+kill         789 %%    # if not specified, the default is SIGTERM
+
+# block 128
+kill -L                # List all signals
+kill -L SIG+           # Translate signals from name to number, and vice versa
+
+# block 129
+kill -l                # List all signals; -l is a synonym for -L
+kill -L USR1 USR2      # prints '10 12'
+kill -L USR1 15        # prints '10 TERM'
+kill -L 134            # you can also pass exit codes, this prints 'ABRT'
+
+# block 130
+test OP ARG
+test ARG OP ARG
+[ OP ARG ]      # [ is an alias for test that requires closing ]
+[ ARG OP ARG ]
+
+# block 131
+-n STR           True if STR is not empty.
+                 'test STR' is usually equivalent, but discouraged.
+-z STR           True if STR is empty.
+STR1 = STR2      True if the strings are equal.
+STR1 != STR2     True if the strings are not equal.
+STR1 < STR2      True if STR1 sorts before STR2 lexicographically.
+STR1 > STR2      True if STR1 sorts after STR2 lexicographically.
+                 Note: < and > should be quoted like \< and \>
+
+# block 132
+-a FILE          Synonym for -e.
+-b FILE          True if FILE is a block special file.
+-c FILE          True if FILE is a character special file.
+-d FILE          True if FILE is a directory.
+-e FILE          True if FILE exists.
+-f FILE          True if FILE is a regular file.
+-g FILE          True if FILE has the sgid bit set.
+-G FILE          True if current user's group is also FILE's group.
+-h FILE          True if FILE is a symbolic link.
+-L FILE          True if FILE is a symbolic link.
+-k FILE          True if FILE has the sticky bit set.
+-O FILE          True if current user is the file owner.
+-p FILE          True if FILE is a named pipe (FIFO).
+-r FILE          True if FILE is readable.
+-s FILE          True if FILE has size bigger than 0.
+-S FILE          True if FILE is a socket file.
+-t FD            True if file descriptor FD is open and refers to a terminal.
+-u FILE          True if FILE has suid bit set.
+-w FILE          True if FILE is writable.
+-x FILE          True if FILE is executable.
+FILE1 -nt FILE2  True if FILE1 is newer than FILE2 (mtime).
+FILE1 -ot FILE2  True if FILE1 is older than FILE2 (mtime).
+FILE1 -ef FILE2  True if FILE1 is a hard link to FILE2.
+
+# block 133
+INT1 -eq INT2    True if they're equal.
+INT1 -ne INT2    True if they're not equal.
+INT1 -lt INT2    True if INT1 is less than INT2.
+INT1 -le INT2    True if INT1 is less or equal than INT2.
+INT1 -gt INT2    True if INT1 is greater than INT2.
+INT1 -ge INT2    True if INT1 is greater or equal than INT2.
+
+# block 134
+-o OPTION        True if the shell option OPTION is set.
+-v VAR           True if the variable VAR is set.
+
+# block 135
+getopts SPEC VARNAME ARG*
+
+# block 136
+ab    # accept -a and -b
+xy:z  # accept -x, -y arg, and -z
+
+# block 137
+:ab   # accept -a and -b in silent mode
+
+# block 138
+getopts 'ab'   myvar         # input is from "$@"
+getopts 'xy:z' myvar -x foo  # input is --x foo
+
+# block 139
+while getopts "ab:" flag; do
+    case $flag in
+        a)   flag_a=1 ;;
+        b)   flag_b=$OPTARG" ;;
+        '?') echo 'Invalid Syntax'; break ;;
+    esac
+done
+
+# block 140
+if true; then
+  echo hello
+fi
+
+# block 141
+if false; then
+  echo 'not reached'
+else
+  echo hello
+fi
+
+# block 142
+Usage: help TOPIC?
+
+Examples:
+
+    help               # this help
+    help echo          # help on the 'echo' builtin
+    help command-sub   # help on command sub $(date)
+
+    help oils-usage    # identical to oils-for-unix --help
+    help osh-usage     #              osh --help
+    help ysh-usage     #              ysh --help
+
+# block 143
+hash
+
+# block 144
+hash FLAG* CMD+
+
+# block 145
+-r       Discard all remembered locations.
+
+# block 146
+type FLAG* NAME+
+
+# block 147
+-a  Show all possible candidates, not just the first one
+-f  Don't search for shell functions
+-P  Only search for executable files
+-t  Print a single word: alias, builtin, file, function, proc, keyword
+
+# block 148
+invoke --show NAME*          # Show info about EACH name
+invoke NAMESPACE_FLAG+ ARG*  # Run a single command with this arg array
+
+# block 149
+--proc      Run YSH procs 
+            including invokable obj
+--sh-func   Run shell functions
+--builtin   Run builtin commands (of any kind)
+            eval : POSIX special
+            cd   : normal
+            sleep: private (Oils)
+--extern    Run external commands, like /bin/ls
+
+# block 150
+invoke ls                          # usage error: no namespace flags
+
+invoke --builtin          echo hi  # like builtin echo hi
+invoke --builtin --extern ls /tmp  # like command ls /tmp (no function lookup)
+
+invoke --show true sleep ls        # similar to type -a true sleep ls
+
+# block 151
+proc p {
+  echo hi
+}
+runproc @ARGV
+
+# block 152
+command FLAG* CMD ARG*
+
+# block 153
+-v  Instead of executing CMD, print a description of it.
+
+# block 154
+builtin CMD ARG*
+
+# block 155
+alias NAME=CODE
+
+# block 156
+alias NAME
+
+# block 157
+alias
+
+# block 158
+ls() {
+  command ls --color "$@"
+}
+
+# block 159
+alias ls='ls --color'
+
+# block 160
+unalias NAME
+
+# block 161
+history FLAG*
+
+# block 162
+history NUM
+
+# block 163
+-c      Clears the history.
+-d POS  Deletes the history entry at position POS.
+
+# block 164
+fc FLAG* FIRST? LAST?
+
+# block 165
+-l  List commands (rather than editing)
+-n  Omit line numbers
+-r  Use reverse order (newest first)
+

@@ -1,0 +1,220 @@
+# _tmp/code-blocks/doc/syntax-feelings.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+echo $x 
+
+# block 1
+var x = 42 + array[i]
+
+# block 2
+$mvar   ${myvar}
+$(hostname)
+
+# block 3
+echo $[42 + a[i]]            # string interpolation of expression
+grep $/ digit+ /             # inline eggex (not implemented yet)
+
+# block 4
+echo "$@"                    # Legacy syntax; prefer @ARGV
+
+# block 5
+echo @strs                   # splice array
+
+echo @[split(x)] @[glob(x)]  # splice expressions that returns arrays
+
+for i in @(seq 3) {          # split command sub
+  echo $i
+}   
+
+proc p(first, @rest) {       # named varargs in proc signatures
+  write -- $first            # (procs are shell-like functions)
+  write -- @rest
+}
+
+# block 6
+var mysymbol = :key               # string, not implemented yet
+var myarray = :| one two three |  # array
+
+# block 7
+echo hi | read :myvar
+
+# block 8
+var cmd = ^(cd /tmp; ls *.txt)
+var expr = ^[42 + a[i]]  # unimplemented
+var template = ^"var = $var"  # unimplemented
+
+# block 9
+var d = {name: 'Bob', age: 10}
+
+while (x > 0) {
+  setvar x -= 1
+}
+
+# block 10
+cd /tmp {
+  echo $PWD
+}
+
+# block 11
+server www.example.com {
+  port = 80
+  root = '/home/www'
+  section bar {
+    ...
+  }
+}
+
+# block 12
+var x = (42 + a[i]) * myfunc(42, 'foo')
+
+if (x > 0) {         # compare with if test -d /tmp
+  echo 'positive'
+}
+
+# block 13
+proc p(x, y) {
+  echo $x $y
+}
+
+# block 14
+var p = / digit+ ('seconds' | 'minutes' | 'hours' ) /
+
+# block 15
+echo $(ls | wc -l)             # command sub
+echo @(seq 3)                  # split command sub
+
+var myblock = ^(echo $PWD)     # block literal in expression mode
+
+diff <(sort left.txt) <(sort right.txt)  # bash syntax
+
+# block 16
+var mylist = ['one', 'two', 'three']
+
+# block 17
+var item = mylist[1]
+var item = mydict['foo']
+
+# block 18
+echo $[42 + a[i]]
+
+# block 19
+var my_expr = ^[42 + a[i]]
+
+# block 20
+assert [42 === x]     # short version
+
+assert (^[42 === x])  # same thing
+
+# block 21
+const x = 42
+var s = 'foo'
+setvar s = 'bar'
+
+# block 22
+shvar PATH=/tmp {
+  temporary
+}
+
+# block 23
+env PYTHONPATH=/tmp ./myscript.py
+
+# block 24
+echo *.[ch]                    # glob char and char classes
+echo {alice,bob}@example.com   # brace expansion
+
+# block 25
+/ [a-f A-F 0-9] /         # char classes use []
+
+/ digit+ ('ms' | 'us') /  # non-capturing group
+< digit+ >                # capturing group
+< digit+ :hour >          # named capture
+
+dot{3,4} a{+ N}           # repetition
+
+# block 26
+if (s ~ /d+/) {
+  echo 'number'
+}   
+
+if (s ~~ '*.py') {
+  echo 'Python'
+}
+
+if (mystr ~== myint) {
+  echo 'string equals number'
+}
+
+# block 27
+,(*.py|*.sh)   # preferred synonym for @(*.py|*.sh)
++(...)         # bash/ksh-compatible
+*(...)
+?(...)
+!(...)
+
+# block 28
+echo $((1 + 2))  # shell: confusing coercions, dynamically parsed
+echo $[1 + 2]    # YSH: types, statically parsed
+
+# block 29
+Example      Description        What's Inside  Where Valid  Notes
+
+$(hostname)  Command Sub        Command        cmd,expr,dq
+@(seq 3)     Split Command Sub  Command        cmd,expr     should decode J8
+                                                            strings
+
+{ echo hi }  Block Literal      Command        cmd          shell requires ;
+^(echo hi)   Unevaluated Block  Command        expr         rare
+
+>(sort -n)   Process Sub        Command        cmd          rare
+<(echo hi)   Process Sub        Command        cmd          rare
+
+:|foo $bar|  Array Literal      Words          expr
+
+$[42 + a[i]] Stringify Expr     Expression     cmd,expr,dq
+@[glob(x)]   Array-ify Expr     Expression     cmd,expr
+^[42 + a[i]] Unevaluated Expr   Expression     expr
+
+^"$1 $2"     value.Expr         DQ String      expr 
+
+pp (x)       Typed Arg List     Argument       cmd
+                                Expressions
+
+pp [x]       Lazy Arg list      Argument       cmd
+                                Expressions
+
+$/d+/        Inline Eggex       Eggex Expr     cmd          not implemented
+
+$"x is $x"   Interpolated       DQ string      cmd,expr     usually "x is $x"
+             string                                         $ is optional
+
+# block 30
+r'foo\bar'   Raw String         String         cmd,expr     shopt -s
+             Literal                                        parse_raw_string
+
+u''   b''    J8 Literals        String         cmd,expr,data
+
+j""          JSON8 String       String         data
+             Literal
+
+${x %2d}     Var Sub            Formatting     cmd,expr,dq  not implemented
+${x|html}    Var Sub            Formatting     cmd,expr,dq  not implemented
+
+# block 31
+`echo x`     Shell Backticks    Command        cmd,dq       deprecated
+
+${x%%pre}    Shell Var Sub      Shell          cmd,expr     mostly deprecated
+$((1+2))     Shell Arith Sub    Shell Arith    cmd          deprecated
+
+@(*.py|*.sh) Extended Glob      Glob Words     cmd          deprecated
++(...)
+*(...)
+?(...)
+!(...)
+
+,(*.py|*.sh) Extended Glob      Glob Words     cmd          break conflict
+                                                            with split command
+                                                            sub
+
+# block 32
+~()   -()   =()   /()   _()   .()
+

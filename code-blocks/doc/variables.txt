@@ -1,0 +1,139 @@
+# _tmp/code-blocks/doc/variables.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+var name = 'Bob'
+const age = (20 + 1) * 2
+
+echo "$name is $age years old"  # Bob is 42 years old
+
+# block 1
+const age = 'other'  # Will fail because `readonly` bit is set
+
+# block 2
+proc p {
+  var name = 'Bob'       # declare
+  setvar name = 'Alice'  # mutate
+
+  setglobal g = 42       # create or mutate a global variable
+}
+
+# block 3
+proc p (s; out) {  # place is a typed param
+  # mutate the place
+  call out->setValue("prefix-$s")
+}
+
+var x
+p ('foo', &x)  # pass a place
+echo x=$x  # => x=prefix-foo
+
+# block 4
+readonly name=World        # no spaces allowed around =
+declare foo="Hello $name"
+foo=$((42 + a[2]))
+declare -n ref=foo         # $foo can be written through $ref
+
+# block 5
+ysh$ setvar x = 42   # create variable 'x'
+ysh$ setvar x = 43   # mutate it
+
+# block 6
+const USER = 'bob'
+const HOST = 'example.com'
+
+proc p {
+  ssh $USER@$HOST ls -l
+}
+
+# block 7
+const G = { mystate = 0 }
+
+proc p {
+  setglobal G.mystate = 1
+}
+
+# block 8
+g() {
+  echo "f_var is $f_var"  # g can see f's local variables
+}
+
+f() {
+  local f_var=42 g
+}
+
+f
+
+# block 9
+proc g() {
+  echo "f_var is $f_var"  # Undefined!
+}
+
+# block 10
+proc p {
+  echo $foo         # look up foo in command mode
+  var y = foo + 42  # look up foo in expression mode
+}
+
+# block 11
+proc p {  
+  for i in 1 2 3 {
+    echo $i
+  }
+  echo $i  # i is still 3
+}
+
+# block 12
+proc p {
+  var x = 42
+  cd /tmp {
+    var x = 0  # ERROR: x is already declared
+  }
+}
+
+# block 13
+setvar x[1] = 2                 # array element
+setvar d['key'] = 3             # dict element
+setvar d.key = 3                # syntactic sugar for the above
+setvar x, y = y, x              # swap
+
+# block 14
+hay define Package
+
+Package cpython {
+  version = '3.12'  # like const version = ...
+}
+
+# block 15
+PYTHONPATH=. mycmd
+
+# block 16
+env PYTHONPATH=. mycmd
+env PYTHONPATH=. $0 myproc  # using the ARGV dispatch pattern
+
+# block 17
+g=G                         # global variable
+readonly c=C                # global constant
+
+myfunc() {
+  local x=X                 # local variable
+  readonly y=Y              # local constant
+
+  x=mutated                 # mutate local
+  g=mutated                 # mutate global
+  newglobal=G               # create new global
+
+  caller_var=mutated        # dynamic scope (YSH doesn't have this)
+}
+
+# block 18
+var g = 'G'                 # global variable (discouraged)
+const c = 'C'               # global constant
+
+proc myproc {
+  var x = 'L'               # local variable
+
+  setvar x = 'mutated'      # mutate local
+  setglobal g = 'mutated'   # mutate global
+  setglobal newglobal = 'G' # create new global
+}
+

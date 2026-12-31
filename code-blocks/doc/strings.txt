@@ -1,0 +1,70 @@
+# _tmp/code-blocks/doc/strings.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+echo unquoted          # bare words are allowed in command mode
+
+echo 'with spaces'     # single quoted string
+var s = 'with spaces'
+
+# Raw single quoted string, to emphasize literal backslashes
+var s = r'C:\Program Files\'
+
+# C-escaped single quoted string
+var line = $'foo\n'
+
+# double quoted with safe interpolation (TODO)
+echo "<p>hello $[name]</p>"       # default_escaper must be set
+echo "<p>hello ${name|html}</p>"  # explicit escaper
+
+# double quoted with unsafe interpolation
+echo "hello $name"
+echo "hello ${name}_suffix"       # braces delimit variable name
+
+echo $(date +%x)                  # command sub
+
+# block 1
+echo ${.myproc arg1}
+
+cat <<< '''
+   one
+   two
+   '''
+
+cat <<< $'''
+   mu = \u{3bc}
+   nul = \x00
+   '''
+
+var s = """
+   multiline with ${vars}
+   $(date +%x)
+   ${.myproc arg1}
+   """
+
+# block 2
+setvar s = "${s}${suffix}"
+
+# block 3
+proc p(arg) {
+  ### A proc that has its output captured quickly.
+
+  echo $arg
+  write two
+
+  const x = 'three'
+  printf '%s\n' $x
+
+  # newline for interactive testing, but not when captured
+  if ! shopt -q write_to_buffer {
+    echo  
+  }
+}
+
+echo ${.p one}  # $'one\ntwo\nthree\n'
+
+# block 4
+var buf = :| |
+append 'one ' (buf)
+append $'two\n' (buf)
+echo $[join(buf)]
+

@@ -1,0 +1,47 @@
+# _tmp/code-blocks/doc/pretty-printing.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+ysh$ var d = {}
+ysh$ setvar d.eggex = /dot+/  # Eggex object
+
+ysh$ = d
+(Dict 0x7feb87cb4050)   {"eggex":<Eggex 0x7feb87dbfd00>}
+
+ysh$ setvar d.cycle = d
+
+ysh$ = d
+(Dict 0x7feb87cb4050)   {"eggex":<Eggex 0x7feb87dbfd00>,"cycle":{ --> 0x7feb87cb4050 }}
+
+# block 1
+object ID -> number of times referenced in the graph
+
+# block 2
+pp value (obj)
+
+# block 3
+value.List   -> hnode.Compound with []
+value.Dict   -> hnode.Compound with {}
+
+null, true, false -> Atom
+Cycle detected -> Atom, with { --> 4beef2 }
+                             [ --> 4beef2 ]
+
+# block 4
+{ key: { ... 4beef2 }, key2: { ... 4beef2 }
+
+# block 5
+{ key: ... 4beef2, key2: ... 4beef2 }
+
+# block 6
+hnode = 
+  Atom(str s, color color) - # External objects can use this?
+| Compound(hnode* items)
+
+# block 7
+value = 
+    ...
+  | Record(str type_name, Dict[str, value_t] fields)
+
+# block 8
+{"-": "command.Simple, "name": "hi"}
+

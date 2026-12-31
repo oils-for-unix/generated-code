@@ -1,0 +1,186 @@
+# _tmp/code-blocks/doc/ref/chap-builtin-func.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+var d = {'foo': 'bar'}
+var n = 42
+
+= type(d)    # => (Str)    'Dict'
+= type(n)    # => (Str)    'Int'
+
+# block 1
+= int(1.99)  # => (Int)    1
+
+# block 2
+= int('10')  # => (Int)   10
+
+# block 3
+= float(1)       # => (Float)   1.0
+
+# block 4
+= float('1.23')  # => (Float)   1.23
+
+# block 5
+= list({'a': 1, 'b': 2})  # => (List)   ['a', 'b']
+
+# block 6
+= list(1 ..= 5)           # =>  (List)   [1, 2, 3, 4, 5]
+
+# block 7
+= strcmp('z', 'z')   # => (Int) 0
+
+# block 8
+= strcmp('a', 'aa')  # => (Int) -1
+
+# block 9
+= strcmp('z', 'a')   # => (Int) 1
+
+# block 10
+var x = ['a', 'b', 'c']
+
+echo $[join(x)]       # => abc
+
+# optional separator
+echo $[join(x, ' ')]  # => a b c
+
+# block 11
+var items = [1, 2, 3]
+
+json write (items => join())      # => "123"
+json write (items => join(' '))   # => "1 2 3"
+json write (items => join(', '))  # => "1, 2, 3"
+
+# block 12
+var en2fr = {
+  hello: "bonjour",
+  friend: "ami",
+  cat: "chat"
+}
+= keys(en2fr)
+# => (List 0x4689)   ["hello","friend","cat"]
+
+# block 13
+var person = {
+  name: "Foo",
+  age: 25,
+  hobbies: :|walking reading|
+}
+= values(en2fr)
+# => (List 0x4689)   ["Foo",25,["walking","reading"]]
+
+# block 14
+var book = {
+  title: "Hitchhiker's Guide",
+  published: 1979,
+}
+
+var published = get(book, 'published', null)
+= published
+# => (Int)   1979
+
+var author = get(book, 'author', "???")
+= author
+# => (Str)   "???"
+
+# block 15
+var author = get(book, 'author')
+= author
+# => (Null)   null
+
+# block 16
+= floatsEqual(42.0, 42.0)  # => (Bool)   true
+
+# block 17
+use $LIB_YSH/math.ysh --pick abs
+var f1 = 0.3
+var f2 = 0.4
+= abs(f1 - f2) < 0.001    # => (Bool)   false
+
+# block 18
+var fields = {x: 42}
+var obj = Obj.new(fields, null)
+
+# block 19
+= first(obj)  # => (Dict)  {x: 42}
+
+# block 20
+= rest(obj)  # => (Null)  null
+
+# block 21
+var empty = ''
+write -- ale @[maybe(empty)] corn  # => ale corn
+
+var s = 'bean'
+write -- ale @[maybe(s)] corn     # => ale bean corn
+
+# block 22
+= toJson({name: "alice"})          # => (Str)   '{"name":"alice"}'
+
+# block 23
+= toJson([42], space=2)            # => (Str)   "[\n  42\n]"
+
+# block 24
+= toJson(/d+/, type_errors=false)  # => (Str)   'null'
+
+# block 25
+= fromJson('{"name":"alice"}')     # => (Dict)   {"name": "alice"}
+
+# block 26
+if ('foo42' ~ / d+ /) {
+  echo $[_group(0)]  # => 42
+}
+
+# block 27
+if ('foo42' ~ / d+ /) {
+  echo $[_start(0)]  # => 3
+}
+
+# block 28
+if ('foo42' ~ / d+ /) {
+  echo $[_end(0)]  # => 5
+}
+
+# block 29
+var cmd = ^(const x = 42; )
+= eval(cmd, to_dict=true)  # => (Dict)   {x: 42}
+
+# block 30
+var x = 42
+var expr = ^[x + 1]
+var val = evalExpr(expr)  # 43
+
+# block 31
+proc proc1 {
+  shvar PATH=/tmp {  # temporarily set PATH in this stack frame
+    echo
+  }
+
+  proc2
+}
+
+proc proc2 {
+  proc3
+}
+
+proc proc3 {
+  var path = shvarGet('PATH')  # Look up the stack (dynamic scoping)
+  echo $path  # => /tmp
+}
+
+proc1
+
+# block 32
+var x = 42
+= getVar('x')  # => (Int)   42
+
+# block 33
+call setVar('myname', 42)
+
+# block 34
+setvar myname = 42
+
+# block 35
+call setVar('myname', 42, global=true)
+
+# block 36
+setglobal myname = 42
+

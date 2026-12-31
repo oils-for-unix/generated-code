@@ -1,0 +1,124 @@
+# _tmp/code-blocks/doc/ysh-io.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+hostname | read --all (&x)
+write -- $x
+echo $x
+
+# block 1
+mkdir -p mydir
+touch   'mydir/file with spaces'
+touch  b'mydir/newline \n file'
+
+# block 2
+# Line-based: one file spans multiple lines
+find . > lines.txt
+
+# NUL-terminated
+find . -print0 > 0.bin
+
+# J8 lines
+redir >j8-lines.txt {
+  for path in mydir/* {
+    write -- $[toJson8(path)]
+  }
+}
+
+head lines.txt j8-lines.txt
+
+# block 3
+cat lines.txt | read --all
+
+= _reply  # (Str)
+
+# suppress trailing newline
+write --end '' -- $_reply > out.txt
+
+# files are equal
+diff lines.txt out.txt
+
+# block 4
+# newlines removed on reading
+var lines = []
+cat lines.txt | for line in (io.stdin) {
+  call lines->append(line)
+}
+
+= lines  # (List)
+
+# newlines added
+write -- @lines > out.txt
+
+# files are equal, even though one path is split across lines
+diff lines.txt out.txt
+
+# block 5
+# newlines removed on reading
+var paths = []
+cat lines.txt | while read --raw-line (&path) {
+  call paths->append(path)
+}
+
+= paths   # (List)
+
+# newlines added
+write -- @paths > out.txt
+
+# files are equal, even though one path is split across lines
+diff lines.txt out.txt
+
+# block 6
+var paths = []
+read --all < 0.bin
+var paths = _reply.split( \y00 )  # split by NUL
+
+# last \y00 is terminator, not separator
+# TODO: could improve this
+call paths->pop()
+
+= paths
+
+# Use NUL separator and terminator
+write --sep b'\y00' --end b'\y00' -- @paths > out0.bin
+
+diff 0.bin out0.bin
+
+# block 7
+var paths = []
+cat 0.bin | while read -0 path {
+  call paths->append(path)
+}
+
+= paths
+
+# Use NUL separator and terminator
+write --sep b'\y00' --end b'\y00' -- @paths > out0.bin
+
+diff 0.bin out0.bin
+
+# block 8
+var paths = @(cat j8-lines.txt)
+
+= paths
+
+redir >j8-out.txt {
+  for path in (paths) {
+    write -- $[toJson8(path)]
+  }
+}
+
+diff j8-lines.txt j8-out.txt
+
+# block 9
+var strs = :| 'with space' b'with \n newline' |
+redir >j8-tmp.txt {
+  for s in (strs) {
+    write -- $[toJson8(s)]
+  }
+}
+
+cat j8-tmp.txt
+
+# round-tripped
+assert [strs === @(cat j8-tmp.txt)]
+

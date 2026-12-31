@@ -1,0 +1,33 @@
+# _tmp/code-blocks/doc/byo.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+BYO_COMMAND=foo
+
+# block 1
+source $LIB_OSH/byo-server.sh
+
+# block 2
+test/byo-client.sh detect myscript.sh
+
+# block 3
+$ BYO_COMMAND=detect ./any-executable </dev/null
+list-tests
+run-tests
+
+# must exit with code 66, which is ASCII 'B'
+
+# block 4
+BYO_COMMAND=list-tests   
+
+# block 5
+BYO_COMMAND=run-test
+BYO_ARG=foo
+
+# block 6
+BYO_COMMAND=list-tasks  # related to task-five
+BYO_COMMAND=list-flags  # only some binaries have flags
+
+# block 7
+$ byo detect myscript.sh
+$ byo test myscript.sh
+

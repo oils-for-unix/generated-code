@@ -1,0 +1,171 @@
+# _tmp/code-blocks/doc/error-handling.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+ls /nonexistent | wc   # 2 processes, 2 exit codes, but just one $?
+
+# block 1
+local x=$(false)                 # 2 exit codes, but just one $?
+diff <(sort left) <(sort right)  # 3 exit codes, but just one $?
+
+# block 2
+if grep class *.py; then
+  echo 'found class'
+else
+  echo 'not found'  # is this true?
+fi
+
+# block 3
+if grep 'class\(' *.py; then  # grep syntax error, status 2
+  echo 'found class('
+else
+  echo 'not found is a lie'
+fi
+# => grep: Unmatched ( or \(
+# => not found is a lie
+
+# block 4
+shopt --set ysh:upgrade     # Enable good error handling in bin/osh
+                            # It's the default in bin/ysh.
+shopt --set strict_errexit  # Disallow bad shell error handling.
+                            # Also the default in bin/ysh.
+
+local date=$(date X)        # 'date' failure is fatal
+# => date: invalid date 'X' 
+
+echo $(date X)              # ditto
+
+echo $(date X) $(ls > F)    # 'ls' isn't executed; 'date' fails first
+
+ls /bad | wc                # 'ls' failure is fatal
+
+diff <(sort A) <(sort B)    # 'sort' failure is fatal
+
+# block 5
+yes | head                 # doesn't fail due to SIGPIPE
+
+# block 6
+try {                     # try takes a block of commands
+  ls /etc
+  ls /BAD                 # it stops at the first failure
+  ls /lib
+}                         # After try, $? is always 0
+if (_error.code !== 0) {  # Now check _error
+  echo 'failed'
+}
+
+# block 7
+try {
+  ls /bad | wc
+}
+write -- @_pipeline_status  # every exit status
+
+# block 8
+try {
+  diff <(sort left.txt) <(sort right.txt)
+}
+write -- @_process_sub_status  # every exit status
+
+# block 9
+var x = 42 / 0  # divide by zero will abort shell
+
+# block 10
+try {
+   var x = 42 / 0
+}
+if failed {
+  echo 'divide by zero'
+}
+
+# block 11
+if boolstatus grep 'class' *.py {  # may abort the program
+  echo 'found'      # status 0 means 'found'
+} else {
+  echo 'not found'  # status 1 means 'not found'
+}
+
+# block 12
+try {
+  grep 'class' *.py
+}
+case (_error.code) {
+  (0)    { echo 'found' }
+  (1)    { echo 'not found' }
+  (else) { echo 'fatal'
+           exit $[_error.code]
+         }
+}
+
+# block 13
+echo $(date X) $(date Y)  # 2 failures, both ignored
+echo                      # program continues
+
+# block 14
+diff <(sort left.txt) <(sort right.txt)  # any failures are ignored
+
+# block 15
+local x=$(false)
+
+# block 16
+var x = $(false)   # YSH style
+
+local x            # Shell style
+x=$(false)
+
+# block 17
+yes | head
+# => y
+# ...
+
+echo ${PIPESTATUS[@]}
+# => 141 0
+
+# block 18
+set -e
+shopt -s inherit_errexit  # needed to avoid 'touch two'
+echo $(touch one; false; touch two)
+
+# block 19
+set -o failglob
+echo *.ZZ        # no files match
+echo status=$?   # show failure
+# => status=1
+
+# block 20
+set -o failglob
+
+# Surprisingly, bash doesn't execute what's after ; 
+echo *.ZZ; echo status=$?
+# => (no output)
+
+# block 21
+set -o errexit     # don't ignore errors
+
+myfunc() {
+  ls /bad          # fails with status 1
+  echo 'should not get here'
+}
+
+myfunc  # Good: script aborts before echo
+# => ls: '/bad': no such file or directory
+
+if myfunc; then  # Surprise!  It behaves differently in a condition.
+  echo OK
+fi
+# => ls: '/bad': no such file or directory
+# => should not get here
+
+# block 22
+echo hi           # $? is 0
+false             # $? is 1
+
+# block 23
+echo $(false)     # $? is 0
+                  # YSH makes it fail with command_sub_errexit
+
+# block 24
+x=$(false)        # $? is 1 -- we did NOT lose the exit code
+
+# block 25
+local x=$(false)  # $? is 0 -- exit code is clobbered
+                  # disallowed by YSH strict_errexit
+

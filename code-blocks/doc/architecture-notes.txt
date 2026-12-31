@@ -1,0 +1,2 @@
+# _tmp/code-blocks/doc/architecture-notes.txt: code blocks extracted from Markdown/HTML
+

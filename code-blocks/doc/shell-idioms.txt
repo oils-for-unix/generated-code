@@ -1,0 +1,108 @@
+# _tmp/code-blocks/doc/shell-idioms.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+[ -d /tmp ]
+
+# block 1
+test -d /tmp
+
+# block 2
+test ! -d /tmp
+test -d /tmp -a -d /tmp/foo
+
+# block 3
+! test -d /tmp
+test -d /tmp && test -d /tmp/foo
+
+# block 4
+alias ll='ls -l'    
+
+# block 5
+ll() {         # Shell Style
+  ls -l "$@"
+}
+
+proc ll {      # YSH Style
+  ls -l @ARGV
+}
+
+# block 6
+proc ls {
+  command ls --color @ARGV
+}
+
+# block 7
+echo -e '\n'   # arg to -e is dynamically parsed
+
+# block 8
+echo $'\n'     # statically parsed
+
+# block 9
+local d=$(date %x)   # ignores failure
+
+# block 10
+local d
+d=$(date %x)         # fails properly
+
+# block 11
+var d = $(date %x)   # fails properly
+
+# block 12
+readonly d1=$(date %x)
+export d2=$(date %x)
+
+# block 13
+d1=$(date %x)
+readonly d1
+
+d2=$(date %x)
+export d2
+
+# block 14
+if myfunc; then
+  echo 'Success'
+fi
+
+# block 15
+myfunc() {
+  echo hi
+}
+
+mycaller() {
+  if $0 myfunc; then  # $0 starts this script as a new process
+    echo 'Success'
+  fi
+}
+
+"$@"  # invoked like myscript.sh mycaller arg1 arg2 ...
+
+# block 16
+try {
+  myfunc
+}
+if (_error.code === 0) 
+  echo 'Success'
+}
+
+# block 17
+declare -i x=3
+x+=1            # Now it's '4' because += will do integer arithmetic
+
+# block 18
+x=3          
+x=$(( x + 1 ))  # No -i flag needed
+
+# block 19
+var x = 3
+setvar x += 1
+
+# block 20
+declare -i x
+x='1 + 2'     # Now it's the string '3'
+
+# block 21
+x=$(( 1 + 2 ))
+
+# block 22
+var x = 1 + 2
+

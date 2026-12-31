@@ -1,0 +1,109 @@
+# _tmp/code-blocks/doc/command-vs-expression-mode.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+ls foo/bar $myvar
+
+# block 1
+var s = myfunc('str', myvar)
+
+# block 2
+ls foo/bar         # foo and bar are strings - command
+var x = foo / bar  # foo and bar are the names of variables - expression
+
+# block 3
+echo $filename.py           # $filename is a var - command
+var x = filename ++ '.py'   #  filename is a var - expression
+
+# block 4
+var x = 42 + f(x)    # RHS of var/setvar
+setvar x += g(y)
+
+setvar x = obj.method()   
+
+# block 5
+Rule {
+  x = 42 + a[i]
+}
+
+# block 6
+= 42 + f(x)
+
+# block 7
+call mylist->append(x)
+
+# block 8
+for k, v in (mydict) { 
+  echo "$k $v"
+}
+
+while (x > 0) {
+  setvar x -= 1
+}
+
+if (x > 0) { 
+  echo 'positive'
+}
+
+case (len(x)) {
+  (1)    { echo one }
+  (2)    { echo two }
+  (else) { echo other }
+}
+
+# block 9
+echo $[42 + a[i]]
+
+# block 10
+echo @[arrayfunc('three', 'four', f(x))]
+
+# block 11
+json write (['three', 'four'])
+# =>
+[ "three", "four" ]
+
+# block 12
+assert [42 === x]
+
+# block 13
+proc p (x, y) {    # what's between () is in expression mode
+  echo "$x $y"     # back to command mode
+}
+
+func f(x) {
+  return (x)
+}
+
+# block 14
+var myarray = :| /tmp/foo ${var} $(echo hi) @myarray |
+
+# block 15
+var x = $(hostname | tr a-z A-Z) 
+
+var y = @(seq 3)   # Split command sub
+
+# block 16
+var b = ^(echo $PWD)
+
+# block 17
+echo '*.py'              # a literal string, not a glob
+
+echo @[glob(*.py)]       # syntax error, * is an operator in 
+                         # expression mode
+
+var x = myfunc(*.py)     # ditto, syntax error
+
+# block 18
+echo *.py                # expanded as a glob
+
+echo @[glob('*.py')]     # A literal string passed to the builtin
+                         # glob function
+
+var x = f('*.py')        # Just a string
+
+var x = f(glob('*.py'))  # Now it's expanded
+
+# block 19
+if (x ~~ '*.py') {
+  echo 'Python'
+}
+

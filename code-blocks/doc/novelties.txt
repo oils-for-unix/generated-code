@@ -1,0 +1,52 @@
+# _tmp/code-blocks/doc/novelties.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+shopt --unset errexit {
+  touch /let
+  touch /it
+  touch /fail
+}
+
+# block 1
+shopt --set ysh:upgrade
+
+# block 2
+setvar x = 42
+setvar x += 3
+
+# block 3
+x = 42  # doesn't work
+x += 3  # nope
+
+# block 4
+call myFunc(x)
+
+call mylist->pop()
+
+# block 5
+$ = mylist->pop()  # pretty-print result with = operator
+(Str)    "x"
+
+$ = 42 + a[i]
+(Int)    43
+
+# block 6
+hay define Package
+
+Package {
+  name = 'cpython'  # assignment without var/setvar keyword
+  version = '3.12'
+}
+
+# block 7
+assert [42 === x]  # assert can pretty-print the expression
+
+ls8 | where [size > 10]  # not implemented
+
+# block 8
+var myblock = ^(ls /tmp | wc -l)  
+
+var myexpr = ^[age > 10]  # use evalExpr()
+
+var mytemplate = ^"$name is $age years old"  # not implemented
+

@@ -1,0 +1,5 @@
+# _tmp/code-blocks/doc/headless.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+osh --headless
+

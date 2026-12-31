@@ -1,0 +1,47 @@
+# _tmp/code-blocks/doc/old/modules.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+# lib-foo.oil (no shebang line necessary)
+
+module lib-foo.oil || return 0  # module named after file
+source $_this_dir/lib-other
+
+const G_foo = {myvar: 42}
+
+proc foo-proc {
+  echo 'hi from foo-proc'
+}
+
+# no main function
+
+# block 1
+#!/usr/bin/env ysh
+
+# deploy.ysh: Deploy C++ program to a server
+module main || return 0  # executable programs use 'main' guard
+
+source $_this_dir/lib-foo.oil
+source $_this_dir/lib-bar.oil
+
+const DEST_HOST = 'example.com'
+const DEST_USER = 'homer'
+
+proc .private-p {
+  echo "I don't want oil-main to find this"
+}
+
+proc _p {
+  .private-p  # direct function call
+  foo-proc
+  echo hi
+}
+
+proc p {
+  sudo $0 _p @ARGV  # argv dispatch pattern
+}
+
+oil-main  # dispatch to arguments in this module, except ones beginning with .
+
+# block 2
+source mymodule.oil  # 'module' guard will be bypassed in interactive mode
+

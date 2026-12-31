@@ -1,0 +1,374 @@
+# _tmp/code-blocks/doc/ref/chap-cmd-lang.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+print-files() {
+  for name in *.py; do
+    if test -x "$name"; then
+      echo "$name is executable"
+    fi
+  done
+}
+
+# block 1
+proc print-files {
+  for name in *.py {
+    if test -x $name {  # no quotes needed
+      echo "$name is executable"
+    }
+  }
+}
+
+# block 2
+echo hi               # a shell builtin doesn't start a process
+ls /usr/bin ~/src     # starts a new process
+myproc "hello $name"
+myshellfunc "hello $name"
+myalias -l
+
+# block 3
+echo 'to stderr' >&2
+echo >&2 'to stderr'
+
+echo 'to file' > out.txt
+echo > out.txt 'to file'
+
+# block 4
+if test -d /; then  # OSH style
+  echo yes
+fi
+
+if test --dir / {   # YSH style
+  echo yes
+}
+
+# block 5
+sleep 1          # run external command
+builtin sleep 1  # run private builtin with explicit prefix
+
+# block 6
+PYTHONPATH=. mydir/myscript.py
+
+# block 7
+PYTHONPATH=. mydir/myscript.py
+
+# block 8
+echo one; echo two
+
+# block 9
+echo one
+echo two
+
+# block 10
+path='foo.py'
+case "$path" in
+  *.py)
+    echo 'python'
+    ;;
+  *.sh)
+    echo 'shell'
+    ;;
+esac
+
+# block 11
+if test -d foo; then
+  echo 'foo is a directory'
+elif test -f foo; then
+  echo 'foo is a file'
+else
+  echo 'neither'
+fi
+
+# block 12
+if test -d foo {
+  echo 'foo is a directory'
+} elif test -f foo {
+  echo 'foo is a file'
+} else {
+  echo 'neither'
+}
+
+# block 13
+x=42
+if [[ $x -eq 42 ]]; then
+  echo yes
+fi  # => yes
+
+# block 14
+if ! test -d /tmp; then   
+  echo "No temp directory
+fi
+
+# block 15
+mkdir -p /tmp && cp foo /tmp
+
+# block 16
+ls || die "failed"
+
+# block 17
+var mystr = 'one'
+var myarray = :| two three |
+
+for i in $mystr @myarray *.py {
+  echo $i
+}
+
+# block 18
+local mystr='one'
+local myarray=(two three)
+
+for i in "mystr" "${myarray[@]}" *.py; do
+  echo $i
+done
+
+# block 19
+for (( i = 0; i < 5; ++i )); do
+  echo $i
+done
+
+# block 20
+exit 2
+
+# block 21
+f() {
+  echo args "$@"
+}
+f 1 2 3
+
+# block 22
+{ echo one; echo two; }
+
+# block 23
+( echo one; echo two )
+
+# block 24
+ls /tmp | grep ssh | sort
+
+# block 25
+sleep 1 &
+echo pid=$!
+{ echo two; sleep 2 } &
+wait
+wait
+
+# block 26
+echo foo > out.txt   # overwrite out.txt
+date >> stamp.txt    # append to stamp.txt
+
+# block 27
+cat < in.txt
+
+# block 28
+make 2> stderr.txt   # '2>' is valid, but '2 >' is not
+
+# block 29
+tar -x -z < Python*  # glob must expand to exactly 1 file
+tar -x -z < $myvar   # $myvar is split because it's unquoted
+
+# block 30
+echo 'to stderr' >&2
+
+# block 31
+cat <<EOF
+here doc with $double ${quoted} substitution
+EOF
+
+# block 32
+cat <<'EOF'
+price is $3.99
+EOF
+
+# block 33
+myfunc() {
+        cat <<-EOF
+        here doc with one tab leading tab stripped
+        EOF
+}
+
+# block 34
+cat <<< 'here string'
+
+# block 35
+cat <<< """
+double
+quoted = $x
+"""
+
+# block 36
+cat <<< '''
+price is
+$3.99
+'''
+
+# block 37
+cat <<< u'''
+j8 style string price is
+mu = \u{3bc}
+'''
+
+# block 38
+write --end '' -- """
+double
+quoted = $x
+"""
+
+# block 39
+time [-p] pipeline
+
+# block 40
+json write (myobj)
+
+# block 41
+json write (myobj) >out.txt
+
+# block 42
+assert [42 === x]
+
+# block 43
+assert (^[42 === x])
+
+# block 44
+assert [42 === x] >out.txt
+
+# block 45
+cd /tmp {
+  echo $PWD  # prints /tmp
+}
+echo $PWD
+
+# block 46
+var block = ^(echo $PWD)
+cd /tmp (; ; block)
+
+# block 47
+var x = 42
+myproc {
+  # lexical scope is respected
+  echo "x = $x"  # x = 42
+}
+
+# block 48
+cd /tmp {
+  echo $PWD  # prints /tmp
+} >out.txt
+
+# block 49
+var s = 'README.md'
+case (s) {
+  *.py           { echo 'Python' }
+  *.cc | *.h     { echo 'C++' }
+  *              { echo 'Other' }
+}
+# => Other
+
+# block 50
+var x = 43
+case (x) {
+  (30 + 12)      { echo 'the integer 42' }
+  (else)         { echo 'neither' }
+}
+# => neither
+
+# block 51
+case (s) {
+  / dot* '.md' / { echo 'Markdown' }
+  (else)         { echo 'neither' }
+}
+# => Markdown
+
+# block 52
+if test --file $x {
+  echo "$x is a file"
+}
+
+# block 53
+if (x > 0) {
+  echo 'positive'
+}
+
+# block 54
+for word in 'oils' $num_beans {pea,coco}nut {
+  echo $word
+}
+# =>
+# oils
+# 13
+# peanut
+# coconut
+
+# block 55
+for i, name in README.md *.py {
+  echo "$i $name"
+}
+# => 0 README.md
+# => 1 foo.py
+
+# block 56
+for i in (3 ..< 5) {  # range operator ..<
+  echo "i = $i"
+}
+# =>
+# i = 3
+# i = 4
+
+# block 57
+var foods = ['ale', 'bean']
+for item in (foods) {
+  echo $item
+}
+# =>
+# ale
+# bean
+
+# block 58
+var mydict = {pea: 42, nut: 10}
+for key in (mydict) {
+  echo $key
+}
+# =>
+# pea
+# nut
+
+for key, value in (mydict) {
+  echo "$key $value"
+}
+# =>
+# pea - 42
+# nut - 10
+
+for i, key, value in (mydict) {
+  echo "$i $key $value"
+}
+# =>
+# 0 - pea - 42
+# 1 - nut - 10
+
+# block 59
+for line in (io.stdin) {
+  echo $line
+}
+# lines are buffered, so it's much faster than `while read --raw-line`
+
+# block 60
+var x = 42  # outside the loop
+for i in (0 ..< 3) {
+  var j = i + 2
+
+  var expr = ^"$x: i = $i, j = $j"  # captures x, i, and j
+
+  my-task {
+    echo "$x: i = $i, j = $j"       # also captures x, i, and j
+  }
+}
+
+# block 61
+var x = 5
+while (x < 0) {
+  setvar x -= 1
+}
+
+# block 62
+while test -f myfile {
+  echo 'myfile'
+  sleep 1
+}
+

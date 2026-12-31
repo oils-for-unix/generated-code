@@ -1,0 +1,105 @@
+# _tmp/code-blocks/doc/options.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+shopt --set strict_backslash  # YSH style
+shopt --set ysh:upgrade       # A whole group of options
+set -o errexit                # Bourne shell style
+
+# block 1
+# Abort on more errors, but fixes will still be compatible
+shopt -s strict:all 2>/dev/null || true 
+
+# block 2
+# Start enabling YSH syntax and semantics
+shopt --set ysh:upgrade
+
+# block 3
+#!/usr/bin/env ysh
+
+# block 4
+shopt --set errexit
+shopt --unset errexit
+
+# block 5
+shopt --unset errexit {
+  false    # non-zero status ignored
+  ls /bad
+}
+false  # original setting restored
+
+# block 6
+set -e          # abort script on non-zero exit exit code
+set +e          # turn it off
+
+set -o errexit  # a more readable version of the above
+set +o errexit 
+
+# block 7
+shopt -s nullglob  # turn it on
+shopt -u nullglob  # turn it off
+
+# block 8
+osh -O errexit -c 'shopt -p -o'  # turn on Bourne option
+osh +O errexit -c 'shopt -p -o'  # turn off Bourne option
+
+osh -O strict_tilde -c 'shopt -p'  # turn on YSH option
+osh +O strict_tilde -c 'shopt -p'  # turn off YSH option
+
+# block 9
+set -o                      # print all Bourne shell options
+shopt -p                    # print all bash options
+shopt -p nullglob failglob  # print selected options
+shopt -p ysh:upgrade          # print options in the given group
+
+# block 10
+var words = :| ale bean |
+write -- @words
+# =>
+# ale
+# bean
+
+# block 11
+write -- @[split('ale bean')]
+# =>
+# ale
+# bean
+
+# block 12
+cd /tmp {
+  echo $PWD
+}
+
+if test -d foo {
+  echo 'dir'
+} elif test -f foo {
+  echo 'file'
+} else {
+   echo 'neither'
+}
+
+# Single line statements are supported:
+if test -d / { echo 'dir' } else { echo 'nope' }
+
+while true {
+  echo hi
+  break
+}
+
+# Loop over words
+for x in ale bean *.sh {
+  echo $x
+}
+
+# Replace 'in' with {, and 'esac' with }
+case $x {
+  *.py)
+    echo python
+    ;;
+  *.sh)
+    echo shell
+    ;;
+}
+
+# block 13
+echo $dir/*.py
+

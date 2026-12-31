@@ -1,0 +1,30 @@
+# _tmp/code-blocks/doc/xtrace.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+$ sh -x -c 'echo 1; echo 2'
++ echo 1
+1
++ echo 2
+2
+
+# block 1
+$ osh -O ysh:upgrade -x -c 'set +e; ls | grep OOPS | wc -l; echo end'
+. builtin set '+e'
+> pipeline
+  | part 103
+    . 103 exec ls
+  | part 104
+    . 104 exec grep OOPS
+  | command 105: wc -l
+  ; process 103: status 0
+  ; process 104: status 1
+  ; process 105: status 0
+< pipeline
+. builtin echo end
+
+# block 2
+$ shopt --set xtrace_rich no_xtrace_osh
+
+# block 3
+$ PS4='${SHX_indent}${SHX_punct}${SHX_pid_str} '
+

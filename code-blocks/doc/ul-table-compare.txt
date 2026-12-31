@@ -1,0 +1,70 @@
+# _tmp/code-blocks/doc/ul-table-compare.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+<table>
+  <thead>
+    <tr>
+      <td>Shell</td>
+      <td>Version</td>
+    </tr>
+  </thead>
+  <tr>
+    <td>
+
+<!-- be careful not to indent this 4 spaces! -->
+[bash](https://www.gnu.org/software/bash/)
+
+    </td>
+    <td>5.2</td>
+  </tr>
+  <tr>
+    <td>
+
+[OSH](https://oils.pub/)
+
+    </td>
+    <td>0.25.0</td>
+  </tr>
+
+</table>
+
+# block 1
+<td>
+  <p>OSH</p>
+</td>
+
+# block 2
+<td>
+  OSH
+</td>
+
+# block 3
+| Command | Description |
+| --- | --- |
+| git status | List all new or modified files |
+| git diff | Show file differences that haven't been staged |
+
+# block 4
+<table>
+
+- thead
+  - Command
+  - Description
+- tr
+  - git status
+  - List all new or modified files
+- tr
+  - git diff
+  - Show file differences that haven't been staged
+
+</table>
+
+# block 5
+{| class="wikitable"
+! Shell !! Version
+|-
+| [https://www.gnu.org/software/bash/ Bash] || 5.2
+|-
+| [https://oils.pub/ OSH] || 0.25.0
+|}
+

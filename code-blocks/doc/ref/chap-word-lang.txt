@@ -1,0 +1,229 @@
+# _tmp/code-blocks/doc/ref/chap-word-lang.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+echo *_test.py  # => foo_test.py bar_test.py
+
+# block 1
+$ touch foo-bar foo_bar
+$ echo foo*   # foo_bar MAY come first
+
+# block 2
+echo *_test.py  # => foo_test.py bar_test.py
+
+# block 3
+ysh$ touch foo-bar foo_bar
+ysh$ echo foo*   # foo-bar always comes first
+
+# block 4
+$ echo $[3 * 2]
+6
+
+$ var s = 'foo'
+$ echo $[s[1:]]
+oo
+
+# block 5
+$ var d = {k: 42}
+
+$ echo $[d]
+fatal: expected Null, Bool, Int, Float, Eggex
+
+# block 6
+$ echo $[toJson8(d)]
+{"k":42}
+
+# block 7
+$ var foods = ['ale', 'bean', 42]
+$ echo pizza @[foods[1:]] worm
+pizza bean 42 worm
+
+# block 8
+$ var myarray = :| prefix @[foods]] |
+$ echo @myarray
+prefix ale bean 42
+
+# block 9
+$ var foods = ['ale', 'bean', 'corn']
+echo @foods
+
+# block 10
+echo ${x %.3f}
+
+# block 11
+echo ${x|html}
+
+# block 12
+$ myvar=/
+$ echo 'single'\'$myvar"double $myvar"
+single'/double /
+
+# block 13
+'single'
+\'
+$myvar
+"double $myvar"
+
+# block 14
+echo 'single-quoted word'
+echo "double-quoted word"
+
+# block 15
+echo --flag='value'
+echo NAME="value"
+
+echo ~/'dir with spaces'
+echo ~root/src/"dir with spaces"
+
+# block 16
+--flag=u'value\n'   # does u indicate a J8 string, or is it a literal?
+
+# block 17
+$ hostname
+example.com
+
+$ echo "/tmp/$(hostname)"
+/tmp/example.com
+
+# block 18
+$ write -- @(echo foo; echo 'with spaces')
+foo
+with-spaces
+
+# block 19
+$ x=X
+$ echo $x ${x}
+X X
+
+# block 20
+$ echo $(( 1 + 2*3 ))
+7
+
+# block 21
+~/src     # my home dir
+~bob/src  # user bob's home dir
+
+# block 22
+diff <(sort L.txt) <(sort R.txt)
+
+# block 23
+seq 3 | tee >(sleep 1; tac)
+
+# block 24
+${!name*} or ${!name@}
+${!name[@]} or ${!name[*]}
+${ops var ops}
+
+# block 25
+${A[i+1]}
+${A['key']}
+
+# block 26
+${A[*]}
+${A[@]}
+
+# block 27
+$ A=(1 2 3)
+$ printf '<%s>\n' ${A[*]}
+<1>
+<2>
+<3>
+
+$ printf '<%s>\n' ${A[@]}
+<1>
+<2>
+<3>
+
+# block 28
+$ IFS=x
+$ printf '<%s>\n' "${A[*]}"
+<1x2x3>
+
+# block 29
+$ printf '<%s>\n' "-${A[@]}-"
+<-1>
+<2>
+<3->
+
+# block 30
+$ empty=()
+$ set -- "${empty[@]}"
+$ echo $#
+0
+
+# block 31
+$ a=1234
+$ v=a
+$ echo $v
+a
+$ echo ${!v}
+1234
+
+# block 32
+x=${1:-default}
+osh=${OSH:-default}
+
+# block 33
+: ${LIB_OSH=stdlib/osh}
+
+# block 34
+${x-default}
+${x:-default}
+
+${x=default}
+${x:=default}
+
+${x+other}
+${x:+other}
+
+${x?error}
+${x:?error}
+
+# block 35
+echo ${y#prefix}
+echo ${y##'prefix'}
+
+echo ${y%suffix}
+echo ${y%%'suffix'}
+
+# block 36
+$ x=food
+
+$ echo ${x//o/--}      # replace 1 o with 2 --
+f----d
+
+# block 37
+$ echo ${x/#f/--}      # left anchored f
+--ood
+
+$ echo ${x/%d/--}      # right anchored d
+foo--
+
+# block 38
+$ echo ${x//[a-z]/o}   # replace 1 char with o
+oooo
+
+$ echo ${x//[a-z]+/o}  # replace multiple chars
+o
+
+# block 39
+echo ${a[@]:1:2}
+echo ${@:1:2}
+
+# block 40
+$ x='<'
+$ echo "value = $x, quoted = ${x@Q}."
+value = <, quoted = '<'.
+
+$ x=a
+$ echo "value = $x, quoted = ${x@Q}."
+value = a, quoted = a.
+
+# block 41
+$ x=''
+$ echo "value = $x, quoted = ${x@Q}."
+value = , quoted = ''.
+
+$ unset -v x
+$ echo "value = $x, quoted = ${x@Q}."
+value = , quoted = .
+

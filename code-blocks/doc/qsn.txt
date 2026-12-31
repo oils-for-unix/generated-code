@@ -1,0 +1,28 @@
+# _tmp/code-blocks/doc/qsn.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+$'\x01\n'  # A valid bash string.  Removing $ makes it valid QSN.
+
+# block 1
+$ set -x
+$ echo two args
++ echo two args
+
+# block 2
+$ set -x
+$ x='a b'
+$ echo "$x" c
++ echo 'a b' c
+
+# block 3
+$ set -x
+$ x=$'a\nb'
+$ echo "$x" c
++ echo $'a\nb' c
+
+# block 4
+$ set -x
+$ x=$'\e\001'
+$ echo "$x"
++ echo $'\x1b\x01'
+

@@ -1,0 +1,262 @@
+# _tmp/code-blocks/doc/proc-func.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+mkdir -p /tmp/dest
+cp --verbose *.txt /tmp/dest
+
+# block 1
+proc build-app {
+  ninja --verbose
+}
+
+proc deploy {
+  mkdir -p /tmp/dest
+  cp --verbose *.txt /tmp/dest
+}
+
+build-app
+deploy
+
+# block 2
+func isTestFile(name) {
+  return (name => endsWith('._test.py'))
+}
+
+if (isTestFile('my_test.py')) {
+  echo 'yes'
+}
+
+# block 3
+proc print-max (; x, y) {
+  echo $[x if x > y else y]
+}
+
+# block 4
+func computeMax(x, y) {
+  return (x if x > y else y)
+}
+
+# block 5
+print-max (3, 4)
+
+# block 6
+print-max (3, 4) | tee out.txt
+
+# block 7
+var m = computeMax(3, 4)
+
+# block 8
+call computeMax(3, 4)
+
+# block 9
+return ([42, {name: 'bob'}])
+
+# block 10
+var x = obj.myMethod()
+call obj->myMutatingMethod()
+
+# block 11
+assert [42 === x]
+
+# block 12
+# pos args and named args separated with ;
+func f(p1, p2, ...rest_pos; n1=42, n2='foo', ...rest_named) {
+  return (len(rest_pos) + len(rest_named))
+}
+
+# block 13
+# spread operator ... at call site
+var pos_args = [3, 4]
+var named_args = {foo: 'bar'}
+var x = f(1, 2, ...pos_args; n1=43, ...named_args)
+
+# block 14
+var x = myMax(3, 4)
+
+# block 15
+func myMax(x, y) {
+  return (x if x > y else y)
+}
+
+# block 16
+var args = [3, 4]
+var x = myMax(...args)
+
+# block 17
+var x = myPrintf("%s is %d", 'bob', 30)
+
+# block 18
+func myPrintf(fmt, ...args) {
+  # ...
+}
+
+# block 19
+var x = mySum(3, 4, start=5)
+
+# block 20
+func mySum(x, y; start=0) {
+  return (x + y + start)
+}
+
+# block 21
+var opts = {start: 5}
+var x = mySum(3, 4, ...opts)
+
+# block 22
+var x = f(start=5, end=7)
+
+# block 23
+func f(; ...opts) {
+  if ('start' not in opts) {
+    setvar opts.start = 0
+  }
+  # ...
+}
+
+# block 24
+proc p (
+    w1, w2, ...rest_word;     # word params
+    p1, p2, ...rest_pos;      # pos params
+    n1, n2, ...rest_named;    # named params
+    block                     # block param
+) {
+  echo 'body'
+}
+
+# block 25
+var pos_args = [3, 4]
+var named_args = {foo: 'bar'}
+
+p /bin /tmp (1, 2, ...pos_args; n1=43, ...named_args) {
+  echo 'block'
+}
+
+# block 26
+p /bin /tmp (1, 2, ...pos_args; n1=43, ...named_args; block)
+
+# block 27
+my-cd /tmp
+
+# block 28
+proc my-cd (dest) {
+  cd $dest
+}
+
+# block 29
+my-cd -L /tmp
+
+# block 30
+proc my-cd (...flags) {
+  cd @flags
+}
+
+# block 31
+var flags = :| -L /tmp |
+my-cd @flags
+
+# block 32
+print-max (3, 4)
+
+# block 33
+proc print-max ( ; x, y) {
+  echo $[x if x > y else y]
+}
+
+# block 34
+print-max (3, 4, start=5)
+
+# block 35
+proc print-max ( ; x, y; start=0) {
+  # ...
+}
+
+# block 36
+my-cd /tmp {
+  echo $PWD
+  echo hi
+}
+
+# block 37
+proc my-cd (dest; ; ; block) {
+  cd $dest (; ; block)
+}
+
+# block 38
+p 'word' (42, verbose=true) {
+  echo $PWD
+  echo hi
+}
+
+# block 39
+proc p (w; myint; verbose=false; block) {
+  = w
+  = myint
+  = verbose
+  = block
+}
+
+# block 40
+func f(x) {   
+  if (x <= 0) {
+    error 'Should be positive' (status=99)
+  }
+}
+
+# block 41
+proc p ( ; out) {
+  call out->setValue(42)
+}
+var x
+p (&x)
+echo "x set to $x"  # => x set to 42
+
+# block 42
+func f (out) {
+  call out->setValue(42)
+}
+var x
+call f(&x)
+echo "x set to $x"  # => x set to 42
+
+# block 43
+var my_expr = ^[42 === x]  # value of type Expr
+assert (myexpr)
+
+# block 44
+assert [42 === x]  # equivalent to the above
+
+# block 45
+proc my-open {
+  write 'args are' @ARGV
+}
+# All valid:
+my-open
+my-open 1 
+my-open 1 2
+
+# block 46
+proc my-closed (x) {
+  write 'arg is' $x
+}
+my-closed      # runtime error: missing argument
+my-closed 1    # valid
+my-closed 1 2  # runtime error: too many arguments
+
+# block 47
+shfunc() {
+  write 'args are' @ARGV
+}
+
+# block 48
+proc myInvoke (word_param; self, int_param) {
+  echo "sum = $[self.x + self.y + int_param]"
+}
+
+# block 49
+var methods = Object(null, {__invoke__: myInvoke})
+var invokable_obj = Object(methods, {x: 1, y: 2})
+
+# block 50
+invokable_obj myword (3)
+# sum => 6
+

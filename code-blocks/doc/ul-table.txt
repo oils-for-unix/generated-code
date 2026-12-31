@@ -1,0 +1,143 @@
+# _tmp/code-blocks/doc/ul-table.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+<table>
+
+- thead
+  - Shell
+  - Version
+- tr
+  - [bash](https://www.gnu.org/software/bash/)
+  - 5.2
+- tr
+  - [OSH](https://oils.pub/)
+  - 0.25.0
+
+</table>
+
+# block 1
+<style>
+table {
+  margin: 0 auto;
+}
+td {
+  padding-left: 1em;
+  padding-right: 1em;
+}
+</style>
+
+# block 2
+- thead
+  - Name
+  - Age
+- tr
+  - Alice
+  - 42 <cell-attrs class=hi />
+- tr
+  - Bob
+  - 9
+
+# block 3
+<cell-attrs />  # Yes
+<cell-attrs>    # No: this is an opening tag
+
+# block 4
+- thead
+  - Name
+  - Age <cell-attrs class=num /> 
+- tr
+  - Alice
+  - 42     <!-- this cell gets class=num -->
+- tr
+  - Bob
+  - 9      <!-- this cells gets class=num -->
+
+# block 5
+<style>
+.num {
+  align: right;
+}
+</style>
+
+# block 6
+<td class="from-thead from-tr">
+
+# block 7
+- thead
+  - Name
+  - Age
+- tr
+  - Alice
+  - 42
+- tr <row-attrs class="special-row" />
+  - Bob
+  - 9
+
+# block 8
+echo sh=$bash
+ls /tmp | wc -l
+echo
+
+# block 9
+my-copy() {
+  cp --verbose "$@"
+}
+
+# block 10
+proc my-copy {
+  cp --verbose @ARGV
+}
+
+# block 11
+- thead
+  -
+  - above is not rendered as a list item
+
+# block 12
+- tr
+  - <!-- empty -->
+  - above is OK
+- tr
+  - &nbsp;
+  - also OK
+
+# block 13
+- tr
+  - <!-- hyphen --> -
+  - &nbsp; -
+
+# block 14
+- tr
+  - Cell One
+  - <div>
+    
+    - bullet A
+    - bullet B
+
+    </div>
+  - Cell Three
+
+# block 15
+- thead
+  - <cell-attrs ult-name=name /> Name
+  - <cell-attrs ult-name=age /> Age
+- tr 
+  - <cell-attrs ult-name=name /> Hi
+  - <cell-attrs ult-name=age /> 5
+
+# block 16
+- thead
+  - <ult col=NAME /> <cell-attrs class=foo /> Name
+  - <ult col=AGE /> Age
+- tr 
+  - <ult col=NAME /> Hi
+  - <ult col=AGE /> 5
+
+# block 17
+- thead
+  - {NAME} Name
+  - {AGE} Age
+- tr 
+  - {NAME} Hi
+  - {AGE} 5
+

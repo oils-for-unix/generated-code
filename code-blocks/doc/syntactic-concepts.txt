@@ -1,0 +1,38 @@
+# _tmp/code-blocks/doc/syntactic-concepts.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+echo "hello $name"
+
+for i in 1 2 3 {
+  echo $i
+}
+
+# block 1
+var x = 42 + a[i]          # the RHS of = is a YSH expression
+
+echo $[mydict['key']]      # interpolated expressions with $[]
+
+json write ({key: "val"})  # typed args inside ()
+
+# block 2
+PATH=/bin:/usr/bin          # Literal string
+echo ${x:-default}          # Part of an operator
+echo $(( x > y ? 42 : 0 ))  # Arithmetic Operator
+var myslice = a[3:5]        # YSH expression
+
+# block 3
+echo $(hostname)      # command mode
+var x = $(hostname)   # expression mode
+
+# block 4
+echo $'foo\n'  # the bash-compatible way to do it
+var s = $'foo\n'
+
+echo r'c:\Program Files\'
+var raw = r'c:\Program Files\'
+
+# block 5
+var myarray = :| one two three |
+
+echo one two three  # no array literal needed
+

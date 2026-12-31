@@ -1,0 +1,67 @@
+# _tmp/code-blocks/doc/framing.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+3:foo,  # ASCII length, colon, byte string, comma
+
+# block 1
+while IFS='' read -r; do  # confusing idiom!
+  echo line=$REPLY
+  break                   # remaining bytes are still in the pipe
+done
+
+# block 2
+while read --raw-line {   # unbuffered
+  echo line=$_reply
+  break                   # remaining bytes are still in the pipe
+}
+
+# block 3
+for line in (io.stdin) {     # buffered
+  echo line=$line
+  break                   # remaining bytes may be lost in a buffer
+}
+
+# block 4
+find . -print0  # write data
+xargs -0        # read data; also --null
+grep -z         # read data; also --null-data
+sort -z         # read data; also --zero-terminated
+                # (Why are all the names different?)
+
+# block 5
+$ find . -print0 | { read -0 x; echo $x; read -0 x; echo $x; }
+foo  # could contain newlines!
+bar
+
+# block 6
+cat <<EOF
+the string EOF
+can't start a line
+EOF
+
+# block 7
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=frontier
+
+This is a message with multiple parts in MIME format.
+--frontier
+Content-Type: text/plain
+
+This is the body of the message.
+--frontier
+
+# block 8
+"line 1 \n line 2"
+
+# block 9
+"zero code point \u0000"
+
+# block 10
+"NUL byte \y00"
+
+# block 11
+#.ssv8 flag      desc                 type
+type   Str       Str                  Str
+       --verbose "do it \t verbosely" bool
+       --count   "count only"         int
+

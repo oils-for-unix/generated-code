@@ -1,0 +1,10 @@
+# _tmp/code-blocks/doc/ysh-vs-python.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+Null Bool Int Float List Dict
+
+# block 1
+var x = null
+var y = f(true, 42, 3.14)
+var z = [5, 6, {name: 'bob'}]
+

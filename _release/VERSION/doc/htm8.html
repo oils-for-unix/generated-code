@@ -265,9 +265,11 @@ char?  I think that HTML might mandate that</li>
 <a name="2-layers-of-lexing"></a>
 <h3>2 Layers of Lexing</h3>
 <ol>
-<li>TagLexer</li>
-<li>AttrLexer</li>
+<li>Tags, text, comments, etc.</li>
+<li>Attributes inside a tag, like <code>href=&quot;foo&quot;</code></li>
 </ol>
+<p>Both layers are lexed eagerly, by <code>Lexer.Read()</code>.  So the lexer, not the
+caller, decides where a tag ends, e.g. with <code>&lt;a title=&quot;x &gt; y&quot;&gt;</code>.</p>
 <a name="4-regular-expressions"></a>
 <h3>4 Regular Expressions</h3>
 <p>Using re2c as the &quot;choice&quot; primitive.</p>

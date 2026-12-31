@@ -1,0 +1,47 @@
+# _tmp/code-blocks/doc/ref/chap-osh-assign.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+arr=(1 2 3 4)
+dict=([apple]=red [banana]=yellow [orange]=orange)
+
+# block 1
+ls $mystr "$@" *.py
+
+# Put it in an array
+a=(ls $mystr "$@" *.py)
+
+# block 2
+declare -a a            # This creates an empty array (OSH)
+declare -a a=()         # This creates an empty array
+declare -a a=(1 2)      # This creates an array with two elements: (1 2)
+
+k=10
+declare -a a=([k]=v 2)  # This creates a sparse array with two elements,
+                        # ([10]=v [11]=2)
+
+a+=(3 4)                # This appends two values to the existing array:
+                        # ([10]=v [11]=2 [12]=3 [13]=4)
+a+=([k]=5 6)            # This overwrites two elements in the existing
+                        # array: ([10]=5 [11]=6 [12]=3 [13]=4)
+
+# block 3
+declare -A assoc=(['k']=v ['k2']=v2)
+
+# block 4
+declare -A a                # This creates an empty BashAssoc (OSH)
+declare -A a=()             # This creates an empty BashAssoc
+declare -A a=([a]=1 [b]=2)  # This creates a BashAssoc with two elements
+
+k=10
+declare -A a=([k]=v)        # This creates a BashAssoc with one element,
+                            # (['k']=1).  Unlike BashArray, "k" is not
+                            # processed by arithmetic expansion.
+a+=([a]=3 [b]=4)            # This adds two elements to the original array.
+                            # The result is ([a]=3 [b]=4 [k]=v)
+a+=([k]=5)                  # This overwrites an element in the original
+                            # array. The result is ([a]=3 [b]=4 [k]=5).
+
+# block 5
+declare -A a=(1 2 3 4)       # This creates a BashAssoc with two elements,
+                             # ([1]=2 [3]=4)
+

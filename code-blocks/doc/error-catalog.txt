@@ -1,0 +1,216 @@
+# _tmp/code-blocks/doc/error-catalog.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+build/doc.sh split-and-render doc/error-catalog.md
+
+# block 1
+file:///home/andy/git/oils-for-unix/oils/_release/VERSION/doc/error-catalog.html
+
+# block 2
+echo )   # Shell syntax error
+
+type -z  # -z flag not accepted
+
+# block 3
+      setvar x = true
+             ^
+[ -c flag ]:3: setvar couldn't find matching 'var x' (OILS-ERR-10)
+
+# block 4
+  echo $'\z'
+         ^
+[ -c flag ]:1: Invalid char escape in C-style string literal (OILS-ERR-11)
+
+# block 5
+  echo "\z"
+        ^
+[ -c flag ]:1: Invalid char escape in double quoted string (OILS-ERR-12)
+
+# block 6
+  echo \z
+       ^~
+[ -c flag ]:1: Invalid char escape in unquoted word (OILS-ERR-13)
+
+# block 7
+  if ((1 > 0 && 43 > 42)); then echo yes; fi
+     ^~
+[ -c flag ]:1: Bash (( not allowed in YSH (no_parse_dparen, see OILS-ERR-14 for wart)
+
+# block 8
+if (1 > 0 and 43 > 42) {  # YSH-style
+  echo yes
+}
+
+if ( (x + 1) < n) {  # space between ( ( avoids ((
+  echo yes
+}
+
+# block 9
+      if (a || b && c) {
+            ^~
+[ -c flag ]:2: Use 'or' in expression mode (OILS-ERR-15)
+
+# block 10
+if (!a || b && c) {
+  echo no
+}
+
+# block 11
+if (not a or b and c) {
+  echo yes
+}
+
+# block 12
+# Command mode
+if not test --dir a or test --dir b and test --dir c {
+  echo no
+}
+
+# block 13
+# Command mode
+if ! test --dir a || test --dir b && test --dir c {
+  echo yes
+}
+
+# block 14
+  for x in (1 .. 5) {
+              ^~
+[ -c flag ]:1: Use ..< for half-open range, or ..= for closed range (OILS-ERR-16)
+
+# block 15
+for i in (0 ..< 3) {
+  echo $i
+}
+=> 0
+=> 1
+=> 2
+
+for i in (0 ..= 3) {
+  echo $i
+}
+=> 0
+=> 1
+=> 2
+=> 3
+
+# block 16
+  echo --flag=u'foo'
+               ^
+[ -c flag ]:1: Invalid quoted word part in YSH (OILS-ERR-17)
+
+# block 17
+ysh$ echo u'--flag=foo\n'        # quote the whole thing
+
+ysh$ echo --flag u'foo\n'        # space instead of =
+
+ysh$ echo --flag=$myvar          # assign to variable first
+
+ysh$ echo $['--flag=' ++ myvar]  # expression sub
+
+# block 18
+  echo "date = `date`"
+               ^
+[ -c flag ]:1: Backtick should be $(cmd) or \` (no_parse_backticks, OILS-ERR-18)
+
+# block 19
+  ( cd /tmp && ls )
+  ^
+[ -c flag ]:1: Subshell syntax ( ) isn't allowed in YSH (OILS-ERR-19)
+
+# block 20
+  var x = ' \n '
+           ^~~~
+[ -c flag ]:1: Ambiguous backslash: add explicit r'' or u'' prefix (OILS-ERR-20)
+
+# block 21
+  findz
+  ^~~~~
+[ -c flag ]:1: Command 'findz' not found (OILS-ERR-100)
+
+# block 22
+  declare -A assoc; assoc[x]=1
+                    ^~~~~~
+[ -c flag ]:1: fatal: Assoc array keys must be strings: $x 'x' "$x" etc. (OILS-ERR-101)
+
+# block 23
+  declare -A assoc; echo ${assoc[x]}
+                                 ^
+[ -c flag ]:1: fatal: Assoc array keys must be strings: $x 'x' "$x" etc. (OILS-ERR-101)
+
+# block 24
+  assoc[k]
+       ^
+[ dynamic LHS word at line 1 of [ -c flag ] ]:1
+
+  declare -A assoc; key=k; unset "assoc[$key]"
+                                 ^
+[ -c flag ]:1: fatal: Assoc array keys must be strings: $x 'x' "$x" etc. (OILS-ERR-101)
+
+# block 25
+unset 'assoc[$key]'
+
+# block 26
+  var cmd = ^(seq 3)
+              ^~~
+[ stdin ]:1: Command 'seq' not found in pure mode (OILS-ERR-102)
+
+# block 27
+  cat ("myfile")
+      ^
+[ -c flag ]:1: fatal: 'cat' appears to be external. External commands don't accept typed args (OILS-ERR-200)
+
+# block 28
+  = "age: " + "100"
+            ^
+[ -c flag ]:1: fatal: Binary operator expected numbers, got Str and Str (OILS-ERR-201)
+
+  = 100 + myvar
+        ^
+[ -c flag ]:2: fatal: Binary operator expected numbers, got Int and Str (OILS-ERR-201)
+
+# block 29
+  pp (42.0 === x)
+                ^~~
+[ -c flag ]:3: fatal: Equality isn't defined on Float values (OILS-ERR-202)
+
+# block 30
+= abs(42.0 - x) < 0.1
+= floatEquals(42.0, x) 
+
+# block 31
+  var mylist = [1,2,3]; write $[mylist]
+                              ^~
+[ -c flag ]:1: fatal: Expr sub got a List, which can't be stringified (OILS-ERR-203)
+
+# block 32
+  x=$(date)
+    ^~
+impure.sh:1: fatal: Command subs aren't allowed in pure mode (OILS-ERR-204)
+
+# block 33
+  if ! ls | wc -l; then echo failed; fi
+          ^
+[ -c flag ]:1: fatal: Command conditionals should only have one status, not Pipeline (strict_errexit, OILS-ERR-300)
+
+# block 34
+try {
+  ls | wc -l
+}
+if failed {
+  echo failed
+}
+
+# block 35
+    if shell-func; then
+       ^~~~~~~~~~
+foo.sh:9: fatal: Can't run functions or procs while errexit is disabled (OILS-ERR-301)
+
+# block 36
+  FOO=bar eval 'echo FOO=$FOO'
+  ^~~~
+[ stdin ]:3: fatal: Special builtins can't have prefix bindings (OILS-ERR-302)
+
+# block 37
+var FOO = 'bar'
+eval 'echo FOO=$FOO'
+

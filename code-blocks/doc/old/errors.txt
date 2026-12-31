@@ -1,0 +1,45 @@
+# _tmp/code-blocks/doc/old/errors.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+p_die() internally
+
+
+w = w_parser.ReadWord()
+if w is None:
+  do something with w_parser.Error()
+
+# block 1
+# arena is the out param
+arena = pool.NewArena()
+c_parser = cmd_parse.CommandParser(w_parser, arena)
+bool ok = c_parser.Parse()
+if ok:
+  arena.RootNode() #  turns indexes into pointers?
+  arena.Deallocate()  # d
+else:
+  c_parser.Error()  # Is this still a stack?
+
+# block 2
+                  ^
+
+# block 3
+x=foo
+$(( x * 2 ))  # doesn't make sense, except in bash's crazy world.
+
+# block 4
+x=0xabcg
+echo $(( x * 2 ))   (fatal in bash)
+
+# block 5
+def _EmptyStrOrError(self, val, token=None):
+  # calls `e_die()`
+
+# block 6
+util.usage('...')
+return 1
+
+# block 7
+stat() [[ -f /tmp/foo ]] 
+cd /ff  chdir()  # exit code 1
+cat <nonexistent  # This is just exit code 1 
+

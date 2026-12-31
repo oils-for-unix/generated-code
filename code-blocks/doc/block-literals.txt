@@ -1,0 +1,61 @@
+# _tmp/code-blocks/doc/block-literals.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+proc p(name, age) {
+  echo "$name is $age years old"
+}
+
+p alice 42  # => alice is 42 years old
+
+# block 1
+cd /tmp {
+  echo $PWD  # prints /tmp
+}
+echo $PWD  # prints original dir
+
+# block 2
+cd / {
+  echo $PWD
+}
+cd / { echo $PWD }
+cd / { echo $PWD }; cd / { echo $PWD }
+
+# block 3
+a=1 { echo bad };        # assignments can't take blocks
+>out.txt { echo bad };   # bare redirects can't take blocks
+break { echo bad };      # control flow can't take blocks
+
+# block 4
+local a=1 { echo bad };  # assignment builtins can't take blocks
+
+# block 5
+cd {a,b}  # brace substitution
+cd { a,b }  # tries to run command 'a,b', which probably doesn't exist
+
+# block 6
+echo 'literal braces not a block' \{ \}
+echo 'literal braces not a block' '{' '}'
+
+# block 7
+proc p(&block) {
+  echo '>'
+  $block    # call it?
+            # or maybe just 'block' -- it's a new word in the "proc" namespace?
+  echo '<'
+}
+
+# Invoke it
+p {
+  echo 'hello'
+}
+# Output:
+# >
+# hello
+# <
+
+# block 8
+cd /tmp {
+   cp myfile /bad   # error happens here
+   echo 'done'
+}                   # not here
+

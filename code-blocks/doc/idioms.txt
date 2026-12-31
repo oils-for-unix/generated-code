@@ -1,0 +1,668 @@
+# _tmp/code-blocks/doc/idioms.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+local x='my song.mp3'
+ls "$x"  # quotes required to avoid mangling
+
+# block 1
+var x = 'my song.mp3'
+ls $x  # no quotes needed
+
+# block 2
+local myflags=( --all --long )
+ls "${myflags[@]}" "$@"
+
+# block 3
+var myflags = :| --all --long |
+ls @myflags @ARGV
+
+# block 4
+local packages='python-dev gawk'
+apt install $packages
+
+# block 5
+var packages = 'python-dev gawk'
+apt install @[split(packages)]
+
+# block 6
+var packages = :| python-dev gawk |  # array literal
+apt install @packages                # splice array
+
+# block 7
+local pat='*.py'
+echo $pat
+
+# block 8
+var pat = '*.py'
+echo @[glob(pat)]   # explicit call
+
+# block 9
+local e=''
+cp $e other $dest            # cp gets 2 args, not 3, in sh
+
+# block 10
+var e = ''
+cp @[maybe(e)] other $dest   # explicit call
+
+# block 11
+local n=3
+for x in $(seq $n); do  # No implicit splitting of unquoted words in YSH
+  echo $x
+done
+
+# block 12
+var n = 3
+for x in @(seq $n) {   # Explicit splitting
+  echo $x
+}
+
+# block 13
+var n = 3
+for x in (1 .. n+1) {  # Range, avoids external program
+  echo $x
+}
+
+# block 14
+echo $'hi \n two'                       # two lines
+
+echo $'mu \u03bc -- smiley \U0001f642'  # \u and \U escapes
+
+echo $'raw byte \xff'
+
+# block 15
+echo u'hi \n two'                       # two lines
+
+echo u'mu \u{3bc} -- smiley \u{1f642}'  # one consistent syntax \u{}
+
+echo b'raw byte \yff'                   # byte escapes with \yff
+
+# block 16
+cat <<EOF
+hello $name
+bye
+EOF
+
+# block 17
+cat <<< """
+hello $name
+bye
+"""
+
+# block 18
+cat <<'EOF'
+prize is $4.99
+EOF
+
+# block 19
+cat <<< '''
+prize is $4.99
+'''
+
+# block 20
+# special <<- operator removes leading tabs
+cat <<-EOF
+        hello $name
+        EOF
+# ^^^^^^ tabs only, not spaces
+
+# block 21
+cat <<< """
+    hello $name
+    """
+# ^^ indent can consist of spaces, making code look nicer
+
+# block 22
+printf '%s\n' "$mystr"
+
+# block 23
+write -- $mystr
+
+# block 24
+echo -n "$mystr"  # breaks if mystr is -e
+
+# block 25
+write --end '' -- $mystr
+write -n -- $mystr  # -n is an alias for --end ''
+
+# block 26
+var myarray = :| one two three |
+write -- @myarray
+
+# block 27
+read line          # Mangles your backslashes!
+
+# block 28
+read -r line       # Still messes with leading and trailing whitespace
+
+IFS= read -r line  # OK, but doesn't work in YSH
+
+# block 29
+read --raw-line    # Gives you the line, without trailing \n
+
+# block 30
+read -d ''           # harder to read, easy to forget -r
+
+# block 31
+read --all           # sets $_reply
+read --all (&myvar)  # sets $myvar
+
+# block 32
+# The IFS= idiom doesn't work in YSH, because of dynamic scope!
+while IFS= read -r line; do
+  echo $line
+done
+
+# block 33
+while read --raw-line {
+  echo $_reply
+}
+# this reads a byte at a time, unbuffered, like shell
+
+# block 34
+for line in (io.stdin) {
+  echo $line
+}
+# this reads buffered lines, which is much faster
+
+# block 35
+read -n 3            # slow because it respects -d delim
+                     # also strips whitespace
+
+# block 36
+read -N 3            # good behavior, but easily confused with -n
+
+# block 37
+read --num-bytes 3           # sets $_reply
+read --num-bytes 3 (&myvar)  # sets $myvar
+
+# block 38
+# Obscure syntax that bash accepts, but not other shells
+read -r -d '' myvar
+
+# block 39
+read -0 (&myvar)
+
+# block 40
+set -o errexit  
+shopt -s dotglob
+
+# block 41
+shopt --set errexit
+shopt --set dotglob
+
+# block 42
+read -0 record < file.bin
+echo $record
+
+# block 43
+read -0 (&myvar) < file.bin
+echo $record
+
+# block 44
+test -d /tmp
+test -d / && test -f /vmlinuz
+
+shopt -u extglob
+
+# block 45
+test --dir /tmp
+test --dir / && test --file /vmlinuz
+
+shopt --unset extglob
+
+# block 46
+( cd /tmp; echo $PWD )  # subshell is unnecessary (and limited)
+
+# block 47
+pushd /tmp
+echo $PWD
+popd
+
+# block 48
+cd /tmp {
+  echo $PWD
+}
+
+# block 49
+echo 1 > out.txt   
+echo 2 >> out.txt  # appending is less efficient
+                   # because open() and close()
+
+# block 50
+{ echo 1
+  echo 2
+} > out.txt
+
+# block 51
+redir > out.txt {
+  echo 1
+  echo 2
+}
+
+# block 52
+set +o errexit
+myfunc  # without error checking
+set -o errexit
+
+# block 53
+shopt --unset errexit {
+  myfunc
+}
+
+# block 54
+( cd /tmp; rm *.sh )
+
+# block 55
+forkwait {
+  cd /tmp
+  rm *.sh
+}
+
+# block 56
+cd /tmp {  # no process created
+  rm *.sh
+}
+
+# block 57
+myfunc &
+
+{ sleep 1; echo one; sleep 2; } &
+
+# block 58
+fork { myfunc }
+
+fork { sleep 1; echo one; sleep 2 }
+
+# block 59
+f() {
+  local src=$1
+  local dest=${2:-/tmp}
+
+  cp "$src" "$dest"
+}
+
+# block 60
+proc f(src, dest='/tmp') {   # Python-like default values
+  cp $src $dest
+}
+
+# block 61
+f() {
+  local first=$1
+  shift
+
+  echo $first
+  echo "$@"
+}
+
+# block 62
+proc f(first, @rest) {  # @ means "the rest of the arguments"
+  write -- $first
+  write -- @rest        # @ means "splice this array"
+}
+
+# block 63
+proc p {
+  cp -- @ARGV /tmp
+}
+
+# block 64
+f() {
+  local in=$1
+  local -n out=$2
+
+  out=PREFIX-$in
+}
+
+myvar='init'
+f zzz myvar         # assigns myvar to 'PREFIX-zzz'
+
+# block 65
+proc f(in, :out) {  # : is an out param, i.e. a string "reference"
+  setref out = "PREFIX-$in"
+}
+
+var myvar = 'init'
+f zzz :myvar        # assigns myvar to 'PREFIX-zzz'.
+                    # colon is required
+
+# block 66
+bar() {
+  echo $foo_var  # looks up the stack
+}
+
+foo() {
+  foo_var=x
+  bar
+}
+
+foo
+
+# block 67
+proc bar {
+  echo $foo_var  # error, not defined
+}
+
+# block 68
+# All of these are common idioms, with caveats
+BASE_DIR=$(dirname $0)/..
+
+BASE_DIR=$(dirname ${BASH_SOURCE[0]})/..
+
+BASE_DIR=$(cd $($dirname $0)/.. && pwd)
+
+BASE_DIR=$(dirname (dirname $(readlink -f $0)))
+
+source $BASE_DIR/lib/foo.sh
+
+# block 69
+const BASE_DIR = "$this_dir/.."
+
+source $BASE_DIR/lib/foo.sh
+
+# Or simply:
+source $_this_dir/../lib/foo.sh
+
+# block 70
+# libfoo.sh
+if test -z "$__LIBFOO_SH"; then
+  return
+fi
+__LIBFOO_SH=1
+
+# block 71
+# libfoo.sh
+module libfoo.sh || return 0
+
+# block 72
+deploy() {
+  echo ...
+}
+"$@"
+
+# block 73
+proc deploy() {
+  echo ...
+}
+runproc @ARGV  # gives better error messages
+
+# block 74
+mkdir /tmp/dest && cp foo /tmp/dest
+
+# block 75
+mkdir /tmp/dest
+cp foo /tmp/dest
+
+# block 76
+ls /bad || true  # OK because ls is external
+myfunc || true   # suffers from the "Disabled errexit Quirk"
+
+# block 77
+try { ls /bad }
+try { myfunc }
+
+# block 78
+# set -e is enabled earlier
+
+set +e
+mycommand  # this ignores errors when mycommand is a function
+status=$?  # save it before it changes
+set -e
+
+echo $status
+
+# block 79
+try {
+  mycommand
+}
+echo $[_error.code]
+
+# block 80
+if ! cp foo /tmp {
+  echo 'error copying'  # any non-zero status
+}
+
+if ! test -d /bin {
+  echo 'not a directory'
+}
+
+# block 81
+try {
+  cp foo /tmp
+}
+if failed {  # shortcut for (_error.code !== 0)
+  echo 'error copying'
+}
+
+# block 82
+if myfunc; then  # errors not checked in body of myfunc
+  echo 'success'
+fi
+
+# block 83
+if $0 myfunc; then  # invoke a new shell
+  echo 'success'
+fi
+
+"$@"  # Run the function $1 with args $2, $3, ...
+
+# block 84
+try {
+  myfunc  # doesn't abort
+}
+if failed {
+  echo 'success'
+}
+
+# block 85
+if ps | grep python; then
+  echo 'found'
+fi
+
+# block 86
+try {
+  ps | grep python
+}
+if failed {
+  echo 'found'
+}
+
+# You can also examine the status of each part of the pipeline
+if (_pipeline_status[0] !== 0) {
+  echo 'ps failed'
+}
+
+# block 87
+if ! comm <(sort left.txt) <(sort right.txt); then
+  echo 'error'
+fi
+
+# block 88
+try {
+  comm <(sort left.txt) <(sort right.txt)
+}
+if failed {
+  echo 'error'
+}
+
+# You can also examine the status of each process sub
+if (_process_sub_status[0] !== 0) {
+  echo 'first process sub failed'
+}
+
+# block 89
+try {
+  var x = 42 / 0
+  echo "result is $[42 / 0]"
+}
+if failed {
+  echo 'divide by zero'
+}
+
+# block 90
+if grep 'class' *.py {       
+  echo 'found'               # status 0 means found
+} else {
+  echo 'not found OR ERROR'  # any non-zero status
+}
+
+# block 91
+if boolstatus grep 'class' *.py {  # may abort
+  echo 'found'               # status 0 means found
+} else {
+  echo 'not found'           # status 1 means not found
+}
+
+# block 92
+try {
+  grep 'class' *.py
+}
+case (_error.code) {
+  (0)    { echo 'found' }
+  (1)    { echo 'not found' }
+  (else) { echo 'fatal' }
+}
+
+# block 93
+export PYTHONPATH=.  # export is disabled in YSH
+
+# block 94
+setglobal ENV.PYTHONPATH = '.'  
+
+# block 95
+PYTHONPATH=. myscript.py
+
+# block 96
+local mystr=foo
+mystr='new value'
+
+local myint=42  # still a string in shell
+
+# block 97
+var mystr = 'foo'
+setvar mystr = 'new value'
+
+var myint = 42  # a real integer
+
+# block 98
+x=$(( 1 + 2*3 ))
+(( x = 1 + 2*3 ))
+
+# block 99
+setvar x = 1 + 2*3
+
+# block 100
+(( i++ ))  # interacts poorly with errexit
+i=$(( i+1 ))
+
+# block 101
+setvar i += 1  # like Python, with a keyword
+
+# block 102
+local -a myarray=(one two three)
+myarray[3]='THREE'
+
+# block 103
+var myarray = :| one two three |
+setvar myarray[3] = 'THREE'
+
+var same = ['one', 'two', 'three']
+var typed = [1, 2, true, false, null]
+
+# block 104
+local -A myassoc=(['key']=value ['k2']=v2)
+myassoc['key']=V
+
+# block 105
+# keys don't need to be quoted
+var myassoc = {key: 'value', k2: 'v2'}
+setvar myassoc['key'] = 'V'
+
+# block 106
+local x=${a[i-1]}
+x=${a[i]}
+
+local y=${A['key']}
+
+# block 107
+var x = a[i-1]
+setvar x = a[i]
+
+var y = A['key']
+
+# block 108
+if (( x > 0 )); then
+  echo 'positive'
+fi
+
+# block 109
+if (x > 0) {
+  echo 'positive'
+}
+
+# block 110
+echo flag=$((1 + a[i] * 3))  # C-like arithmetic
+
+# block 111
+echo flag=$[1 + a[i] * 3]    # Arbitrary YSH expressions
+
+# Possible, but a local var might be more readable
+echo flag=$['1' if x else '0']
+
+# block 112
+local pat='[[:digit:]]+'
+if [[ $x =~ $pat ]]; then
+  echo 'number'
+fi
+
+# block 113
+if (x ~ /digit+/) {
+  echo 'number'
+}
+
+# block 114
+var pat = / digit+ /
+if (x ~ pat) {
+  echo 'number'
+}
+
+# block 115
+if [[ $x =~ foo-([[:digit:]]+) ]] {
+  echo "${BASH_REMATCH[1]}"  # first submatch
+}
+
+# block 116
+if (x ~ / 'foo-' <capture d+> /) {   # <> is capture
+  echo $[_group(1)]                  # first submatch
+}
+
+# block 117
+if [[ $x == *.py ]]; then
+  echo 'Python'
+fi
+
+# block 118
+if (x ~~ '*.py') {
+  echo 'Python'
+}
+
+# block 119
+case $x in
+  *.py)
+    echo Python
+    ;;
+  *.sh)
+    echo Shell
+    ;;
+esac
+
+# block 120
+case $x {          # curly braces
+  (*.py)           # balanced parens
+    echo 'Python'
+    ;;
+  (*.sh)
+    echo 'Shell'
+    ;;
+}
+

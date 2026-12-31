@@ -1,0 +1,46 @@
+# _tmp/code-blocks/doc/old/ysh-builtins.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+var a = :| 1 '2 two' |
+append :a three four
+echo @a  # prints 4 lines
+
+# block 1
+setvar a = :| @a three four |
+
+# block 2
+var s = 'foo'
+setvar s = "${s}suffix"
+
+# block 3
+# this replaces an awkward idiom with eval I've seen a lot
+shopt -u errexit {  # TODO: --unset
+   false
+   echo "temporary disable an option"
+} 
+
+# generalizes the 'NAME=value command' syntax and the 'env' prefix helps parsing
+env PYTHONPATH=. {
+  ./foo.py
+  ./bar.py
+}
+
+# replaces sleep 5 &
+fork { sleep 5 }
+
+# replaces () syntax so we can use it for something else.
+forkwait { echo subshell; sleep 5 }
+
+# Probably used for a "syntactic pun" of Python-like "import as" functionality
+
+use lib foo.sh {
+  myfunc
+  myalias otherfunc
+}
+
+# block 4
+cd /tmp {
+  echo $PWD  # prints /tmp
+}
+echo $PWD  # prints the original directory
+

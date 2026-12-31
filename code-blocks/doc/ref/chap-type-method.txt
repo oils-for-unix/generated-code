@@ -1,0 +1,446 @@
+# _tmp/code-blocks/doc/ref/chap-type-method.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+var x
+= x  # => (Null)   null
+
+# block 1
+= 42 === 42  # => true
+
+# block 2
+= 42 === 3  # => false
+
+# block 3
+var mystr = 'mystr'
+
+# block 4
+= mystr.replace('OSH', 'YSH')
+
+# block 5
+= mystr.replace(/ d+ /, "<redacted>")  # => "code is <redacted>"
+
+# block 6
+var mystr = '1989-06-08'
+var pat = / <capture d{4}> '-' <capture d{2}> '-' <capture d{2}> /
+= mystr.replace(pat, ^"Year: $1, Month: $2, Day: $3")
+
+# block 7
+= mystr.replace(/ <capture digit{4} as year : int> /, ^"$[year + 1]")
+
+# block 8
+var mystr = "replace with mystr.replace()"
+= mystr.replace(/ alpha+ '.' alpha+ '()' /, ^"<code>$0</code>")
+# => "replace with <code>mystr.replace()</code>"
+
+# block 9
+var myvar = 'zz'
+= mystr.replace(/ <capture alpha+> /, ^"$1 and $myvar")
+
+# block 10
+var mystr = "bob has a friend named bob"
+= mystr.replace("bob", "Bob", count=1)   # => "Bob has a friend named bob"
+= mystr.replace("bob", "Bob", count=-1)  # => "Bob has a friend named Bob"
+
+# block 11
+= b'YSH123'.startsWith(b'YSH')  # => true
+= b'123YSH'.startsWith(b'YSH')  # => false
+= b'123YSH'.startsWith(/ d+ /)  # => true
+= b'YSH123'.startsWith(/ d+ /)  # => false
+
+# block 12
+= b'\yce\ya3'                 # => (Str)   "Σ"
+= 'Σ'.startsWith(b'\yce')     # => true
+= 'Σ'.endsWith(b'\ya3')       # => true
+
+# block 13
+= b'123YSH'.endsWith('YSH')   # => true
+= b'YSH123'.endsWith(/ d+ /)  # => true
+
+# block 14
+= 'xxxYSHxxx'.trim('xxx')      # => 'YSH'
+= 'xxxYSH   '.trim('xxx')      # => 'YSH   '
+= '   YSHxxx'.trim('xxx')      # => '   YSH'
+= '   YSH   '.trim('xxx')      # => '   YSH   '
+
+# block 15
+= '123YSH456'.trim(/ d+ /)     # => 'YSH'
+
+# block 16
+= b' YSH\n'.trim()             # => 'YSH'
+
+# block 17
+= b' YSH\n'   .trimStart()        # => b'YSH\n'
+= b'xxxYSHxxx'.trimStart('xxx')   # =>  'YSHxxx'
+= b'123YSH456'.trimStart(/ d+ /)  # =>  'YSH456'
+
+# block 18
+= b' YSH\n'   .trimEnd()          # => ' YSH'
+= b'xxxYSHxxx'.trimEnd('xxx')     # => 'xxxYSH'
+= b'123YSH456'.trimEnd(/ d+ /)    # => '123YSH'
+
+# block 19
+var m = 'hi world'.search(/[a e i o u]/)  # search for vowels
+= m.start(0)  # => index 1, matching 'i'
+
+var m = 'hi world'.search(/'foo'/)
+= m           # => null
+
+# block 20
+var m = 'hi world'.search(/[a e i o u]/, pos=3)
+= m.start(0)  # => index 4, matching 'o'
+
+var m = 'hi world'.search(/[a e i o u]/, pos=5)
+= m           # => null, no more matches
+
+# block 21
+var m = 'ale'.leftMatch(/[a e i o u]/)
+= m.start(0)  # => index 0 for 'a'
+
+var m = 'hi world'.leftMatch(/[a e i o u]/)
+= m           # => null, because 'h' is not a vowel
+
+# block 22
+var m = 'hi world'.leftMatch(/[a e i o u]/, pos=1)
+= m.start(0)  # => index 1, matching 'i'
+
+var m = 'hi world'.leftMatch(/[a e i o u]/, pos=3)
+= m           # null, because 'w' is not a vowel
+
+# block 23
+pp ('a;b;;c'.split(';'))       # => ["a", "b", "", "c"]
+pp ('a<>b<>c<d'.split('<>'))   # => ["a", "b", "c<d"]
+pp ('🌞🌝🌞🌝🌞'.split('🌝'))  # => ["🌞", "🌞", "🌞"]
+
+# block 24
+pp ('a b  cd'.split(/ space+ /))   # => ["a", "b", "cd"]
+pp ('a,b;c'.split(/ ',' | ';' /))  # => ["a", "b", "c"]
+
+# block 25
+pp ('a;b;;c'.split(';', count=2))   # => ["a", "b", ";c"]
+pp ('a;b;;c'.split(';', count=-1))  # => ["a", "b", "", "c"]
+
+# block 26
+var s = u'foo\nbar\n'  # 2 lines
+= s.lines()            # => ['foo', 'bar']
+
+# block 27
+var s = b'foo\y00bar\y00'  # 2 lines terminated by NUL
+= s.lines(eol=\y00)        # => ['foo', 'bar']
+
+# block 28
+var m = '10:59'.search(/ ':' <capture d+> /)
+echo $[m.group(0)]  # => ':59'
+echo $[m.group(1)]  # => '59'
+
+# block 29
+var m = '10:59'.search(/ ':' <capture d+ as minute> /)
+
+# block 30
+echo $[m.group('minute')]  # => '59'
+
+# block 31
+var m = '10:59'.search(/ ':' <capture d+ as minute> /)
+echo $[m.start(0)]         # => position 2 for ':59'
+echo $[m.start(1)]         # => position 3 for '59'
+
+echo $[m.start('minute')]  # => position 3 for '59'
+
+# block 32
+var m = '10:59'.search(/ ':' <capture d+ as minute> /)
+echo $[m.end(0)]         # => position 5 for ':59'
+echo $[m.end(1)]         # => position 5 for '59'
+
+echo $[m.end('minute')]  # => 5 for '59'
+
+# block 33
+var fruits = :|apple banana pear|
+call fruits->append('orange')
+echo @fruits  # => apple banana pear orange
+
+# block 34
+var fruits = :|apple banana pear orange|
+var last = fruits->pop()  # 'orange' is removed AND returned
+echo $last                # => orange
+echo @fruits              # => apple banana pear
+
+# block 35
+var foods = :|cheese chocolate|
+var fruits = :|apple banana|
+call foods->extend(fruits)
+echo @foods  # => cheese chocolate apple banana
+
+# block 36
+var names = :| Jane Peter Joana Sam |
+echo $[names.indexOf('Sam')]    # => 3
+echo $[names.indexOf('Simon')]  # => -1
+
+# block 37
+var hills = :| pillar glaramara helvellyn |
+call hills->insert(1, 'raise')
+echo @hills  # => pillar raise glaramara helvellyn
+
+# block 38
+var names = :| Sam Alice Sam Sam |
+echo $[names.lastIndexOf('Sam')]    # => 3
+echo $[names.lastIndexOf('Simon')]  # => -1
+
+# block 39
+var lakes = :| coniston derwent wast |
+call lakes->remove('wast')
+echo @lakes  # => coniston derwent
+
+# block 40
+var fruits = :|apple banana pear|
+call fruits->reverse()
+echo @fruits  # => pear banana apple
+
+# block 41
+var fruits = :|apple banana pear|
+call fruits->clear()
+echo $[len(fruits)]  # => 0
+
+# block 42
+var mydict = {}
+
+# block 43
+var book = {
+  title: 'The Histories',
+  author: 'Herodotus',
+}
+= book
+# => (Dict)   {title: 'The Histories', author: 'Herodotus'}
+
+call book->erase('author')
+= book
+# => (Dict)   {title: 'The Histories'}
+
+# repeating the erase call does not cause an error
+call book->erase('author')
+= book
+# => (Dict)   {title: 'The Histories'}
+
+# block 44
+var mydict = {a: [1]}
+= mydict
+# => (Dict)   {a: [1]}
+
+call mydict->append('a', 2)
+= mydict
+# => (Dict)   {a: [1, 2]}
+
+call mydict->append('a', 'b')
+= mydict
+# => (Dict)   {a: [1, 2, 'b']}
+
+# block 45
+call mydict->append('b', 1)
+= mydict
+# => (Dict)   {a: [1, 2, 'b'], b: [1]}
+
+call mydict->append('c', [1,2])
+= mydict
+# => (Dict)   {a: [1, 2, 'b'], b: [1], c: [[1,2]]}
+
+# block 46
+var mydict = {
+  a: 1,
+  b: 3.14,
+}
+
+= mydict # => (Dict)   {a: 1, b: 3.14}
+
+call mydict->inc('a', 2)
+= mydict # => (Dict)   {a: 3, b: 3.14}
+
+call mydict->inc('b', -2)
+= mydict # => (Dict)   {a: 3, b: 1.14}
+
+# block 47
+call mydict->inc('c', 1.5)
+= mydict # => (Dict)   {a: 3, b: 1.14, c: 1.5}
+
+# block 48
+var d = {a: 2, b: 3}
+var other = {a: 42}
+call d->update(other)
+= d # => (Dict)   {a: 42, b:3}
+
+# block 49
+var d = {key: 'val'}
+= len(d)  # => 1
+call d->clear()
+= len(d)  # => 0
+
+# block 50
+proc p (; out) {
+  call out->setValue('hi')
+}
+
+var x
+p (&x)
+echo x=$x  # => x=hi
+
+# block 51
+var bound2 = [] -> append
+
+# block 52
+proc myInvoke (word_param; self, int_param) {
+  echo "sum = $[self.x + self.y + int_param]"
+}
+
+# block 53
+var methods = Object(null, {__invoke__: myInvoke})
+var invokable_obj = Object(methods, {x: 1, y: 2})
+
+# block 54
+invokable_obj myword (3)
+# sum => 6
+
+# block 55
+func mymethod(self) { 
+  return (42)
+}
+var methods = Obj.new({methodName: mymethod}, null)
+var instance = Obj.new({x: 3, y: 4}, methods)
+
+# block 56
+var t = Dict[Str, Int]
+assert [t is Dict[Str, Int]]  # always evaluates to the same instance
+
+# block 57
+proc my-cd (dest; ; ; block) {
+  pushd $dest
+  call io->eval(block, in_captured_frame=true)
+  popd
+}
+proc my-where (; predicate) {
+  for line in (io.stdin) {
+    # dummy implementation that doesn't use predicate
+    write -- $line
+  }
+}
+
+# block 58
+var block = ^(echo $PWD; ls *.txt)
+
+# block 59
+my-cd /tmp { 
+  echo $PWD
+}
+
+# block 60
+# define a proc
+proc p ( ; ; ; block) {
+  = block.sourceCode()
+}
+
+# call it with a literal block, getting the source code
+p { echo hi }  # => { location_str:        "[stdin]",
+               #      location_start_line: 1,
+               #      code_str:            "echo hi\n" }
+
+# block 61
+var cmd = ^(echo hi)
+= cmd.sourceCode()  # => null
+
+# block 62
+var expr = ^[42 + a[i]]
+
+# block 63
+var s = "foo".replace('o', ^"-$0-")
+echo $s  # => f-o--o-
+
+# block 64
+ls | my-where [size > 42]
+
+# block 65
+ls | my-where (^[size > 42])  # same as syntax 1
+
+# block 66
+seq 3 | for line in (io.stdin) {
+   echo "+$line"
+}
+# =>
+# +1
+# +2
+# +3
+
+# block 67
+var cmd = ^(echo hi)
+call io->eval(cmd)  # => hi
+
+# block 68
+var cmd = ^(echo "zero $0, one $1, named $x")
+call io->eval(cmd, dollar0="z", pos_args=['one'], vars={x: "x"})
+# => zero z, one one, named x
+
+# block 69
+call io->eval(cmd, pos_args=['one'], in_captured_frame=true)
+
+# block 70
+my-cd /tmp {           # my-cd is a proc, which pushes a new stack frame
+  var listing = $(ls)  # This variable is created in the captured frame
+}
+echo $listing          # It's still visible after the proc returns
+
+# block 71
+var x = 10  # captured
+var cmd = ^(var a = 42; var hidden_ = 'h'; var b = x + 1; )
+
+var d = io->eval(cmd, to_dict=true)
+
+pp (d)  # => {a: 42, b: 11}
+
+# block 72
+var i = 42
+var expr = ^[i + 1] 
+
+= io->evalExpr(expr)  # => 43
+
+# block 73
+var expr = ^["zero $0, one $1, named $x"]
+var s = io->evalExpr(expr, dollar0="z", pos_args=['one'], vars={x: "x"})
+echo $s  # => zero z, one one, named x
+
+# block 74
+var c = ^(echo hi)
+var stdout_str = io.captureStdout(c)  # => "hi"
+
+# block 75
+try {
+  var s = io.captureStdout(c)
+}
+
+# block 76
+var c = ^(echo out; echo err >&2)
+var r = io.captureAll(c)  # => {stdout: b'out\n', stderr: b'err\n', status: 0}
+
+# block 77
+func renderPrompt(io) {
+  var parts = []
+  call parts->append(io.promptVal('w'))  # pass 'w' for \w
+  call parts->append(io.promptVal('$'))  # pass '$' for \$
+  call parts->append(' ')
+  return (join(parts))
+}
+
+# block 78
+= io.glob('*.py')  # => (List) ['__init__.py']
+
+# block 79
+= io.libcGlob('*.py')  # => (List) ['__init__.py']
+
+# block 80
+proc p {
+  var frame
+  setvar frame = vm.getFrame(0)   # global frame
+  setvar frame = vm.getFrame(1)   # first frame pushed on the global frame
+
+  setvar frame = vm.getFrame(-1)  # the current frame, aka local frame
+  setvar frame = vm.getFrame(-2)  # the calling frame
+}
+p
+
+# block 81
+= vm.id({})  # => (Int)  123
+

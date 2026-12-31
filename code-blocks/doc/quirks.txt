@@ -1,0 +1,38 @@
+# _tmp/code-blocks/doc/quirks.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+x=()  # indexed by integers
+
+# block 1
+declare -A x=()  # indexed by strings, because of -A
+
+# block 2
+declare -a x=(one two)  # set elements
+declare -a x=(['k']=v)  # set an element to the index $((k))
+declare -A x=(['k']=v)  # set an element to the key 'k'
+
+# block 3
+declare -A x=(key value)  # Error in osh
+
+# block 4
+declare x=(one two)  # creates an indexed array
+declare x=(['k']=v)  # creates an indexed array
+
+# block 5
+declare -A x=()  # indexed by strings, because of -A
+
+# block 6
+declare x=(one two)  # indexed array
+declare x=(['k']=v)  # associative array
+
+# block 7
+declare -a x=(one two)  # indexed array
+declare -A x=(['k']=v)  # associative array
+
+# block 8
+declare -A x=(one two)  # inconsistent
+declare -a x=(['k']=v)  # inconsistent
+
+# block 9
+echo hi | cat
+

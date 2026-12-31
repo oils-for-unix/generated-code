@@ -1,0 +1,84 @@
+# _tmp/code-blocks/doc/ref/chap-special-var.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+proc p {    # open proc, ARGV is swithout signature
+  echo @ARGV
+}
+p a b c  # => a b c
+
+# block 1
+proc p () {  # closed proc
+  echo @ARGV
+}
+
+# block 2
+var x = ENV.PYTHONPATH
+echo $[ENV.SSH_AUTH_SOCK]
+setglobal ENV.PYTHONPATH = '.'
+
+# block 3
+setglobal ENV.PYTHONPATH = '.'
+./foo.py
+./bar.py
+
+# block 4
+PYTHONPATH=. ./foo.py
+./bar.py               # unaffected
+
+# block 5
+= keys(__sh_function__)        # enumerate all shell functions
+
+= get(__sh_function__, 'f')    # get a value of type Proc
+
+= __sh_function__ => get('f')  # synonym for the above
+
+# block 6
+try {
+  ls /tmp
+}
+echo "status is $[_error.code]"
+
+# block 7
+try {
+  echo $[toJson( /d+/ )]  # invalid Eggex type
+}
+echo "failed: $[_error.message]"  # => failed: Can't serialize ...
+
+# block 8
+read --all < foo.txt
+= _reply  # => 'contents of file'
+
+json read < foo.json
+= _reply  # => (Dict)  {}
+
+# block 9
+source $LIB_OSH/two.sh    
+
+# block 10
+source $LIB_YSH/yblocks.ysh
+
+# block 11
+ $@  $*            all arguments
+ $0 ... $9 ${10}   each argument
+ $#                the number of arguments
+ $?                last exit status
+ $-
+ $$                PID of shell (does not change when shell forks)
+ $!                ID of last job started, with & or bg
+
+# block 12
+GLOBIGNORE='*.txt'        # Ignore all .txt files
+echo *                    # Shows all files except *.txt
+
+GLOBIGNORE='*.o:*.h'      # Ignore .o and .h files (colon-separated)
+echo hello*
+
+GLOBIGNORE='dist/*:node_modules/*'  # Ignore directory contents
+echo */*
+
+GLOBIGNORE='.:..'         # Match dotfiles, but filter . and ..
+echo .*                   # Shows .env, .gitignore, etc. (not . or ..)
+
+# block 13
+read < myfile
+

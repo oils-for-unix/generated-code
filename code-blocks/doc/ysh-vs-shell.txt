@@ -1,0 +1,27 @@
+# _tmp/code-blocks/doc/ysh-vs-shell.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+[[ $x =~ $pat ]]
+
+x=$(( x + 1 ))
+(( x = x + 1 ))
+let x=x+1
+
+declare -A assoc=(['k1']=v1 ['k2']=v2)
+
+# block 1
+if (x > 0) {
+  echo 'positive'
+}
+
+# block 2
+shopt --unset errexit {
+  rm /tmp/*
+  rm /etc/*
+}
+
+# block 3
+shvar PATH=. {
+  my-command /tmp
+}
+

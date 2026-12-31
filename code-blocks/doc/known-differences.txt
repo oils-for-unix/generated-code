@@ -1,0 +1,156 @@
+# _tmp/code-blocks/doc/known-differences.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+echo $(( code ))  # dynamic parsing and evaluation in bash, mksh, zsh
+
+unset $code
+
+printf -v $code hi
+
+echo ${!code}
+
+# block 1
+"${SETUP_STATE[$err.cmd]}"
+
+# block 2
+"${SETUP_STATE["$err.cmd"]}"
+
+# block 3
+$((cd / && ls))
+
+# block 4
+$( (cd / && ls) )   # Valid but usually doesn't make sense.
+$({ cd / && ls; })  # Use {} for grouping, not ().  Note trailing ;
+$(cd / && ls)       # Even better
+
+# block 5
+if ((test -f a || test -f b) && grep foo c); then
+  echo ok
+fi
+
+# block 6
+if ( (test -f a || test -f b) && grep foo c); then
+  echo ok
+fi
+
+# block 7
+if { test -f a || test -f b; } && grep foo c; then
+  echo ok
+fi
+
+# block 8
+a=$(cat <<EOF
+abc
+EOF)
+
+a=$(cat <<EOF
+abc
+EOF  # this is not a comment; it makes the EOF delimiter invalid
+)
+
+# block 9
+a=$(cat <<EOF
+abc
+EOF
+)  # this is actually a comment
+
+# block 10
+a[1 + 2 * 3]=value
+
+# block 11
+a[1+2*3]=value
+
+# block 12
+b=break
+while true; do
+  $b  # doesn't break in OSH
+done
+
+# block 13
+{a,b}{        # what does the second { mean?
+{a,b}{1...3}  # 3 dots instead of 2
+
+# block 14
+{a,b}\{
+{a,b}\{1...3\}
+
+# block 15
+echo [[]
+echo []]
+
+# block 16
+echo [\[]
+echo [\]]
+
+# block 17
+declare -a array=('' foo)
+if [[ -v array[1] ]]; then
+  echo 'exists'
+fi  # => exists
+
+# block 18
+declare -A assoc=([key]=value)
+if [[ -v assoc['key'] ]]
+  echo 'exists'
+fi  # => exists
+
+# block 19
+if [[ "${assoc['key']:+exists}" ]]; then
+  echo 'exists'
+fi  # => exists
+
+# block 20
+var d = { key: 42 }
+if ('key' in d) {
+  echo 'exists'
+}  # => exists
+
+# block 21
+echo ${undef:-"$@"}
+
+# block 22
+echo ${undef:-$@}
+
+# block 23
+declare -A assoc     # unset cell that will LATER be an assoc array
+declare -A assoc=()  # empty associative array
+
+# block 24
+local indexed=(foo bar)
+local -a indexed=(foo bar)            # -a is redundant
+echo ${indexed[1]}                    # bar
+
+local -A assoc=(['one']=1 ['two']=2)  # -A is necessary
+echo ${assoc['one']}                  # 1
+
+# block 25
+local -A x=(foo bar)                  # -A disagrees with literal
+local -a y=(['one']=1 ['two']=2)      # -a disagrees with literal
+
+# block 26
+vars='a=b x=y'
+touch foo=bar.py spam=eggs.py
+
+declare $vars *.py       # assigns at least 4 variables
+echo $a       # b
+echo $x       # y
+echo $foo     # bar.py
+echo $spam    # eggs.py
+
+# block 27
+$ echo hi | read x
+$ echo x=$x
+x=hi  # empty in bash unless shopt -s lastpipe
+
+# block 28
+$ ls | wc -l
+42
+
+# block 29
+alias left='{'
+left echo hi; }
+
+# block 30
+alias a=
+a (( var = 0 ))
+

@@ -1,0 +1,84 @@
+# _tmp/code-blocks/doc/ref/chap-ysh-cmd.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+const c = 'mystr'        # equivalent to readonly c=mystr
+const pat = / digit+ /   # an eggex, with no shell equivalent
+
+# block 1
+var s = 'mystr'        # equivalent to declare s=mystr
+var pat = / digit+ /   # an eggex, with no shell equivalent
+
+# block 2
+var flag, i = parseArgs(spec, ARGV)
+
+var x, y = 42, 43
+
+# block 3
+var x, y  # implicitly initialized to null
+
+# block 4
+setvar gFoo = 'mutable'
+
+# block 5
+proc p {
+  var x = 42
+  setvar x = 43
+}
+
+# block 6
+setvar a[42] = 'foo'
+
+# block 7
+setvar d['key'] = 43
+setvar d.key = 43  # same thing
+
+# block 8
++=   -=   *=   /=   **=   //=   %=
+&=   |=   ^=   <<=   >>=
+
+# block 9
+setvar x += 2  # increment by 2
+
+setvar a[42] *= 2  # multiply by 2
+
+setvar d.flags |= 0b0010_000  # set a flag
+
+# block 10
+oil$ = 1 + 2*3
+(Int)   7
+
+# block 11
+var x = :| one two |
+call x->append('three')
+call x->append(['typed', 'data'])
+
+# block 12
+proc my-cp (src, dest) {
+  cp --verbose --verbose $src $dest
+}
+
+# block 13
+proc p (
+  w1, w2, ...rest_words;
+  t1, t2, ...rest_typed;
+  n1, n2, ...rest_named;
+  block) {
+
+  = w1
+  = t1
+  = n1
+  = block
+}
+
+# block 14
+func add(x, y) {
+  return (x + y)
+}
+
+echo $[add(3, 2)]  # => 5
+
+# block 15
+func inc(x) {
+  return (x + 1)
+}
+

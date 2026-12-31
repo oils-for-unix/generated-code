@@ -1,0 +1,246 @@
+# _tmp/code-blocks/doc/hay.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+# cpython.hay -- A package definition
+
+hay define Package/TASK  # define a tree of Hay node types
+
+Package cpython {        # a node with attributes, and children
+
+  version = '3.9'
+  url = 'https://python.org'
+
+  TASK build {           # a child node, with YSH code
+    ./configure
+    make
+  }
+}
+
+# block 1
+{ "type": "Package",
+  "args": [ "cpython" ],
+  "attrs": { "version": "3.9", "url": "https://python.org" },
+  "children": [
+     { "type": "TASK",
+       "args": [ "build" ],
+       "code_str": "  ./configure\n  make\n"
+     }
+  ]
+}
+
+# block 2
+TASK build {
+  ./configure
+  make
+}
+# =>
+# ... {"code_str": "  ./configure\n  make\n"}
+
+# block 3
+Package cpython {
+  version = '3.9'
+}
+# =>
+# ... {"attrs": {"version": "3.9"}} ...
+
+# block 4
+cd /tmp {  # run in a new directory
+  echo $PWD
+}
+
+# block 5
+# The source may be "cpython.hay"
+FileResult = (source Str, children List[NodeResult])
+
+NodeResult =
+  # package cpython { version = '3.9' }
+  Attr (type                Str,
+        args                List[Str],
+        attrs               Map[Str, Any],
+        children            List[NodeResult])
+
+  # TASK build { ./configure; make }
+| Shell(type                Str,
+        args                List[Str],
+        location_str        Str,
+        location_start_line Int,
+        code_str            Str)
+
+# block 6
+# myscript.ysh
+
+hay define Rule
+
+Rule mylib.o {
+  inputs = ['mylib.c']
+
+  # not recommended, but allowed
+  echo 'hi'
+  ls /tmp/$(whoami)
+}
+
+echo 'bye'  # other shell code
+
+const result = _hay()
+json write (result)
+
+# block 7
+# my-config.hay
+
+Rule mylib.o {
+  inputs = ['mylib.c']
+}
+
+echo 'hi'  # allowed for debugging
+# ls /tmp/$(whoami) would fail due to restrictions on hay evaluation
+
+# block 8
+# my-evaluator.ysh
+
+hay define Rule  # node types for the file
+const h = parseHay('build.hay')
+const result = evalHay(h)
+
+json write (result)
+# =>
+# {
+#   "children": [
+#     { "type": "Rule",
+#       "args": ["mylib.o"],
+#       "attrs": {"inputs": ["mylib.c"]}
+#     }
+#   ]
+# }
+
+# block 9
+hay define Rule
+
+hay eval :result {  # assign to the variable 'result'
+  Rule mylib.o {
+    inputs = ['mylib.c']
+  }
+}
+
+json write (result)  # same as above
+
+# block 10
+Service auth.example.com {    # node taking a block
+  if (variant === 'local') {  # condition
+    port = 8001
+  } else {
+    port = 80
+  }
+}
+
+# block 11
+Service web {               # node
+  root = '/home/www'
+}
+
+if (variant === 'local') {  # condition
+  Service auth-local {      # node
+    port = 8001
+  }
+}
+
+# block 12
+Rule foo.o {   # node
+  inputs = []  # populate with all .cc files except one
+
+  # variables ending with _ are "hidden" from block evaluation
+  for name_ in *.cc {
+    if (name_ !== 'skipped.cc') {
+      call inputs->append(name_)
+    }
+  }
+}
+
+# block 13
+for name_ in *.cc {                # loop
+  Rule $(basename $name_ .cc).o {  # node
+    inputs = [name_]
+  }
+}
+
+# block 14
+proc myrule(name) {
+  Rule dbg/$name.o {      # node
+    inputs = ["$name.c"]
+    flags = ['-O0']
+  }
+
+  Rule opt/$name.o {      # node
+    inputs = ["$name.c"]
+    flags = ['-O2']
+  }
+}
+
+myrule foo  # call proc
+myrule bar  # call proc
+
+# block 15
+proc set-port (port_num; out) {
+  call out->setValue("localhost:$port_num")
+}
+
+Service foo {        # node
+  set-port 80 (&p1)  # call proc
+  set-port 81 (&p2)  # call proc
+}
+
+# block 16
+./my-evaluator.ysh my-config.hay | json read (&result)
+
+# block 17
+ysh --location-str 'foo.hay' --location-start-line 42 -- stage2.ysh
+
+# block 18
+var results = []
+for path in myconfig.d/*.hay {
+  const code = parseHay(path)
+  const result = eval(hay)
+  call results->append(result)
+}
+
+# Now iterate through results
+
+# block 19
+Package grep {
+  version = '1.0'  # An attribute?
+
+  version 1.0  # or call proc 'version'?
+}
+
+# block 20
+Package --version 1.0 grep {
+  license = 'GPL'
+}
+
+# block 21
+Package grep {
+  version = '1.0'
+  license = 'GPL'
+}
+
+# block 22
+Package grep {
+  mydict = {name: 'value'}  # a dict
+
+  mynode foo {              # a node taking a block
+    name = 'value'
+  }
+}
+
+# block 23
+files = {'README.md': true, '__init__.py': false}
+
+# block 24
+TASK build {
+  cp @deps /tmp   # YSH splicing syntax
+}
+
+# block 25
+TASK build '''
+  cp "${deps[@]}" /tmp
+'''
+

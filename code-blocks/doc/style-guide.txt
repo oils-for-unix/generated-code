@@ -1,0 +1,59 @@
+# _tmp/code-blocks/doc/style-guide.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+proc kebab-case() {
+  echo hi
+}
+
+func camelCase() {
+  echo hi
+}
+
+# block 1
+var snake_case = 42
+
+# block 2
+var kMyConst = 42   # immutable
+
+var gMyGlobal = {}  # mutable
+
+# block 3
+var MY_CONST = 42
+
+# block 4
+var maxProcs = ENV.MAX_PROCS
+
+# block 5
+my-script.sh    # runs with /bin/sh and OSH
+
+my-script.bash  # runs with bash and OSH
+
+my-script.osh   # runs with OSH
+
+my-script.ysh   # runs with YSH
+
+my-module.ysh   # import with 'use'
+mymodule.ysh    # also OK
+
+# block 6
+Null   Bool   Int   Float   Str
+List   Dict
+Proc   Func
+
+# block 7
+PATH   IFS
+
+# block 8
+_error   _pipeline_status   _reply
+
+# block 9
+_group()   _start()   _end()
+
+# block 10
+try {
+  false
+}
+if (_error.code !== 0) {
+  echo 'failed'
+}
+

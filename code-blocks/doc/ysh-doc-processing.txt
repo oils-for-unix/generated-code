@@ -1,0 +1,67 @@
+# _tmp/code-blocks/doc/ysh-doc-processing.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+doc {  # prints valid HT8
+  p {
+    echo 'hi'
+  }
+  p {
+    'hi'  # I think I want to turn on this auto-quote feature
+  }
+  raw '<b>bold</b>'
+}
+
+# block 1
+doc (&mydoc) {  # captures the output, and creates a value.Obj
+  p {
+    'hi'  # I think I want to turn on this auto-quote feature
+    "hi $x"
+  }
+}
+
+# block 2
+source $LIB_YSH/doc.ysh
+
+doc (&d) {
+}
+doc {
+}
+doc('<p>')
+
+This can have both __invoke__ and __call__
+
+var results = d.query('#a')
+
+# The doc could be __invoke__ ?
+d query '#a' {
+}
+
+doc query (d, '#a') {
+  for result in (results) {
+    echo hi
+  }
+}
+
+# we create (old, new) pairs?
+# this is performs an operation like:
+# d.outerHTML = outerHTML
+var d = d.replace(pairs)
+
+# block 3
+d query (tags= :|a p div h1 h2 h3|) {
+  case (_frag.tag) {
+    a {
+      # get a list of all attributes
+      var attrs = _frag.getAttributes()
+    }
+  }
+}
+
+# block 4
+html 'hello <b>world</b>'
+html "hello <b>$name</b>"html
+html ["hello <b>$name</b>"]  # hm this isn't bad, it's an unevaluated expression?
+commonmark 'hello **world**'
+md 'hello **world**'
+md ['hello **$escape**'] ?   We don't have a good escaping algorithm
+

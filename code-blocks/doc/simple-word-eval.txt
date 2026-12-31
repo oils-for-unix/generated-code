@@ -1,0 +1,8 @@
+# _tmp/code-blocks/doc/simple-word-eval.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+$x
+"hello $name"
+$(hostname)
+'abc'$x${y:-${z//pat/replace}}"$(echo hi)$((a[i] * 3))"
+

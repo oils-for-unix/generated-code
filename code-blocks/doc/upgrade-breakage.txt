@@ -1,0 +1,40 @@
+# _tmp/code-blocks/doc/upgrade-breakage.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+shopt --set ysh:upgrade
+
+# block 1
+( cd /tmp; rm *.sh )
+
+# block 2
+forkwait {
+  cd /tmp
+  rm *.sh
+}
+
+# block 3
+cd /tmp {  # no process created
+  rm *.sh
+}
+echo $PWD  # restored
+
+# block 4
+echo @(*.cc|*.h)
+
+# block 5
+echo ,(*.cc|*.h)
+
+# block 6
+echo r'foo'
+# => foo in YSH
+# => rfoo in shell, because of implicit joining
+
+# block 7
+assert [42 === x]
+
+# block 8
+echo [ch]  # extremely rare pattern matching c or h
+
+# block 9
+echo *.[ch]
+

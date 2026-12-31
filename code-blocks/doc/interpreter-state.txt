@@ -1,0 +1,36 @@
+# _tmp/code-blocks/doc/interpreter-state.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+var foo = 'bar'
+
+# block 1
+foo() {
+  echo 'function named foo'
+}
+foo=bar   # a variable; doesn't affect the function
+
+# block 2
+declare -a myarray=("${other_array[@]}")   # shell
+
+var myarray = :| @other_array |            # Oils
+
+# block 3
+  assign_arg = (lvalue lval, value? rval, int spid)
+
+  cmd_value =
+    Argv(string* argv, int* arg_spids, command__BraceGroup? block)
+  | Assign(builtin builtin_id,
+           string* argv, int* arg_spids,
+           assign_arg* pairs)
+
+# block 4
+Horrible
+
+a=('1 2' 3)
+b=(1 '2 3')  # two different elements
+
+[[ $a == $b ]]
+[[ ${a[0]} == ${b[0]} ]]
+
+[[ ${a[@]} == ${b[@]} ]]
+

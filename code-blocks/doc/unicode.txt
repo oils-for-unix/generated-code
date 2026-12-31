@@ -1,0 +1,55 @@
+# _tmp/code-blocks/doc/unicode.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+s=$'\u03bc'      # 1 code point, which is UTF-8 encoded as 2 bytes
+
+echo ${#s}       # => 1 code point (regardless of locale, right now)
+
+echo $[len(s)]   # => 2 bytes
+
+# block 1
+s=$'\u03bc'  # one code point
+
+echo ${#s}   # => 1, when say LANG=C.UTF-8
+
+LC_ALL=C     # libc setlocale() called under the hood
+echo ${#s}   # => 2 bytes, now that LC_ALL=C
+
+# block 2
+echo $'\u03bc'   # bash style
+
+echo u'\u{3bc}'  # YSH style
+
+# block 3
+echo ?.c  # which files match?
+
+# block 4
+${s#?}  # remove one character suffix, quadratic loop for globs
+
+case $x in ?) echo 'one char' ;; esac
+
+[[ $x == ? ]]
+
+# block 5
+pat='.'  # single code point
+[[ $x =~ $pat ]]
+
+# block 6
+echo ${s/?/x}
+
+# block 7
+$ ltrace -e setlocale bash -c 'echo'
+bash->setlocale(LC_ALL, "")                    = "en_US.UTF-8"
+...
+bash->setlocale(LC_CTYPE, "")                  = "en_US.UTF-8"
+bash->setlocale(LC_COLLATE, "")                = "en_US.UTF-8"
+bash->setlocale(LC_MESSAGES, "")               = "en_US.UTF-8"
+bash->setlocale(LC_NUMERIC, "")                = "en_US.UTF-8"
+bash->setlocale(LC_TIME, "")                   = "en_US.UTF-8"
+...
+
+# block 8
+$ ltrace -e setlocale python3 -c 'print()'
+python3->setlocale(LC_CTYPE, nil)              = "C"
+python3->setlocale(LC_CTYPE, "")               = "en_US.UTF-8"
+

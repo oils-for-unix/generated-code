@@ -1,0 +1,189 @@
+# _tmp/code-blocks/doc/ref/chap-stdlib.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+source $OSH_LIB/two.sh
+
+# block 1
+log "hi $x"
+log '---'
+
+# block 2
+die 'Expected a number'
+
+# block 3
+nq-assert 99 = "$status"
+nq-assert "$status" -lt 2
+
+# block 4
+test-foo() {
+  local status
+
+  nq-run status \
+    false
+  nq-assert 1 = "$status"
+}
+
+# block 5
+task-five "$@"
+
+# block 6
+task-five @ARGV
+
+# block 7
+= abs(-1)  # => 1
+= abs(0)   # => 0
+= abs(1)   # => 1
+
+# block 8
+  = max(1, 2)  # => 2
+  = max([1, 2, 3])  # => 3
+
+# block 9
+= min(2, 3)  # => 2
+= max([1, 2, 3])  # => 1
+
+# block 10
+= sum([])  # => 0
+= sum([0])  # => 0
+= sum([1, 2, 3])  # => 6
+
+# block 11
+= all([])  # => true (all of zero)
+= all([true, true])  # => true
+= all([false, true])  # => false
+= all(["foo", true, true])  # => true
+
+# block 12
+= any([])  # => false
+= any([true, false])  # => true
+= any([false, false])  # => false
+= any([false, "foo", false])  # => true
+
+# block 13
+= repeat('foo', 3)           # => 'foofoofoo'
+= repeat(['foo', 'bar'], 2)  # => ['foo', 'bar', 'foo', 'bar']
+
+# block 14
+= repeat('foo', -5)           # => ''
+= repeat(['foo', 'bar'], -5)  # => []
+
+# block 15
+>>> 'a' * 3
+'aaa'
+>>> ['a'] * 3
+['a', 'a', 'a']
+
+# block 16
+yb-capture (&r) {
+  echo hi
+}
+assert [0 === r.status]
+assert [u'hi\n' === r.stdout]
+
+# block 17
+yb-capture-2 (&r) {
+  echo hi >& 2
+}
+assert [0 === r.status]
+assert [u'hi\n' === r.stderr]
+
+# block 18
+source $LIB_YSH/args.ysh
+
+# block 19
+parser (&spec) {
+  flag -v --verbose (help="Verbosely")  # default is Bool, false
+
+  flag -P --max-procs (Int, default=-1, help='''
+    Run at most P processes at a time
+    ''')
+
+  flag -i --invert (Bool, default=true, help='''
+    Long multiline
+    Description
+    ''')
+
+  arg src (help='Source')
+  arg dest (help='Dest')
+
+  rest files
+}
+
+# block 20
+var args = parseArgs(spec, ARGV)
+
+# block 21
+{
+    "verbose": false,
+    "max-procs": 12,
+    "invert": true,
+    "src": "mysrc",
+    "dest": "mydest",
+    "files": ["a", "b", "c"]
+}
+
+# block 22
+parser (&spec) {
+  flag -f --my-flag
+  arg myarg
+  rest otherArgs
+}
+
+# block 23
+parser (&spec) {
+  flag -n --name
+  flag -n --name  # Duplicate!
+}
+
+# => raises "Duplicate flag/arg name 'name' in spec" (status = 3)
+
+# block 24
+parser (&spec) {
+  flag -v --verbose
+}
+
+# block 25
+parser (&spec) {
+  flag -N --count (Int)
+}
+
+# block 26
+parser (&spec) {
+    flag -f --file (List[Str])
+}
+
+# block 27
+parser (&spec) {
+  flag -N --count (Int, default=2)
+
+  # Boolean flags can be given default values too
+  flag -O --optimize (Bool, default=true)
+}
+
+var args = parseArgs(spec, :| -n 3 |)
+# => args.count = 2
+# => args.optimize = true
+
+# block 28
+parser (&spec) {
+  arg query
+  arg path
+}
+
+# block 29
+parser (&spec) {
+  arg query
+  rest files
+}
+
+# block 30
+var args = parseArgs(spec, ARGV)
+
+# block 31
+parser (&spec) {
+  arg path
+}
+
+var args = parseArgs(spec, [])
+# => raises an error about the missing 'path' (status = 2)
+

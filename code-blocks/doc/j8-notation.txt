@@ -1,0 +1,97 @@
+# _tmp/code-blocks/doc/j8-notation.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+{ name: "Alice",
+  signature: b'\y01 ... \yff',  # binary data
+}
+
+# block 1
+  doc/hello.md
+ "doc/with spaces.md"
+b'doc/with byte \yff.md'
+
+# block 2
+!tsv8   size    name
+!type   Int     Str
+        42        doc/hello.md
+        55       "doc/with spaces.md"
+        99      b'doc/with byte \yff.md'
+
+# block 3
+\"   \\   \/
+\b   \f   \n   \r   \t
+\u1234
+
+# block 4
+\yff                # byte escape
+\u{1f926}           # code point escape.  UTF-16 escapes like \u1234
+                    # are ILLEGAL
+\'                  # single quote, in addition to \"
+\"  \\  \/          # same as JSON
+\b  \f  \n  \r  \t  
+
+# block 5
+b''
+b'hello'
+b'\\'
+b'"double" \'single\''
+b'nul byte \y00, unicode \u{1f642}'
+
+# block 6
+u''
+u'hello'
+u'unicode string \u{1f642}' 
+
+# block 7
+ 'this is a u string'  # discouraged, unless the context is clear
+
+u'this is a u string'  # better to be explicit
+
+# block 8
+echo u'hi \u{1f642}'  # u respected in YSH, but not OSH
+
+var myBytes = b'\yff\yfe'
+
+# block 9
+[primitive]     null   true   false
+[number]        42  -1.2e-4
+[string]        "hello\n"
+[array]         [1, 2, 3]
+[object]        {"key": 42}
+
+# block 10
+{ name: "Bob",  # comment
+  age: 30,
+  sig: b'\y00\y01 ... \yff',  # trailing comma, binary data
+}
+
+# block 11
+  dir/with spaces.txt       # unquoted string must be UTF-8
+ "dir/with newline \n.txt"  # JSON-style 
+b'dir/with bytes \yff.txt'  # J8-style
+u'dir/unicode \u{3bc}'
+                            # ignored empty line
+ ''                         # empty string, not ignored
+ 'dir/unicode \u{3bc}'      # no prefix implies u''
+
+# block 12
+name<TAB>age
+alice<TAB>44
+bob<TAB>33
+
+# block 13
+!tsv8   age     name    
+!type   Int     Str     # optional types
+!other  x       y       # more column metadata
+        44        alice
+        33        bob
+         1       "a\tb"
+         2      b'nul \y00'
+         3      u'unicode \u{3bc}'
+
+# block 14
+[Bool]      false   true
+[Int]       JSON numbers, restricted to [0-9]+
+[Float]     same as JSON
+[Str]       J8 string (any of the 3 styles)
+

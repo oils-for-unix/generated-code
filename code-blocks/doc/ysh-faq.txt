@@ -1,0 +1,133 @@
+# _tmp/code-blocks/doc/ysh-faq.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+shopt --unset ysh:all {
+  source lib.osh
+}
+
+# block 1
+shopt --set ysh:all
+source lib.ysh
+
+# block 2
+OSH -> YSH -> OSH -> YSH
+
+# block 3
+var mystr = "foo"   # not var $mystr
+
+# block 4
+echo $mystr
+echo $mystr/subdir  # no quotes in commands
+
+# block 5
+echo "$mystr/subdir"
+var x = "$mystr/subdir"
+
+# block 6
+var x = mystr       # preferred
+var x = $mystr      # ILLEGAL -- use remove $
+var x = ${mystr:-}  # occasionally useful
+
+var x = $?          # allowed
+
+# block 7
+var path = "$HOME/src"  # equivalent to ~/src
+
+# block 8
+declare path=~/src
+readonly other=~bob/git
+
+# block 9
+echo ~/src ~bob/git
+# => /home/alice/src /home/bob/git
+
+# block 10
+echo u'tab \t newline \n'       # YES: J8 style string is recommended in YSH
+echo $'tab \t newline \n'       #      bash-style string is also accepted
+
+# block 11
+echo -e "tab \\t newline \\n"   # NO: -e is printed literally
+echo -e "tab \t newline \n"     #     Error: Invalid char escape
+
+# block 12
+write -n       -- $prefix       # YES
+write --end '' -- $prefix       # synonym
+
+echo -n $prefix                 # NO: -n is printed literally
+
+# block 13
+printf '%s\n' "$x"  # print $x "unmolested" in POSIX shell
+
+# block 14
+write -- $x         # print $x "unmolested" in YSH
+
+# block 15
+echo $x             # an even shorter way
+
+# block 16
+$ echo "$myvar $[ \n ] two"  # expression sub wraps \n
+value_of_myvar
+two
+
+# block 17
+echo $[u'newline \n' ++ " $year/$month/$day"]
+
+# block 18
+$ echo "\n"
+\n  # not a newline!
+
+# block 19
+$ egrep -n 'echo (-e|-n|-en|-ne)' *.sh
+test/syscall.sh:58: echo -n hi
+test/syscall.sh:76: echo -e '\t'
+
+# block 20
+echo ${array[r'\']}
+
+# block 21
+echo $[array[r'\']]
+
+# block 22
+echo $((1 + 2))   # shell arithmetic
+
+# block 23
+echo $[1 + 2]     # YSH expression
+
+# block 24
+if test --true $[myvar] && test --file x {
+    echo ok
+}
+
+# block 25
+myproc (&p, &grepped_output)
+
+# block 26
+var out1, out2 = myfunc(io)
+
+# block 27
+$ bash -c 'echo hi | read x; echo x=$x'
+x=
+
+$ zsh -c 'echo hi | read x; echo x=$x'
+x=hi
+
+# block 28
+cd /tmp {                    # Command literal (block)
+  ls -l
+}
+my-table | where [size > 3]  # Expr literal
+
+# block 29
+var s = s ++ t      # like + in Python or JavaScript
+
+var s = "$s$t"      # like Unix shell
+
+var s = "$[s]$[t]"  # a bit easier to read
+
+# block 30
+var parts = []
+for s in @(seq 5) {
+  call parts->append(s)
+}
+echo $[join(parts)]  # => '12345'
+

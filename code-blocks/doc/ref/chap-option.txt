@@ -1,0 +1,186 @@
+# _tmp/code-blocks/doc/ref/chap-option.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+nounset -u  
+errexit -e
+pipefail
+
+# block 1
+inherit_errexit
+
+# block 2
+noglob -f     # don't perform globbing
+
+# block 3
+nullglob      # if the glob matches nothing, it expands to no args
+failglob      # if the glob matches nothing, it's a fatal error
+dotglob       # include files starting with . like .gitignore
+globskipdots  # by default, omit . and .. (even if pattern starts with .)
+
+# block 4
+no_dash_glob
+
+# block 5
+# By default, we don't return say .gitignore    
+$ echo *  # foo
+
+$ shopt -s dotglob  # set this option
+$ echo *  # => .gitignore foo
+
+# block 6
+shopt -s nullglob
+$ echo L *.py R
+L R
+
+# block 7
+$ echo L *.py R  # no Python files in this dir
+L *.py R
+
+# block 8
+$ touch -- myfile -rf
+
+$ echo *
+-rf myfile
+
+$ shopt -s no_dash_glob
+$ echo *
+myfile
+
+# block 9
+noclobber -C  # Redirects can't overwrite files
+
+# block 10
+emacs   vi
+
+# block 11
+shopt --set ignore_flags_not_impl
+
+declare -i foo=2+3  # not evaluated to 5, but doesn't fail either
+
+# block 12
+shopt --set ignore_shopt_not_impl
+
+shopt --set xpg_echo  # exit with status 0, not 1
+                      # this is a bash option that OSH doesn't implement
+
+# block 13
+shopt --set strict:all    # turn on all options
+shopt -p strict:all       # print their current state
+
+# block 14
+  strict_parse_equals     # Disallow '=x' to avoid confusion with '= x'
+  strict_parse_slice      # No implicit length for ${a[@]::}
+X strict_parse_utf8       # Source code must be valid UTF-8
+
+# block 15
+  strict_arg_parse        # Disallow additional arguments to some builtins
+  strict_argv             # No empty argv
+  strict_arith            # Fatal parse errors (on by default)
+  strict_array            # Arrays and strings aren't confused
+  strict_control_flow     # Disallow misplaced keyword, empty arg
+  strict_env_binding      # Prefix bindings must always be env bindings
+  strict_errexit          # Disallow code that ignores failure
+  strict_nameref          # Trap invalid variable names
+  strict_word_eval        # Expose unicode and slicing errors
+  strict_tilde            # Tilde subst can result in error
+X strict_glob             # Parse the sublanguage more strictly
+
+# block 16
+shopt --set ysh:upgrade   # turn on all options
+shopt -p ysh:upgrade      # print their current state
+
+# block 17
+  parse_at                   echo @array @[arrayfunc(x, y)]
+  parse_brace                if true { ... }; cd ~/src { ... }
+  parse_equals               x = 'val' in Caps { } config blocks
+  parse_paren                if (x > 0) ...
+  parse_proc                 proc p { ... }
+  parse_triple_quote         """$x"""  '''x''' (command mode)
+  parse_ysh_string           echo r'\' u'\\' b'\\' (command mode)
+  parse_ysh_expr_sub         $[] is YSH expression sub, not synonym for $(( ))
+  command_sub_errexit        Synchronous errexit check
+  process_sub_fail           Analogous to pipefail for process subs
+  sigpipe_status_ok          status 141 -> 0 in pipelines
+  simple_word_eval           No splitting, static globbing
+  xtrace_rich                Hierarchical and process tracing
+  no_xtrace_osh              Disable OSH tracing with +
+  no_dash_glob               Avoid globbing files like -rf
+  env_obj                    Init ENV Obj at startup; use it when starting
+                             child processes
+  init_ysh_globals           Init ARGV List at startup
+  for_loop_frames            YSH can create closures from loop vars
+  verbose_errexit            Whether to print detailed errors
+  verbose_warn               Print various warnings to stderr
+  ysh_rewrite_extern         Avoids compatibility workarounds for builtins
+
+# block 18
+shopt --set ysh:all       # turn on all options
+shopt -p ysh:all          # print their current state
+
+# block 19
+  expand_aliases (-u)     Whether aliases are expanded
+  parse_at_all            @ starting any word is an operator
+  no_parse_backslash      Disallow bad backslashes in "" and $''
+  no_parse_backticks      Disallow `echo hi`
+  no_parse_bare_word      Disallow 'case unquoted' 'for x in unquoted'
+  no_parse_dbracket       Disallow legacy booleans [[
+  no_parse_dollar         Disallow bare $ for \$  (maybe $/d+/)
+  no_parse_dparen         Disallow legacy arithmetic ((
+  no_parse_ignored        Don't parse redirects that are ignored
+  no_parse_osh            No $''  ( )  &   TODO  ${x%prefix}  ${a[@]}  $$
+  no_parse_sh_arith       Disallow legacy shell arithmetic
+  no_parse_word_join      Disallow pitfall --flag=r'value'
+  no_exported             Environ doesn't correspond to exported (-x) vars
+  no_init_globals         At startup, don't set vars like PWD, SHELLOPTS
+  no_osh_builtins         Disallow OSH builtins like alias, unalias, etc.
+  simple_echo             echo doesn't accept -e -n
+  simple_eval_builtin     eval takes exactly 1 argument
+  simple_test_builtin     test takes 2 or 3 args; use test not [
+  simple_trap_builtin     trap doesn't take a code string, etc.
+X simple_trap             Function name only
+
+# block 20
+  redefine_source          'source-guard' builtin always returns 0
+X redefine_const            Can consts be redefined?
+
+# block 21
+_allow_command_sub  To implement strict_errexit, eval_unsafe_arith
+_allow_process_sub  To implement strict_errexit
+dynamic_scope       To implement proc and func
+_no_debug_trap      Used in pipelines in job control shell
+_running_trap       To disable strict_errexit
+_running_hay        Hay evaluation
+
+# block 22
+declare -n ref
+echo $ref  # fatal error, not empty string
+ref=x      # fatal error instead of decaying to non-reference
+
+# block 23
+declare -n ref='not a var'
+echo $ref  # fatal
+ref=x      # fatal
+
+# block 24
+return 0 2>&1  # redirect on control flow
+
+# block 25
+echo '''    
+  one
+  two
+  '''
+
+echo """
+  hello
+  $name
+  """
+
+# block 26
+echo r'\'  # a single backslash
+
+# block 27
+echo u'mu \u{3bc}'  # mu char
+
+# block 28
+echo b'byte \yff'
+

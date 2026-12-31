@@ -1,0 +1,101 @@
+# _tmp/code-blocks/doc/json.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+json  read (PLACE?)
+json8 read (PLACE?)
+
+# block 1
+$ cat stats.json
+{"count": 42}
+
+# Read from a file.  By default, the variable _reply is written.
+$ json read < stats.json
+
+# Use = to pretty print an expression
+$ = _reply
+(Dict)   {'count': 42}
+
+# block 2
+$ json read (&myvar) < stats.json
+
+$ = myvar
+(Dict)   {'count': 42}
+
+# block 3
+# 'json read' is valid at the end of a pipeline (because YSH implements
+# shopt -s lastpipe)
+$ echo '{"count": 42}' | json read (&myvar)
+
+# block 4
+$ echo '[ "incomplete"' | json read (&myvar)
+[ "incomplete"
+ ^
+json read: premature EOF
+
+$ echo $?
+1
+
+# block 5
+json write (EXPR, space=2)
+
+EXPR is an expression that evaluates to a serializable object.
+
+space is the number of spaces that object and array entries are indented
+by.  If it's 0 or less, then no newlines or spaces are printed.
+
+# block 6
+$ var d = {name: "bob", age: 42}  # create Dict
+
+$ json write (d)  # print as JSON, with 2 space indent
+{
+  "name": "bob",
+  "count": 42
+}
+
+$ json write (d, space=0)  # no indent at all
+{"name":"bob","count":42}
+
+# block 7
+write --j8 hello there
+write --json hello there  # unicode replacement char
+
+# block 8
+$ echo '{"counts": [42, 99]}' | json read (&d)
+
+$ = d['counts']
+(List)   [42, 99]
+
+$ = d['counts'][1]
+(Int)    99
+
+# d->counts is a synonym for d["counts"]
+$ json write (d->counts)
+[
+  42,
+  99
+]
+
+# block 9
+$ declare sharray=( foo.txt *.py )
+$ json write (sharray)
+[  
+   "foo.txt",
+   "one.py",
+   "two.py"
+]
+
+$ var oilarray = :| foo.txt *.py |
+$ json write (oilarray)
+[  
+   "foo.txt",
+   "one.py",
+   "two.py"
+]
+
+# block 10
+$ declare -A assoc=(["key"]=value)
+$ json write (assoc)
+{
+  "key": "value"
+}
+

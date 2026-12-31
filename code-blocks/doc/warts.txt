@@ -1,0 +1,23 @@
+# _tmp/code-blocks/doc/warts.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+if ((x + 1) < n) {  # note ((
+  echo 'less'
+}
+
+# block 1
+if ( (x + 1) < n) {  # add a space
+  echo 'less'
+}
+
+# block 2
+cd /tmp {                   # command mode { }
+  echo $PWD
+}
+var myblock = ^(echo $PWD)  # expression mode, lazy ^( )
+
+# block 3
+myproc | where (age > 10)   # command mode, lazy ( )
+var myval = age > 10        # expression mode
+var myexpr = ^[age > 10]    # expression mode, lazy ^[ ]
+

@@ -1,0 +1,42 @@
+# _tmp/code-blocks/doc/old/word-language.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+var x = ${y:-'default'}
+
+# block 1
+echo ${y:-'default'}
+
+# block 2
+local myarray=(one two *.py)  # bash
+
+var myarray = :| one two *.py |  # Oil style
+
+# block 3
+var parts = split(x)       # returns an array
+var python = glob('*.py')  # ditto
+
+var s = join(parts)        # returns a string
+
+# block 4
+var myarray = :| 1 2 3 |
+
+# block 5
+set -- 'a b' 'c d'
+argv.py X"$@"X  # => ['Xa', 'b', 'c', 'dX']
+
+# block 6
+# Oil
+var joined = $x$y    # parse error
+var joined = "$x$y"  # OK
+
+# Shell
+joined=$x$y          # OK
+joined="$x$y"        # OK
+
+# block 7
+$ [[ foo.cc == *.(cc|h) ]] && echo 'matches'  # => matches
+
+# block 8
+$ touch foo.cc foo.h
+$ echo *.@(cc|h)  # => foo.cc foo.h
+

@@ -1,0 +1,78 @@
+# _tmp/code-blocks/doc/ysh-error.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+try {
+  ls /zz
+}
+if (_error.code !== 0) {
+  echo "ls failed with $[_error.code]"
+} 
+# => ls failed with error 2
+
+# block 1
+if failed {
+  echo "ls failed with $[_error.code]"
+} 
+
+# block 2
+try {
+  grep '[0-9]+' foo.txt
+}
+case (_error.code) {
+  (0)    { echo 'found' }
+  (1)    { echo 'not found' }
+  (else) { echo 'error invoking grep' }
+}
+
+# block 3
+try {
+  var x = fromJson('{')
+}
+if failed {
+  echo "JSON failure: $[_error.message]"
+}
+# => JSON failure: expected string, got EOF
+
+# block 4
+proc simple-failure {
+  return 2
+}
+
+try {
+  simple-failure
+}
+echo "status is $[_error.code]"
+# => status is 2
+
+# block 5
+proc better-failure {
+  error 'Custom message' (code=99, foo='zz')
+}
+
+try {
+  better-failure
+}
+echo "$[_error.code] $[_error.message] foo=$[_error.foo]"
+# => 99 Custom message foo=zz"
+
+# block 6
+proc is-different (left, right) {
+  mkdir /tmp/dest            # may return 1 on failure
+
+  cp $left $right /tmp/dest  # may return 1 on failure
+
+  diff -u $left $right       # 0-true, 1-false, 2-failure
+}
+
+# block 7
+proc different (left, right) {
+  if ! mkdir /tmp/dest {
+    return 2                 # 2-failure
+  }
+  if ! cp $left $right /tmp/dest {
+    return 2                 # 2-failure
+  }
+
+  diff -u $left $right       # 0-true, 1-false, 2-failure
+}
+

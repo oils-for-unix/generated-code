@@ -1,0 +1,12 @@
+# _tmp/code-blocks/doc/htm8.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+<p> foo > bar </p>
+
+# block 1
+<span foo="<" > foo </span>
+
+# block 2
+<object data="math.xml" type="application/mathml+xml"></object>
+<object data="drawing.xml" type="image/svg+xml"></object>
+

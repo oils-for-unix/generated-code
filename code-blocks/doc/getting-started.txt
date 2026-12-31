@@ -1,0 +1,71 @@
+# _tmp/code-blocks/doc/getting-started.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+mkdir -p ~/.config/oils       # for oshrc and yshrc
+mkdir -p ~/.local/share/oils  # for osh_history
+
+# block 1
+# oshrc
+PS1='\s '
+
+# block 2
+# yshrc
+func renderPrompt(io) {
+  return (io.promptVal('s') ++ ' ')
+}
+
+# block 3
+$ bin/osh -n -c 'ls | wc -l'
+(command.Pipeline children:[(C {(ls)}) (C {(wc)} {(-l)})] negated:F)
+
+# block 4
+$ bin/osh -n --ast-format text -c 'ls | wc -l'
+(command.Pipeline
+  children: [
+    (command.Simple
+      words: [
+        (word.Compound
+          parts: [(word_part.Literal
+                   token:(token id:Lit_Chars val:ls span_id:0))]
+        )
+      ]
+    )
+    (command.Simple
+      words: [
+        (word.Compound
+          parts: [(word_part.Literal
+                   token:(token id:Lit_Chars val:wc span_id:4))]
+        )
+        (word.Compound
+          parts: [(word_part.Literal
+                   token:(token id:Lit_Chars val:-l span_id:6))]
+        )
+      ]
+    )
+  ]
+  negated: F
+  spids: [2]
+)
+
+# block 5
+#!/bin/sh
+# myscript.sh
+
+./otherscript.sh --flag ...
+
+# block 6
+#!/bin/sh
+# otherscript.sh
+
+echo 'hello world'
+
+# block 7
+OILS_HIJACK_SHEBANG=osh osh myscript.sh
+
+# block 8
+mkfifo _tmp/debug
+osh --debug-file _tmp/debug
+
+# block 9
+cat _tmp/debug
+

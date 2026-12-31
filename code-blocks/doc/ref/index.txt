@@ -1,0 +1,39 @@
+# _tmp/code-blocks/doc/ref/index.txt: code blocks extracted from Markdown/HTML
+
+# block 0
+REPO/
+  doc/
+    release-index.md     # /release/$VERSION/
+
+    index.md             # All Docs on Oils, /release/$VERSION/doc/
+    getting-started.md
+    ...
+
+    ref/
+      index.md           # this page, the Oils Reference
+      toc-osh.md         # OSH topics
+      toc-ysh.md         # YSH topics
+      toc-data.md        # Data language topics
+
+      chap-cmd-lang.md   # chapter on the command language
+      chap-front-end.md
+      ...
+
+# block 1
+/release/$VERSION/
+  index.html
+  doc/
+    index.html
+    getting-started.html
+    ...
+
+    ref/
+      index.html
+      toc-osh.html
+      toc-ysh.html
+      toc-data.html
+
+      chap-cmd-lang.html
+      chap-front-end.html
+      ...
+
