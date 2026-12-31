@@ -428,7 +428,7 @@ if (s ~ pat) {       <span class="sh-comment"># search for the pattern</span>
 }
 </code></pre>
 <p>It also has an explicit and powerful Python-like API with the <code>search()</code> and
-leftMatch()` methods on strings.</p>
+<code>leftMatch()</code> methods on strings.</p>
 <pre><code>var m = s =&gt; search(pat, pos=8)  <span class="sh-comment"># start searching at a position</span>
 if (m) {
   echo $[m =&gt; group('month')]  <span class="sh-comment"># =&gt; 10</span>

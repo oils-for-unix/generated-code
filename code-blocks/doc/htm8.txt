@@ -4,9 +4,9 @@
 <p> foo > bar </p>
 
 # block 1
-<span foo="<" > foo </span>
+<span title="a < b"> foo </span>
 
 # block 2
 <object data="math.xml" type="application/mathml+xml"></object>
-<object data="drawing.xml" type="image/svg+xml"></object>
+<object data="drawing.svg" type="image/svg+xml"></object>
 
