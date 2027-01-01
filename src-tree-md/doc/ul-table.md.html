@@ -45,7 +45,7 @@
 <a class="ind0" href="#appendix-real-examples">Appendix: Real Examples</a>
 <a class="ind0" href="#html-quirks">HTML Quirks</a>
 <a class="ind0" href="#ideas-for-features">Ideas for Features</a>
-<div class="file-counts"> 606 lines, 457 significant </div>
+<div class="file-counts"> 605 lines, 456 significant </div>
   </nav>
 </details>
 <div class="file-body with-outline">
@@ -493,7 +493,6 @@ has links and details.</p>
 <h2 id="appendix-implemention">Appendix: Implemention</h2>
 <ul>
 <li><a href="https://github.com/oils-for-unix/oils/blob/master/doctools/ul_table.py">doctools/ul_table.py</a> - about 500 lines</li>
-<li><a href="https://github.com/oils-for-unix/oils/blob/master/lazylex/html.py">lazylex/html.py</a> - about 500 lines</li>
 </ul>
 <h3 id="notes-on-the-algorithm">Notes on the Algorithm</h3>
 <ul>
@@ -1065,155 +1064,154 @@ header.  It's unlikely, but possible.</p>
 </td></tr><tr><td class=num>455</td><td id=L455 class=line>## Appendix: Implemention
 </td></tr><tr><td class=num>456</td><td id=L456 class=line>
 </td></tr><tr><td class=num>457</td><td id=L457 class=line>- [doctools/ul_table.py]($oils-src) - about 500 lines
-</td></tr><tr><td class=num>458</td><td id=L458 class=line>- [lazylex/html.py]($oils-src) - about 500 lines
-</td></tr><tr><td class=num>459</td><td id=L459 class=line>
-</td></tr><tr><td class=num>460</td><td id=L460 class=line>### Notes on the Algorithm
-</td></tr><tr><td class=num>461</td><td id=L461 class=line>
-</td></tr><tr><td class=num>462</td><td id=L462 class=line>- lazy lexing
-</td></tr><tr><td class=num>463</td><td id=L463 class=line>- recursive descent parser
-</td></tr><tr><td class=num>464</td><td id=L464 class=line>  - TODO: show grammar
-</td></tr><tr><td class=num>465</td><td id=L465 class=line>
-</td></tr><tr><td class=num>466</td><td id=L466 class=line>TODO: I would like someone to produce a **DOM**-based implementation!
-</td></tr><tr><td class=num>467</td><td id=L467 class=line>
-</td></tr><tr><td class=num>468</td><td id=L468 class=line>Our implementation is pretty low-level.  It's meant to avoid the "big load
-</td></tr><tr><td class=num>469</td><td id=L469 class=line>anti-pattern" (allocating too much), so it's a necessarily more verbose.
-</td></tr><tr><td class=num>470</td><td id=L470 class=line>
-</td></tr><tr><td class=num>471</td><td id=L471 class=line>A DOM-based implementation should be much less than 1000 lines.
-</td></tr><tr><td class=num>472</td><td id=L472 class=line>
-</td></tr><tr><td class=num>473</td><td id=L473 class=line>## Appendix: Real Examples
-</td></tr><tr><td class=num>474</td><td id=L474 class=line>
-</td></tr><tr><td class=num>475</td><td id=L475 class=line>- Docs
-</td></tr><tr><td class=num>476</td><td id=L476 class=line>  - [Guide to Procs and Funcs](proc-func.html) has a big `ul-table`.
-</td></tr><tr><td class=num>477</td><td id=L477 class=line>    Source: [doc/proc-func.md]($oils-src)
-</td></tr><tr><td class=num>478</td><td id=L478 class=line>- Oils Reference
-</td></tr><tr><td class=num>479</td><td id=L479 class=line>  - [Chapter: Word Language](ref/chap-word-lang.html#op-format) has
-</td></tr><tr><td class=num>480</td><td id=L480 class=line>    tables to document `${x@a}`
-</td></tr><tr><td class=num>481</td><td id=L481 class=line>- Site
-</td></tr><tr><td class=num>482</td><td id=L482 class=line>  - [oils.pub Home Page](/)
-</td></tr><tr><td class=num>483</td><td id=L483 class=line>  - [Blog Index](/blog/)
-</td></tr><tr><td class=num>484</td><td id=L484 class=line>
-</td></tr><tr><td class=num>485</td><td id=L485 class=line>I converted the tables in these September posts to `ul-table`:
-</td></tr><tr><td class=num>486</td><td id=L486 class=line>
-</td></tr><tr><td class=num>487</td><td id=L487 class=line>- [What Oils Looks Like in 2024](https://www.oilshell.org/blog/2024/09/project-overview.html)
-</td></tr><tr><td class=num>488</td><td id=L488 class=line>- [After 8 Years, Oils Is Still Small and Flexible](https://www.oilshell.org/blog/2024/09/line-counts.html)
-</td></tr><tr><td class=num>489</td><td id=L489 class=line>- [Garbage Collection Makes YSH Different](https://www.oilshell.org/blog/2024/09/gc.html)
-</td></tr><tr><td class=num>490</td><td id=L490 class=line>- [A Retrospective on the Oils Project](https://www.oilshell.org/blog/2024/09/retrospective.html)
-</td></tr><tr><td class=num>491</td><td id=L491 class=line>- [Oils 0.22.0 Announcement](https://www.oilshell.org/blog/2024/06/release-0.22.0.html#data-languages) - table of multi-line string literals
-</td></tr><tr><td class=num>492</td><td id=L492 class=line>
-</td></tr><tr><td class=num>493</td><td id=L493 class=line>The markup was much shorter and simpler after conversion!
-</td></tr><tr><td class=num>494</td><td id=L494 class=line>
-</td></tr><tr><td class=num>495</td><td id=L495 class=line>TODO:
-</td></tr><tr><td class=num>496</td><td id=L496 class=line>
-</td></tr><tr><td class=num>497</td><td id=L497 class=line>- More tables to Make
-</td></tr><tr><td class=num>498</td><td id=L498 class=line>  - Interior/Exterior
-</td></tr><tr><td class=num>499</td><td id=L499 class=line>  - Narrow Waist
-</td></tr><tr><td class=num>500</td><td id=L500 class=line>- Wiki pages could use conversion
-</td></tr><tr><td class=num>501</td><td id=L501 class=line>  - [Alternative Shells]($wiki)
-</td></tr><tr><td class=num>502</td><td id=L502 class=line>  - [Alternative Regex Syntax]($wiki)
-</td></tr><tr><td class=num>503</td><td id=L503 class=line>  - [Survey of Config Languages]($wiki)
-</td></tr><tr><td class=num>504</td><td id=L504 class=line>  - [Polyglot Language Understanding]($wiki)
-</td></tr><tr><td class=num>505</td><td id=L505 class=line>  - [The Biggest Shell Programs in the World]($wiki)
-</td></tr><tr><td class=num>506</td><td id=L506 class=line>
-</td></tr><tr><td class=num>507</td><td id=L507 class=line>## HTML Quirks
-</td></tr><tr><td class=num>508</td><td id=L508 class=line>
-</td></tr><tr><td class=num>509</td><td id=L509 class=line>- `&lt;th&gt;` is like `&lt;td&gt;`, but it belongs in `&lt;thead&gt;&lt;tr&gt;`.  Browsers make it
-</td></tr><tr><td class=num>510</td><td id=L510 class=line>  bold and centered.
-</td></tr><tr><td class=num>511</td><td id=L511 class=line>- `&lt;colgroup&gt;` and `&lt;col&gt;` often do do what I want.
-</td></tr><tr><td class=num>512</td><td id=L512 class=line>  - As mentioned above, you can't put `class=` columns and align them to the
-</td></tr><tr><td class=num>513</td><td id=L513 class=line>    right or left.  You have to put `class=` on *every* `&lt;td&gt;` cell instead.
-</td></tr><tr><td class=num>514</td><td id=L514 class=line>
-</td></tr><tr><td class=num>515</td><td id=L515 class=line>&lt;!--
-</td></tr><tr><td class=num>516</td><td id=L516 class=line>
-</td></tr><tr><td class=num>517</td><td id=L517 class=line>### FAQ
-</td></tr><tr><td class=num>518</td><td id=L518 class=line>
-</td></tr><tr><td class=num>519</td><td id=L519 class=line>(1) Why do row with attributes look like `tr &lt;row-attrs /&gt;`?   The first `tr`
-</td></tr><tr><td class=num>520</td><td id=L520 class=line>doesn't seem neecssary.
-</td></tr><tr><td class=num>521</td><td id=L521 class=line>
-</td></tr><tr><td class=num>522</td><td id=L522 class=line>This is because of the CommonMark quirk above: a list item without **text** is
-</td></tr><tr><td class=num>523</td><td id=L523 class=line>treated as **empty**.  So we require the extra `tr` text.
-</td></tr><tr><td class=num>524</td><td id=L524 class=line>
-</td></tr><tr><td class=num>525</td><td id=L525 class=line>It's also consistent with plain rows, without attributes.
-</td></tr><tr><td class=num>526</td><td id=L526 class=line>
-</td></tr><tr><td class=num>527</td><td id=L527 class=line>--&gt;
-</td></tr><tr><td class=num>528</td><td id=L528 class=line>
-</td></tr><tr><td class=num>529</td><td id=L529 class=line>## Ideas for Features
-</td></tr><tr><td class=num>530</td><td id=L530 class=line>
-</td></tr><tr><td class=num>531</td><td id=L531 class=line>- Support `tfoot`?
-</td></tr><tr><td class=num>532</td><td id=L532 class=line>- Emit `tbody`?
-</td></tr><tr><td class=num>533</td><td id=L533 class=line>
-</td></tr><tr><td class=num>534</td><td id=L534 class=line>---
-</td></tr><tr><td class=num>535</td><td id=L535 class=line>
-</td></tr><tr><td class=num>536</td><td id=L536 class=line>We could help users edit well-formed tables with enforced column names:
-</td></tr><tr><td class=num>537</td><td id=L537 class=line>
-</td></tr><tr><td class=num>538</td><td id=L538 class=line>    - thead
-</td></tr><tr><td class=num>539</td><td id=L539 class=line>      - &lt;cell-attrs ult-name=name /&gt; Name
-</td></tr><tr><td class=num>540</td><td id=L540 class=line>      - &lt;cell-attrs ult-name=age /&gt; Age
-</td></tr><tr><td class=num>541</td><td id=L541 class=line>    - tr 
-</td></tr><tr><td class=num>542</td><td id=L542 class=line>      - &lt;cell-attrs ult-name=name /&gt; Hi
-</td></tr><tr><td class=num>543</td><td id=L543 class=line>      - &lt;cell-attrs ult-name=age /&gt; 5
-</td></tr><tr><td class=num>544</td><td id=L544 class=line>
-</td></tr><tr><td class=num>545</td><td id=L545 class=line>This is a bit verbose, but may be worth it for large tables.
-</td></tr><tr><td class=num>546</td><td id=L546 class=line>
-</td></tr><tr><td class=num>547</td><td id=L547 class=line>Less verbose syntax idea:
-</td></tr><tr><td class=num>548</td><td id=L548 class=line>
-</td></tr><tr><td class=num>549</td><td id=L549 class=line>    - thead
-</td></tr><tr><td class=num>550</td><td id=L550 class=line>      - &lt;ult col=NAME /&gt; &lt;cell-attrs class=foo /&gt; Name
-</td></tr><tr><td class=num>551</td><td id=L551 class=line>      - &lt;ult col=AGE /&gt; Age
-</td></tr><tr><td class=num>552</td><td id=L552 class=line>    - tr 
-</td></tr><tr><td class=num>553</td><td id=L553 class=line>      - &lt;ult col=NAME /&gt; Hi
-</td></tr><tr><td class=num>554</td><td id=L554 class=line>      - &lt;ult col=AGE /&gt; 5
-</td></tr><tr><td class=num>555</td><td id=L555 class=line>
-</td></tr><tr><td class=num>556</td><td id=L556 class=line>Even less verbose:
-</td></tr><tr><td class=num>557</td><td id=L557 class=line>
-</td></tr><tr><td class=num>558</td><td id=L558 class=line>    - thead
-</td></tr><tr><td class=num>559</td><td id=L559 class=line>      - {NAME} Name
-</td></tr><tr><td class=num>560</td><td id=L560 class=line>      - {AGE} Age
-</td></tr><tr><td class=num>561</td><td id=L561 class=line>    - tr 
-</td></tr><tr><td class=num>562</td><td id=L562 class=line>      - {NAME} Hi
-</td></tr><tr><td class=num>563</td><td id=L563 class=line>      - {AGE} 5
-</td></tr><tr><td class=num>564</td><td id=L564 class=line>
-</td></tr><tr><td class=num>565</td><td id=L565 class=line>The obvious problem is that we might want the literal text `{NAME}` in the
-</td></tr><tr><td class=num>566</td><td id=L566 class=line>header.  It's unlikely, but possible.
+</td></tr><tr><td class=num>458</td><td id=L458 class=line>
+</td></tr><tr><td class=num>459</td><td id=L459 class=line>### Notes on the Algorithm
+</td></tr><tr><td class=num>460</td><td id=L460 class=line>
+</td></tr><tr><td class=num>461</td><td id=L461 class=line>- lazy lexing
+</td></tr><tr><td class=num>462</td><td id=L462 class=line>- recursive descent parser
+</td></tr><tr><td class=num>463</td><td id=L463 class=line>  - TODO: show grammar
+</td></tr><tr><td class=num>464</td><td id=L464 class=line>
+</td></tr><tr><td class=num>465</td><td id=L465 class=line>TODO: I would like someone to produce a **DOM**-based implementation!
+</td></tr><tr><td class=num>466</td><td id=L466 class=line>
+</td></tr><tr><td class=num>467</td><td id=L467 class=line>Our implementation is pretty low-level.  It's meant to avoid the "big load
+</td></tr><tr><td class=num>468</td><td id=L468 class=line>anti-pattern" (allocating too much), so it's a necessarily more verbose.
+</td></tr><tr><td class=num>469</td><td id=L469 class=line>
+</td></tr><tr><td class=num>470</td><td id=L470 class=line>A DOM-based implementation should be much less than 1000 lines.
+</td></tr><tr><td class=num>471</td><td id=L471 class=line>
+</td></tr><tr><td class=num>472</td><td id=L472 class=line>## Appendix: Real Examples
+</td></tr><tr><td class=num>473</td><td id=L473 class=line>
+</td></tr><tr><td class=num>474</td><td id=L474 class=line>- Docs
+</td></tr><tr><td class=num>475</td><td id=L475 class=line>  - [Guide to Procs and Funcs](proc-func.html) has a big `ul-table`.
+</td></tr><tr><td class=num>476</td><td id=L476 class=line>    Source: [doc/proc-func.md]($oils-src)
+</td></tr><tr><td class=num>477</td><td id=L477 class=line>- Oils Reference
+</td></tr><tr><td class=num>478</td><td id=L478 class=line>  - [Chapter: Word Language](ref/chap-word-lang.html#op-format) has
+</td></tr><tr><td class=num>479</td><td id=L479 class=line>    tables to document `${x@a}`
+</td></tr><tr><td class=num>480</td><td id=L480 class=line>- Site
+</td></tr><tr><td class=num>481</td><td id=L481 class=line>  - [oils.pub Home Page](/)
+</td></tr><tr><td class=num>482</td><td id=L482 class=line>  - [Blog Index](/blog/)
+</td></tr><tr><td class=num>483</td><td id=L483 class=line>
+</td></tr><tr><td class=num>484</td><td id=L484 class=line>I converted the tables in these September posts to `ul-table`:
+</td></tr><tr><td class=num>485</td><td id=L485 class=line>
+</td></tr><tr><td class=num>486</td><td id=L486 class=line>- [What Oils Looks Like in 2024](https://www.oilshell.org/blog/2024/09/project-overview.html)
+</td></tr><tr><td class=num>487</td><td id=L487 class=line>- [After 8 Years, Oils Is Still Small and Flexible](https://www.oilshell.org/blog/2024/09/line-counts.html)
+</td></tr><tr><td class=num>488</td><td id=L488 class=line>- [Garbage Collection Makes YSH Different](https://www.oilshell.org/blog/2024/09/gc.html)
+</td></tr><tr><td class=num>489</td><td id=L489 class=line>- [A Retrospective on the Oils Project](https://www.oilshell.org/blog/2024/09/retrospective.html)
+</td></tr><tr><td class=num>490</td><td id=L490 class=line>- [Oils 0.22.0 Announcement](https://www.oilshell.org/blog/2024/06/release-0.22.0.html#data-languages) - table of multi-line string literals
+</td></tr><tr><td class=num>491</td><td id=L491 class=line>
+</td></tr><tr><td class=num>492</td><td id=L492 class=line>The markup was much shorter and simpler after conversion!
+</td></tr><tr><td class=num>493</td><td id=L493 class=line>
+</td></tr><tr><td class=num>494</td><td id=L494 class=line>TODO:
+</td></tr><tr><td class=num>495</td><td id=L495 class=line>
+</td></tr><tr><td class=num>496</td><td id=L496 class=line>- More tables to Make
+</td></tr><tr><td class=num>497</td><td id=L497 class=line>  - Interior/Exterior
+</td></tr><tr><td class=num>498</td><td id=L498 class=line>  - Narrow Waist
+</td></tr><tr><td class=num>499</td><td id=L499 class=line>- Wiki pages could use conversion
+</td></tr><tr><td class=num>500</td><td id=L500 class=line>  - [Alternative Shells]($wiki)
+</td></tr><tr><td class=num>501</td><td id=L501 class=line>  - [Alternative Regex Syntax]($wiki)
+</td></tr><tr><td class=num>502</td><td id=L502 class=line>  - [Survey of Config Languages]($wiki)
+</td></tr><tr><td class=num>503</td><td id=L503 class=line>  - [Polyglot Language Understanding]($wiki)
+</td></tr><tr><td class=num>504</td><td id=L504 class=line>  - [The Biggest Shell Programs in the World]($wiki)
+</td></tr><tr><td class=num>505</td><td id=L505 class=line>
+</td></tr><tr><td class=num>506</td><td id=L506 class=line>## HTML Quirks
+</td></tr><tr><td class=num>507</td><td id=L507 class=line>
+</td></tr><tr><td class=num>508</td><td id=L508 class=line>- `&lt;th&gt;` is like `&lt;td&gt;`, but it belongs in `&lt;thead&gt;&lt;tr&gt;`.  Browsers make it
+</td></tr><tr><td class=num>509</td><td id=L509 class=line>  bold and centered.
+</td></tr><tr><td class=num>510</td><td id=L510 class=line>- `&lt;colgroup&gt;` and `&lt;col&gt;` often do do what I want.
+</td></tr><tr><td class=num>511</td><td id=L511 class=line>  - As mentioned above, you can't put `class=` columns and align them to the
+</td></tr><tr><td class=num>512</td><td id=L512 class=line>    right or left.  You have to put `class=` on *every* `&lt;td&gt;` cell instead.
+</td></tr><tr><td class=num>513</td><td id=L513 class=line>
+</td></tr><tr><td class=num>514</td><td id=L514 class=line>&lt;!--
+</td></tr><tr><td class=num>515</td><td id=L515 class=line>
+</td></tr><tr><td class=num>516</td><td id=L516 class=line>### FAQ
+</td></tr><tr><td class=num>517</td><td id=L517 class=line>
+</td></tr><tr><td class=num>518</td><td id=L518 class=line>(1) Why do row with attributes look like `tr &lt;row-attrs /&gt;`?   The first `tr`
+</td></tr><tr><td class=num>519</td><td id=L519 class=line>doesn't seem neecssary.
+</td></tr><tr><td class=num>520</td><td id=L520 class=line>
+</td></tr><tr><td class=num>521</td><td id=L521 class=line>This is because of the CommonMark quirk above: a list item without **text** is
+</td></tr><tr><td class=num>522</td><td id=L522 class=line>treated as **empty**.  So we require the extra `tr` text.
+</td></tr><tr><td class=num>523</td><td id=L523 class=line>
+</td></tr><tr><td class=num>524</td><td id=L524 class=line>It's also consistent with plain rows, without attributes.
+</td></tr><tr><td class=num>525</td><td id=L525 class=line>
+</td></tr><tr><td class=num>526</td><td id=L526 class=line>--&gt;
+</td></tr><tr><td class=num>527</td><td id=L527 class=line>
+</td></tr><tr><td class=num>528</td><td id=L528 class=line>## Ideas for Features
+</td></tr><tr><td class=num>529</td><td id=L529 class=line>
+</td></tr><tr><td class=num>530</td><td id=L530 class=line>- Support `tfoot`?
+</td></tr><tr><td class=num>531</td><td id=L531 class=line>- Emit `tbody`?
+</td></tr><tr><td class=num>532</td><td id=L532 class=line>
+</td></tr><tr><td class=num>533</td><td id=L533 class=line>---
+</td></tr><tr><td class=num>534</td><td id=L534 class=line>
+</td></tr><tr><td class=num>535</td><td id=L535 class=line>We could help users edit well-formed tables with enforced column names:
+</td></tr><tr><td class=num>536</td><td id=L536 class=line>
+</td></tr><tr><td class=num>537</td><td id=L537 class=line>    - thead
+</td></tr><tr><td class=num>538</td><td id=L538 class=line>      - &lt;cell-attrs ult-name=name /&gt; Name
+</td></tr><tr><td class=num>539</td><td id=L539 class=line>      - &lt;cell-attrs ult-name=age /&gt; Age
+</td></tr><tr><td class=num>540</td><td id=L540 class=line>    - tr 
+</td></tr><tr><td class=num>541</td><td id=L541 class=line>      - &lt;cell-attrs ult-name=name /&gt; Hi
+</td></tr><tr><td class=num>542</td><td id=L542 class=line>      - &lt;cell-attrs ult-name=age /&gt; 5
+</td></tr><tr><td class=num>543</td><td id=L543 class=line>
+</td></tr><tr><td class=num>544</td><td id=L544 class=line>This is a bit verbose, but may be worth it for large tables.
+</td></tr><tr><td class=num>545</td><td id=L545 class=line>
+</td></tr><tr><td class=num>546</td><td id=L546 class=line>Less verbose syntax idea:
+</td></tr><tr><td class=num>547</td><td id=L547 class=line>
+</td></tr><tr><td class=num>548</td><td id=L548 class=line>    - thead
+</td></tr><tr><td class=num>549</td><td id=L549 class=line>      - &lt;ult col=NAME /&gt; &lt;cell-attrs class=foo /&gt; Name
+</td></tr><tr><td class=num>550</td><td id=L550 class=line>      - &lt;ult col=AGE /&gt; Age
+</td></tr><tr><td class=num>551</td><td id=L551 class=line>    - tr 
+</td></tr><tr><td class=num>552</td><td id=L552 class=line>      - &lt;ult col=NAME /&gt; Hi
+</td></tr><tr><td class=num>553</td><td id=L553 class=line>      - &lt;ult col=AGE /&gt; 5
+</td></tr><tr><td class=num>554</td><td id=L554 class=line>
+</td></tr><tr><td class=num>555</td><td id=L555 class=line>Even less verbose:
+</td></tr><tr><td class=num>556</td><td id=L556 class=line>
+</td></tr><tr><td class=num>557</td><td id=L557 class=line>    - thead
+</td></tr><tr><td class=num>558</td><td id=L558 class=line>      - {NAME} Name
+</td></tr><tr><td class=num>559</td><td id=L559 class=line>      - {AGE} Age
+</td></tr><tr><td class=num>560</td><td id=L560 class=line>    - tr 
+</td></tr><tr><td class=num>561</td><td id=L561 class=line>      - {NAME} Hi
+</td></tr><tr><td class=num>562</td><td id=L562 class=line>      - {AGE} 5
+</td></tr><tr><td class=num>563</td><td id=L563 class=line>
+</td></tr><tr><td class=num>564</td><td id=L564 class=line>The obvious problem is that we might want the literal text `{NAME}` in the
+</td></tr><tr><td class=num>565</td><td id=L565 class=line>header.  It's unlikely, but possible.
+</td></tr><tr><td class=num>566</td><td id=L566 class=line>
 </td></tr><tr><td class=num>567</td><td id=L567 class=line>
-</td></tr><tr><td class=num>568</td><td id=L568 class=line>
-</td></tr><tr><td class=num>569</td><td id=L569 class=line>&lt;!--
-</td></tr><tr><td class=num>570</td><td id=L570 class=line>
-</td></tr><tr><td class=num>571</td><td id=L571 class=line>TODO: We should detect cell-attrs before the closing `&lt;/li&gt;`, or in any
-</td></tr><tr><td class=num>572</td><td id=L572 class=line>position?
-</td></tr><tr><td class=num>573</td><td id=L573 class=line>
-</td></tr><tr><td class=num>574</td><td id=L574 class=line>&lt;table&gt;
-</td></tr><tr><td class=num>575</td><td id=L575 class=line>
-</td></tr><tr><td class=num>576</td><td id=L576 class=line>- thead
-</td></tr><tr><td class=num>577</td><td id=L577 class=line>  - OSH
-</td></tr><tr><td class=num>578</td><td id=L578 class=line>  - YSH
-</td></tr><tr><td class=num>579</td><td id=L579 class=line>- tr
-</td></tr><tr><td class=num>580</td><td id=L580 class=line>  - ```
-</td></tr><tr><td class=num>581</td><td id=L581 class=line>    my-copy() {
-</td></tr><tr><td class=num>582</td><td id=L582 class=line>      cp --verbose "$@"
-</td></tr><tr><td class=num>583</td><td id=L583 class=line>    }
-</td></tr><tr><td class=num>584</td><td id=L584 class=line>    ```
-</td></tr><tr><td class=num>585</td><td id=L585 class=line>    &lt;cell-attrs class=osh-code /&gt;
-</td></tr><tr><td class=num>586</td><td id=L586 class=line>  - ```
-</td></tr><tr><td class=num>587</td><td id=L587 class=line>    proc my-copy {
-</td></tr><tr><td class=num>588</td><td id=L588 class=line>      cp --verbose @ARGV
-</td></tr><tr><td class=num>589</td><td id=L589 class=line>    }
-</td></tr><tr><td class=num>590</td><td id=L590 class=line>    ```
-</td></tr><tr><td class=num>591</td><td id=L591 class=line>    &lt;cell-attrs class=ysh-code /&gt;
-</td></tr><tr><td class=num>592</td><td id=L592 class=line>
-</td></tr><tr><td class=num>593</td><td id=L593 class=line>&lt;/table&gt;
-</td></tr><tr><td class=num>594</td><td id=L594 class=line>
-</td></tr><tr><td class=num>595</td><td id=L595 class=line>--&gt;
+</td></tr><tr><td class=num>568</td><td id=L568 class=line>&lt;!--
+</td></tr><tr><td class=num>569</td><td id=L569 class=line>
+</td></tr><tr><td class=num>570</td><td id=L570 class=line>TODO: We should detect cell-attrs before the closing `&lt;/li&gt;`, or in any
+</td></tr><tr><td class=num>571</td><td id=L571 class=line>position?
+</td></tr><tr><td class=num>572</td><td id=L572 class=line>
+</td></tr><tr><td class=num>573</td><td id=L573 class=line>&lt;table&gt;
+</td></tr><tr><td class=num>574</td><td id=L574 class=line>
+</td></tr><tr><td class=num>575</td><td id=L575 class=line>- thead
+</td></tr><tr><td class=num>576</td><td id=L576 class=line>  - OSH
+</td></tr><tr><td class=num>577</td><td id=L577 class=line>  - YSH
+</td></tr><tr><td class=num>578</td><td id=L578 class=line>- tr
+</td></tr><tr><td class=num>579</td><td id=L579 class=line>  - ```
+</td></tr><tr><td class=num>580</td><td id=L580 class=line>    my-copy() {
+</td></tr><tr><td class=num>581</td><td id=L581 class=line>      cp --verbose "$@"
+</td></tr><tr><td class=num>582</td><td id=L582 class=line>    }
+</td></tr><tr><td class=num>583</td><td id=L583 class=line>    ```
+</td></tr><tr><td class=num>584</td><td id=L584 class=line>    &lt;cell-attrs class=osh-code /&gt;
+</td></tr><tr><td class=num>585</td><td id=L585 class=line>  - ```
+</td></tr><tr><td class=num>586</td><td id=L586 class=line>    proc my-copy {
+</td></tr><tr><td class=num>587</td><td id=L587 class=line>      cp --verbose @ARGV
+</td></tr><tr><td class=num>588</td><td id=L588 class=line>    }
+</td></tr><tr><td class=num>589</td><td id=L589 class=line>    ```
+</td></tr><tr><td class=num>590</td><td id=L590 class=line>    &lt;cell-attrs class=ysh-code /&gt;
+</td></tr><tr><td class=num>591</td><td id=L591 class=line>
+</td></tr><tr><td class=num>592</td><td id=L592 class=line>&lt;/table&gt;
+</td></tr><tr><td class=num>593</td><td id=L593 class=line>
+</td></tr><tr><td class=num>594</td><td id=L594 class=line>--&gt;
+</td></tr><tr><td class=num>595</td><td id=L595 class=line>
 </td></tr><tr><td class=num>596</td><td id=L596 class=line>
-</td></tr><tr><td class=num>597</td><td id=L597 class=line>
-</td></tr><tr><td class=num>598</td><td id=L598 class=line>&lt;!--
-</td></tr><tr><td class=num>599</td><td id=L599 class=line>TODO:
-</td></tr><tr><td class=num>600</td><td id=L600 class=line>
-</td></tr><tr><td class=num>601</td><td id=L601 class=line>- change back to oils.pub/ for publishing
-</td></tr><tr><td class=num>602</td><td id=L602 class=line>- Compare to wikipedia
-</td></tr><tr><td class=num>603</td><td id=L603 class=line>  - https://en.wikipedia.org/wiki/Help:Table
-</td></tr><tr><td class=num>604</td><td id=L604 class=line>  - table caption  - this is just &lt;caption&gt;
-</td></tr><tr><td class=num>605</td><td id=L605 class=line>  - rowspan
-</td></tr><tr><td class=num>606</td><td id=L606 class=line>--&gt;
+</td></tr><tr><td class=num>597</td><td id=L597 class=line>&lt;!--
+</td></tr><tr><td class=num>598</td><td id=L598 class=line>TODO:
+</td></tr><tr><td class=num>599</td><td id=L599 class=line>
+</td></tr><tr><td class=num>600</td><td id=L600 class=line>- change back to oils.pub/ for publishing
+</td></tr><tr><td class=num>601</td><td id=L601 class=line>- Compare to wikipedia
+</td></tr><tr><td class=num>602</td><td id=L602 class=line>  - https://en.wikipedia.org/wiki/Help:Table
+</td></tr><tr><td class=num>603</td><td id=L603 class=line>  - table caption  - this is just &lt;caption&gt;
+</td></tr><tr><td class=num>604</td><td id=L604 class=line>  - rowspan
+</td></tr><tr><td class=num>605</td><td id=L605 class=line>--&gt;
 </td></tr>
   </table>
 </div>
@@ -1243,7 +1241,7 @@ header.  It's unlikely, but possible.</p>
 <a class="ind0" href="#appendix-real-examples">Appendix: Real Examples</a>
 <a class="ind0" href="#html-quirks">HTML Quirks</a>
 <a class="ind0" href="#ideas-for-features">Ideas for Features</a>
-<div class="file-counts"> 606 lines, 457 significant </div>
+<div class="file-counts"> 605 lines, 456 significant </div>
       </nav>
     </div>
   </aside>

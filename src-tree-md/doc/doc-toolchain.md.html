@@ -34,7 +34,7 @@
 <a class="ind0" href="#convenient-tables-with-ul-table">Convenient Tables with <code>ul-table</code></a>
 <a class="ind0" href="#code-location">Code Location</a>
 <a class="ind0" href="#related">Related</a>
-<div class="file-counts"> 139 lines, 85 significant </div>
+<div class="file-counts"> 138 lines, 84 significant </div>
   </nav>
 </details>
 <div class="file-body with-outline">
@@ -60,8 +60,7 @@
 <li>Render Markdown to HTML, and run the result through our own HTML filters.</li>
 <li>Publish static HTML to <a href="https://oils.pub/">https://oils.pub/</a>.</li>
 </ol>
-<p>The code is in the <a href="https://github.com/oils-for-unix/oils/blob/master/doctools/">doctools/</a> directory, which uses the
-<a href="https://github.com/oils-for-unix/oils/blob/master/lazylex/">lazylex/</a>  library.</p>
+<p>The code is in the <a href="https://github.com/oils-for-unix/oils/blob/master/doctools/">doctools/</a> directory.</p>
 <div id="toc">
 </div>
 <h2 id="quick-start">Quick Start</h2>
@@ -168,134 +167,133 @@ hello world
 </td></tr><tr><td class=num>9</td><td id=L9 class=line>2. Render Markdown to HTML, and run the result through our own HTML filters.
 </td></tr><tr><td class=num>10</td><td id=L10 class=line>3. Publish static HTML to &lt;https://oils.pub/&gt;.
 </td></tr><tr><td class=num>11</td><td id=L11 class=line>
-</td></tr><tr><td class=num>12</td><td id=L12 class=line>The code is in the [doctools/]($oils-src) directory, which uses the
-</td></tr><tr><td class=num>13</td><td id=L13 class=line>[lazylex/]($oils-src)  library.
-</td></tr><tr><td class=num>14</td><td id=L14 class=line>
-</td></tr><tr><td class=num>15</td><td id=L15 class=line>&lt;div id="toc"&gt;
-</td></tr><tr><td class=num>16</td><td id=L16 class=line>&lt;/div&gt;
-</td></tr><tr><td class=num>17</td><td id=L17 class=line>
-</td></tr><tr><td class=num>18</td><td id=L18 class=line>## Quick Start
-</td></tr><tr><td class=num>19</td><td id=L19 class=line>
-</td></tr><tr><td class=num>20</td><td id=L20 class=line>To build and preview this doc, run:
-</td></tr><tr><td class=num>21</td><td id=L21 class=line>
-</td></tr><tr><td class=num>22</td><td id=L22 class=line>    build/doc.sh split-and-render doc/doc-toolchain.md
-</td></tr><tr><td class=num>23</td><td id=L23 class=line>
-</td></tr><tr><td class=num>24</td><td id=L24 class=line>Open the path in prints in your browser
-</td></tr><tr><td class=num>25</td><td id=L25 class=line>(`_release/VERSION/doc/doc-toolchain.html`).
-</td></tr><tr><td class=num>26</td><td id=L26 class=line>
-</td></tr><tr><td class=num>27</td><td id=L27 class=line>## Front Matter and Title
-</td></tr><tr><td class=num>28</td><td id=L28 class=line>
-</td></tr><tr><td class=num>29</td><td id=L29 class=line>Most docs start with something like this:
-</td></tr><tr><td class=num>30</td><td id=L30 class=line>
-</td></tr><tr><td class=num>31</td><td id=L31 class=line>    ---
-</td></tr><tr><td class=num>32</td><td id=L32 class=line>    in_progress: yes
-</td></tr><tr><td class=num>33</td><td id=L33 class=line>    default_highlighter: oils-sh
-</td></tr><tr><td class=num>34</td><td id=L34 class=line>    ---
-</td></tr><tr><td class=num>35</td><td id=L35 class=line>
-</td></tr><tr><td class=num>36</td><td id=L36 class=line>    My Title
-</td></tr><tr><td class=num>37</td><td id=L37 class=line>    ========
-</td></tr><tr><td class=num>38</td><td id=L38 class=line>
-</td></tr><tr><td class=num>39</td><td id=L39 class=line>    Hello
-</td></tr><tr><td class=num>40</td><td id=L40 class=line>
-</td></tr><tr><td class=num>41</td><td id=L41 class=line>The "front matter" between `---` lines is metadata for rendering the doc.
-</td></tr><tr><td class=num>42</td><td id=L42 class=line>Github's web UI understands and renders it.
-</td></tr><tr><td class=num>43</td><td id=L43 class=line>
-</td></tr><tr><td class=num>44</td><td id=L44 class=line>## Plugins That Transform HTML
-</td></tr><tr><td class=num>45</td><td id=L45 class=line>
-</td></tr><tr><td class=num>46</td><td id=L46 class=line>We have some HTML plugins that make writing **markdown** easier.
-</td></tr><tr><td class=num>47</td><td id=L47 class=line>Note that [CommonMark][] tightens up the rules for embedding HTML in Markdown,
-</td></tr><tr><td class=num>48</td><td id=L48 class=line>and that is very useful.
-</td></tr><tr><td class=num>49</td><td id=L49 class=line>
-</td></tr><tr><td class=num>50</td><td id=L50 class=line>[CommonMark]: https://www.oilshell.org/blog/2018/02/14.html 
-</td></tr><tr><td class=num>51</td><td id=L51 class=line>
-</td></tr><tr><td class=num>52</td><td id=L52 class=line>### Table of Contents
-</td></tr><tr><td class=num>53</td><td id=L53 class=line>
-</td></tr><tr><td class=num>54</td><td id=L54 class=line>Insert this into the doc
-</td></tr><tr><td class=num>55</td><td id=L55 class=line>
-</td></tr><tr><td class=num>56</td><td id=L56 class=line>    &lt;div id="toc"&gt;
-</td></tr><tr><td class=num>57</td><td id=L57 class=line>    &lt;/div&gt;
-</td></tr><tr><td class=num>58</td><td id=L58 class=line>
-</td></tr><tr><td class=num>59</td><td id=L59 class=line>and it will be expanded into a table of contents derived from `h2` and `h3`
-</td></tr><tr><td class=num>60</td><td id=L60 class=line>tags.
-</td></tr><tr><td class=num>61</td><td id=L61 class=line>
-</td></tr><tr><td class=num>62</td><td id=L62 class=line>### Link Shortcuts, e.g. `$xref`
-</td></tr><tr><td class=num>63</td><td id=L63 class=line>
-</td></tr><tr><td class=num>64</td><td id=L64 class=line>Markdown:
-</td></tr><tr><td class=num>65</td><td id=L65 class=line>
-</td></tr><tr><td class=num>66</td><td id=L66 class=line>    The [GNU bash shell]($xref:bash)
-</td></tr><tr><td class=num>67</td><td id=L67 class=line>
-</td></tr><tr><td class=num>68</td><td id=L68 class=line>After [CommonMark][]:
-</td></tr><tr><td class=num>69</td><td id=L69 class=line>
-</td></tr><tr><td class=num>70</td><td id=L70 class=line>    The &lt;a href="$xref:bash"&gt;GNU bash shell&lt;/a&gt;
-</td></tr><tr><td class=num>71</td><td id=L71 class=line>
-</td></tr><tr><td class=num>72</td><td id=L72 class=line>After our `$xref:` plugin:
-</td></tr><tr><td class=num>73</td><td id=L73 class=line>
-</td></tr><tr><td class=num>74</td><td id=L74 class=line>    The &lt;a href="/cross-ref.html#bash"&gt;GNU bash shell&lt;/a&gt;
-</td></tr><tr><td class=num>75</td><td id=L75 class=line>
-</td></tr><tr><td class=num>76</td><td id=L76 class=line>Example: The [GNU bash shell]($xref:bash)
-</td></tr><tr><td class=num>77</td><td id=L77 class=line>
-</td></tr><tr><td class=num>78</td><td id=L78 class=line>---
-</td></tr><tr><td class=num>79</td><td id=L79 class=line>
-</td></tr><tr><td class=num>80</td><td id=L80 class=line>If the argument is omitted, then the **anchor text** is used.  So you can just write:
-</td></tr><tr><td class=num>81</td><td id=L81 class=line>
-</td></tr><tr><td class=num>82</td><td id=L82 class=line>    [bash][]
-</td></tr><tr><td class=num>83</td><td id=L83 class=line>
-</td></tr><tr><td class=num>84</td><td id=L84 class=line>and it will become:
-</td></tr><tr><td class=num>85</td><td id=L85 class=line>
-</td></tr><tr><td class=num>86</td><td id=L86 class=line>    The &lt;a href="/cross-ref.html#bash"&gt;bash&lt;/a&gt;
-</td></tr><tr><td class=num>87</td><td id=L87 class=line>
-</td></tr><tr><td class=num>88</td><td id=L88 class=line>Example: [bash][]
-</td></tr><tr><td class=num>89</td><td id=L89 class=line>
-</td></tr><tr><td class=num>90</td><td id=L90 class=line>[bash]: $xref
-</td></tr><tr><td class=num>91</td><td id=L91 class=line>
-</td></tr><tr><td class=num>92</td><td id=L92 class=line>List of plugins:
-</td></tr><tr><td class=num>93</td><td id=L93 class=line>
-</td></tr><tr><td class=num>94</td><td id=L94 class=line>- `$xref:bash` expands to `/cross-ref.html#bash` (shown above)
-</td></tr><tr><td class=num>95</td><td id=L95 class=line>- `$blog-tag:oil-release` expands to `/blog/tags.html#oil-release`
-</td></tr><tr><td class=num>96</td><td id=L96 class=line>- `$oils-src`
-</td></tr><tr><td class=num>97</td><td id=L97 class=line>
-</td></tr><tr><td class=num>98</td><td id=L98 class=line>See the raw and rendered versions of this doc for more:
-</td></tr><tr><td class=num>99</td><td id=L99 class=line>
-</td></tr><tr><td class=num>100</td><td id=L100 class=line>- [doc-plugins.md][]
-</td></tr><tr><td class=num>101</td><td id=L101 class=line>- [doc-plugins.html](doc-plugins.html)
-</td></tr><tr><td class=num>102</td><td id=L102 class=line>
-</td></tr><tr><td class=num>103</td><td id=L103 class=line>[doc-plugins.md]: $oils-src:doc/doc-plugins.md
-</td></tr><tr><td class=num>104</td><td id=L104 class=line>
-</td></tr><tr><td class=num>105</td><td id=L105 class=line>### Syntax Highlighting of Code Blocks
-</td></tr><tr><td class=num>106</td><td id=L106 class=line>
-</td></tr><tr><td class=num>107</td><td id=L107 class=line>Use Markdown's fenced code blocks like this:
-</td></tr><tr><td class=num>108</td><td id=L108 class=line>
-</td></tr><tr><td class=num>109</td><td id=L109 class=line>    ```oil-sh
-</td></tr><tr><td class=num>110</td><td id=L110 class=line>    ysh$ var x = 'hello world'
-</td></tr><tr><td class=num>111</td><td id=L111 class=line>    ysh$ echo $x
-</td></tr><tr><td class=num>112</td><td id=L112 class=line>    hello world
-</td></tr><tr><td class=num>113</td><td id=L113 class=line>    ```
-</td></tr><tr><td class=num>114</td><td id=L114 class=line>
-</td></tr><tr><td class=num>115</td><td id=L115 class=line>Example:
-</td></tr><tr><td class=num>116</td><td id=L116 class=line>
-</td></tr><tr><td class=num>117</td><td id=L117 class=line>```oil-sh
-</td></tr><tr><td class=num>118</td><td id=L118 class=line>ysh$ var x = 'hello world'
-</td></tr><tr><td class=num>119</td><td id=L119 class=line>ysh$ echo $x
-</td></tr><tr><td class=num>120</td><td id=L120 class=line>hello world
-</td></tr><tr><td class=num>121</td><td id=L121 class=line>```
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>The code is in the [doctools/]($oils-src) directory.
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>&lt;/div&gt;
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>## Quick Start
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>To build and preview this doc, run:
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>    build/doc.sh split-and-render doc/doc-toolchain.md
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>Open the path in prints in your browser
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>(`_release/VERSION/doc/doc-toolchain.html`).
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>## Front Matter and Title
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>Most docs start with something like this:
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>    ---
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>    in_progress: yes
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>    default_highlighter: oils-sh
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>    ---
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>    My Title
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>    ========
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>    Hello
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>The "front matter" between `---` lines is metadata for rendering the doc.
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>Github's web UI understands and renders it.
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>## Plugins That Transform HTML
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>We have some HTML plugins that make writing **markdown** easier.
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>Note that [CommonMark][] tightens up the rules for embedding HTML in Markdown,
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>and that is very useful.
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>[CommonMark]: https://www.oilshell.org/blog/2018/02/14.html 
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>### Table of Contents
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>Insert this into the doc
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>    &lt;div id="toc"&gt;
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>    &lt;/div&gt;
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>and it will be expanded into a table of contents derived from `h2` and `h3`
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>tags.
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>### Link Shortcuts, e.g. `$xref`
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>Markdown:
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>    The [GNU bash shell]($xref:bash)
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>After [CommonMark][]:
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    The &lt;a href="$xref:bash"&gt;GNU bash shell&lt;/a&gt;
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>After our `$xref:` plugin:
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>    The &lt;a href="/cross-ref.html#bash"&gt;GNU bash shell&lt;/a&gt;
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>Example: The [GNU bash shell]($xref:bash)
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>---
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>If the argument is omitted, then the **anchor text** is used.  So you can just write:
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    [bash][]
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>and it will become:
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>    The &lt;a href="/cross-ref.html#bash"&gt;bash&lt;/a&gt;
+</td></tr><tr><td class=num>86</td><td id=L86 class=line>
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>Example: [bash][]
+</td></tr><tr><td class=num>88</td><td id=L88 class=line>
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>[bash]: $xref
+</td></tr><tr><td class=num>90</td><td id=L90 class=line>
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>List of plugins:
+</td></tr><tr><td class=num>92</td><td id=L92 class=line>
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>- `$xref:bash` expands to `/cross-ref.html#bash` (shown above)
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>- `$blog-tag:oil-release` expands to `/blog/tags.html#oil-release`
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>- `$oils-src`
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>See the raw and rendered versions of this doc for more:
+</td></tr><tr><td class=num>98</td><td id=L98 class=line>
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>- [doc-plugins.md][]
+</td></tr><tr><td class=num>100</td><td id=L100 class=line>- [doc-plugins.html](doc-plugins.html)
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>
+</td></tr><tr><td class=num>102</td><td id=L102 class=line>[doc-plugins.md]: $oils-src:doc/doc-plugins.md
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>
+</td></tr><tr><td class=num>104</td><td id=L104 class=line>### Syntax Highlighting of Code Blocks
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>
+</td></tr><tr><td class=num>106</td><td id=L106 class=line>Use Markdown's fenced code blocks like this:
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>
+</td></tr><tr><td class=num>108</td><td id=L108 class=line>    ```oil-sh
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>    ysh$ var x = 'hello world'
+</td></tr><tr><td class=num>110</td><td id=L110 class=line>    ysh$ echo $x
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>    hello world
+</td></tr><tr><td class=num>112</td><td id=L112 class=line>    ```
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>
+</td></tr><tr><td class=num>114</td><td id=L114 class=line>Example:
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>```oil-sh
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>ysh$ var x = 'hello world'
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>ysh$ echo $x
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>hello world
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>```
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>
 </td></tr><tr><td class=num>122</td><td id=L122 class=line>
-</td></tr><tr><td class=num>123</td><td id=L123 class=line>
-</td></tr><tr><td class=num>124</td><td id=L124 class=line>Or you can set `default_highlighter` for blocks indented by 4 spaces.
-</td></tr><tr><td class=num>125</td><td id=L125 class=line>
-</td></tr><tr><td class=num>126</td><td id=L126 class=line>Again see [doc-plugins.md][] for examples.
-</td></tr><tr><td class=num>127</td><td id=L127 class=line>
-</td></tr><tr><td class=num>128</td><td id=L128 class=line>## Convenient Tables with `ul-table`
-</td></tr><tr><td class=num>129</td><td id=L129 class=line>
-</td></tr><tr><td class=num>130</td><td id=L130 class=line>See this doc: [ul-table: Markdown Tables Without New Syntax](ul-table.html)
-</td></tr><tr><td class=num>131</td><td id=L131 class=line>## Code Location
-</td></tr><tr><td class=num>132</td><td id=L132 class=line>
-</td></tr><tr><td class=num>133</td><td id=L133 class=line>- [build/doc.sh]($oils-src) drives the tools in [doctools/]($oils-src).
-</td></tr><tr><td class=num>134</td><td id=L134 class=line>- Markdown files are in [doc/]($oils-src).
-</td></tr><tr><td class=num>135</td><td id=L135 class=line>
-</td></tr><tr><td class=num>136</td><td id=L136 class=line>## Related
-</td></tr><tr><td class=num>137</td><td id=L137 class=line>
-</td></tr><tr><td class=num>138</td><td id=L138 class=line>- [Examples of HTML Plugins](doc-plugins.html)
-</td></tr><tr><td class=num>139</td><td id=L139 class=line>- [ul-table: Markdown Tables Without New Syntax](ul-table.html)
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>Or you can set `default_highlighter` for blocks indented by 4 spaces.
+</td></tr><tr><td class=num>124</td><td id=L124 class=line>
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>Again see [doc-plugins.md][] for examples.
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>## Convenient Tables with `ul-table`
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>See this doc: [ul-table: Markdown Tables Without New Syntax](ul-table.html)
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>## Code Location
+</td></tr><tr><td class=num>131</td><td id=L131 class=line>
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>- [build/doc.sh]($oils-src) drives the tools in [doctools/]($oils-src).
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>- Markdown files are in [doc/]($oils-src).
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>## Related
+</td></tr><tr><td class=num>136</td><td id=L136 class=line>
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>- [Examples of HTML Plugins](doc-plugins.html)
+</td></tr><tr><td class=num>138</td><td id=L138 class=line>- [ul-table: Markdown Tables Without New Syntax](ul-table.html)
 </td></tr>
   </table>
 </div>
@@ -314,7 +312,7 @@ hello world
 <a class="ind0" href="#convenient-tables-with-ul-table">Convenient Tables with <code>ul-table</code></a>
 <a class="ind0" href="#code-location">Code Location</a>
 <a class="ind0" href="#related">Related</a>
-<div class="file-counts"> 139 lines, 85 significant </div>
+<div class="file-counts"> 138 lines, 84 significant </div>
       </nav>
     </div>
   </aside>

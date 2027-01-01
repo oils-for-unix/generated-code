@@ -40,7 +40,7 @@
 <a class="ind1" href="#what-do-you-use-this-for">What Do You Use This for?</a>
 <a class="ind1" href="#list-of-algorithms">List of Algorithms</a>
 <a class="ind0" href="#related">Related</a>
-<div class="file-counts"> 190 lines, 134 significant </div>
+<div class="file-counts"> 192 lines, 135 significant </div>
   </nav>
 </details>
 <div class="file-body with-outline">
@@ -63,6 +63,7 @@
   </tr>
 </table>
 <h1>HTM8 - An HTML5 Subset that Allows Fast and Correct Processing</h1>
+<p>(Note: some parts edited by Claude.  TODO: Make this doc publishable.)</p>
 <p>Goals:</p>
 <ul>
 <li>Efficiently implement Oils doc processing in the <strong>pull style</strong>.
@@ -269,188 +270,190 @@ external files:</p>
 </td></tr><tr><td class=num>6</td><td id=L6 class=line>HTM8 - An HTML5 Subset that Allows Fast and Correct Processing
 </td></tr><tr><td class=num>7</td><td id=L7 class=line>=================================
 </td></tr><tr><td class=num>8</td><td id=L8 class=line>
-</td></tr><tr><td class=num>9</td><td id=L9 class=line>Goals:
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>(Note: some parts edited by Claude.  TODO: Make this doc publishable.)
 </td></tr><tr><td class=num>10</td><td id=L10 class=line>
-</td></tr><tr><td class=num>11</td><td id=L11 class=line>- Efficiently implement Oils doc processing in the **pull style**.
-</td></tr><tr><td class=num>12</td><td id=L12 class=line>  - The SAX interface is awkward because you "lose the stack" (Python's HTMLParser)
-</td></tr><tr><td class=num>13</td><td id=L13 class=line>  - DOM interfaces allocate too much.
-</td></tr><tr><td class=num>14</td><td id=L14 class=line>  - The pull interface is natural.  It's also close to "zero allocation" in
-</td></tr><tr><td class=num>15</td><td id=L15 class=line>    many cases.  It allows lossless processing (i.e. that preserves
-</td></tr><tr><td class=num>16</td><td id=L16 class=line>    whitespace), which is often useful for "golden tests".
-</td></tr><tr><td class=num>17</td><td id=L17 class=line>  - Our doc toolchain has many stages (TOC generation, syntax highlighting,
-</td></tr><tr><td class=num>18</td><td id=L18 class=line>    split into "help cards", etc.).  So we want to write "doc pipelines" with
-</td></tr><tr><td class=num>19</td><td id=L19 class=line>    many passes, which are still fast.
-</td></tr><tr><td class=num>20</td><td id=L20 class=line>- Easy to remember for humans
-</td></tr><tr><td class=num>21</td><td id=L21 class=line>  - Unlike HTML5, HTM8 has **syntax errors**.  For example, this is a bug: `&lt;li&gt;&lt;li&gt;`
-</td></tr><tr><td class=num>22</td><td id=L22 class=line>  - There is a fixed list of tags to remember, like `htm8_util.VOID_ELEMENTS`
-</td></tr><tr><td class=num>23</td><td id=L23 class=line>- Easy to implement
-</td></tr><tr><td class=num>24</td><td id=L24 class=line>  - ~700 lines of regular languages and Python.  It's basically the "Oils
-</td></tr><tr><td class=num>25</td><td id=L25 class=line>    style" of parsing.
-</td></tr><tr><td class=num>26</td><td id=L26 class=line>- Implementing correct safety algorithms for HTM8 should be easier than for
-</td></tr><tr><td class=num>27</td><td id=L27 class=line>  HTML5:
-</td></tr><tr><td class=num>28</td><td id=L28 class=line>  - Contextual auto-escaping like Go's html/template - WITHOUT parser differentials
-</td></tr><tr><td class=num>29</td><td id=L29 class=line>  - An efficient filter for user-generated HTML, e.g. what Github and Stack
-</td></tr><tr><td class=num>30</td><td id=L30 class=line>    Overflow do
-</td></tr><tr><td class=num>31</td><td id=L31 class=line>
-</td></tr><tr><td class=num>32</td><td id=L32 class=line>Currently, all of Oils docs are parsed and processed with it.  We would like to
-</td></tr><tr><td class=num>33</td><td id=L33 class=line>"lift it up" into an API for YSH users.
-</td></tr><tr><td class=num>34</td><td id=L34 class=line>
-</td></tr><tr><td class=num>35</td><td id=L35 class=line>Other:
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>Goals:
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>- Efficiently implement Oils doc processing in the **pull style**.
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>  - The SAX interface is awkward because you "lose the stack" (Python's HTMLParser)
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>  - DOM interfaces allocate too much.
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>  - The pull interface is natural.  It's also close to "zero allocation" in
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>    many cases.  It allows lossless processing (i.e. that preserves
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>    whitespace), which is often useful for "golden tests".
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>  - Our doc toolchain has many stages (TOC generation, syntax highlighting,
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>    split into "help cards", etc.).  So we want to write "doc pipelines" with
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>    many passes, which are still fast.
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>- Easy to remember for humans
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>  - Unlike HTML5, HTM8 has **syntax errors**.  For example, this is a bug: `&lt;li&gt;&lt;li&gt;`
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  - There is a fixed list of tags to remember, like `htm8_util.VOID_ELEMENTS`
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>- Easy to implement
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>  - ~700 lines of regular languages and Python.  It's basically the "Oils
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>    style" of parsing.
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>- Implementing correct safety algorithms for HTM8 should be easier than for
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>  HTML5:
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>  - Contextual auto-escaping like Go's html/template - WITHOUT parser differentials
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>  - An efficient filter for user-generated HTML, e.g. what Github and Stack
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>    Overflow do
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>Currently, all of Oils docs are parsed and processed with it.  We would like to
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>"lift it up" into an API for YSH users.
 </td></tr><tr><td class=num>36</td><td id=L36 class=line>
-</td></tr><tr><td class=num>37</td><td id=L37 class=line>- Zero-alloc CSS-style queries?
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>Other:
 </td></tr><tr><td class=num>38</td><td id=L38 class=line>
-</td></tr><tr><td class=num>39</td><td id=L39 class=line>TODO:
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>- Zero-alloc CSS-style queries?
 </td></tr><tr><td class=num>40</td><td id=L40 class=line>
-</td></tr><tr><td class=num>41</td><td id=L41 class=line>- Canonicalizer, respecting whitespace for `&lt;pre&gt; &lt;textarea&gt;` etc.
-</td></tr><tr><td class=num>42</td><td id=L42 class=line>- Whitespace-insensitive differ
-</td></tr><tr><td class=num>43</td><td id=L43 class=line>
-</td></tr><tr><td class=num>44</td><td id=L44 class=line>The design of the full language, with known bugs and open questions, is in
-</td></tr><tr><td class=num>45</td><td id=L45 class=line>[htm8_plan.md](htm8_plan.html).
-</td></tr><tr><td class=num>46</td><td id=L46 class=line>
-</td></tr><tr><td class=num>47</td><td id=L47 class=line>&lt;div id="toc"&gt;
-</td></tr><tr><td class=num>48</td><td id=L48 class=line>&lt;/div&gt; 
-</td></tr><tr><td class=num>49</td><td id=L49 class=line>
-</td></tr><tr><td class=num>50</td><td id=L50 class=line>## Syntax Summary
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>TODO:
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>- Canonicalizer, respecting whitespace for `&lt;pre&gt; &lt;textarea&gt;` etc.
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>- Whitespace-insensitive differ
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>The design of the full language, with known bugs and open questions, is in
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>[htm8_plan.md](htm8_plan.html).
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>&lt;div id="toc"&gt;
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>&lt;/div&gt; 
 </td></tr><tr><td class=num>51</td><td id=L51 class=line>
-</td></tr><tr><td class=num>52</td><td id=L52 class=line>This is a short reference.  See [htm8_plan.md](htm8_plan.html) for the exact
-</td></tr><tr><td class=num>53</td><td id=L53 class=line>rules.
-</td></tr><tr><td class=num>54</td><td id=L54 class=line>
-</td></tr><tr><td class=num>55</td><td id=L55 class=line>### Tags
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>## Syntax Summary
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>This is a short reference.  See [htm8_plan.md](htm8_plan.html) for the exact
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>rules.
 </td></tr><tr><td class=num>56</td><td id=L56 class=line>
-</td></tr><tr><td class=num>57</td><td id=L57 class=line>1. Open `&lt;a&gt;`
-</td></tr><tr><td class=num>58</td><td id=L58 class=line>1. Close `&lt;/a&gt;`
-</td></tr><tr><td class=num>59</td><td id=L59 class=line>1. Self-closing `&lt;img/&gt;`, only for the 13 void elements
-</td></tr><tr><td class=num>60</td><td id=L60 class=line>
-</td></tr><tr><td class=num>61</td><td id=L61 class=line>The void elements are `area base br col embed hr img input link meta source
-</td></tr><tr><td class=num>62</td><td id=L62 class=line>track wbr`.  They don't need a close tag: `&lt;br&gt;` and `&lt;br/&gt;` are both OK.
-</td></tr><tr><td class=num>63</td><td id=L63 class=line>
-</td></tr><tr><td class=num>64</td><td id=L64 class=line>HTML5 ignores a trailing `/` on other elements, so `&lt;div/&gt;` is an error.
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>### Tags
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>1. Open `&lt;a&gt;`
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>1. Close `&lt;/a&gt;`
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>1. Self-closing `&lt;img/&gt;`, only for the 13 void elements
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>The void elements are `area base br col embed hr img input link meta source
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>track wbr`.  They don't need a close tag: `&lt;br&gt;` and `&lt;br/&gt;` are both OK.
 </td></tr><tr><td class=num>65</td><td id=L65 class=line>
-</td></tr><tr><td class=num>66</td><td id=L66 class=line>Unbalanced tags cause visual bugs that are hard to debug.  It's better to get
-</td></tr><tr><td class=num>67</td><td id=L67 class=line>an error **earlier**.
-</td></tr><tr><td class=num>68</td><td id=L68 class=line>
-</td></tr><tr><td class=num>69</td><td id=L69 class=line>### Attributes - Quotes Optional
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>HTML5 ignores a trailing `/` on other elements, so `&lt;div/&gt;` is an error.
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>Unbalanced tags cause visual bugs that are hard to debug.  It's better to get
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>an error **earlier**.
 </td></tr><tr><td class=num>70</td><td id=L70 class=line>
-</td></tr><tr><td class=num>71</td><td id=L71 class=line>1. Missing `&lt;input disabled&gt;`
-</td></tr><tr><td class=num>72</td><td id=L72 class=line>1. Unquoted `&lt;a href=foo&gt;`
-</td></tr><tr><td class=num>73</td><td id=L73 class=line>1. Double Quoted `&lt;a href="foo"&gt;`
-</td></tr><tr><td class=num>74</td><td id=L74 class=line>1. Single Quoted `&lt;a href='foo'&gt;`
-</td></tr><tr><td class=num>75</td><td id=L75 class=line>
-</td></tr><tr><td class=num>76</td><td id=L76 class=line>`&lt;a href=/&gt;` is ambiguous, so it's an error.  Use `&lt;a href="/"&gt;`.
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>### Attributes - Quotes Optional
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>1. Missing `&lt;input disabled&gt;`
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>1. Unquoted `&lt;a href=foo&gt;`
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>1. Double Quoted `&lt;a href="foo"&gt;`
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>1. Single Quoted `&lt;a href='foo'&gt;`
 </td></tr><tr><td class=num>77</td><td id=L77 class=line>
-</td></tr><tr><td class=num>78</td><td id=L78 class=line>### Text
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>`&lt;a href=/&gt;` is ambiguous, so it's an error.  Use `&lt;a href="/"&gt;`.
 </td></tr><tr><td class=num>79</td><td id=L79 class=line>
-</td></tr><tr><td class=num>80</td><td id=L80 class=line>- Any UTF-8 text.
-</td></tr><tr><td class=num>81</td><td id=L81 class=line>- `&amp;` and `&lt;` should be escaped as `&amp;amp;` and `&amp;lt;`.
-</td></tr><tr><td class=num>82</td><td id=L82 class=line>
-</td></tr><tr><td class=num>83</td><td id=L83 class=line>But we are lenient and allow raw `&gt;` between tags:
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>### Text
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>- Any UTF-8 text.
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>- `&amp;` and `&lt;` should be escaped as `&amp;amp;` and `&amp;lt;`.
 </td></tr><tr><td class=num>84</td><td id=L84 class=line>
-</td></tr><tr><td class=num>85</td><td id=L85 class=line>    &lt;p&gt; foo &gt; bar &lt;/p&gt;
+</td></tr><tr><td class=num>85</td><td id=L85 class=line>But we are lenient and allow raw `&gt;` between tags:
 </td></tr><tr><td class=num>86</td><td id=L86 class=line>
-</td></tr><tr><td class=num>87</td><td id=L87 class=line>and raw `&lt;` and `&gt;` in quoted attribute values:
+</td></tr><tr><td class=num>87</td><td id=L87 class=line>    &lt;p&gt; foo &gt; bar &lt;/p&gt;
 </td></tr><tr><td class=num>88</td><td id=L88 class=line>
-</td></tr><tr><td class=num>89</td><td id=L89 class=line>    &lt;span title="a &lt; b"&gt; foo &lt;/span&gt;
+</td></tr><tr><td class=num>89</td><td id=L89 class=line>and raw `&lt;` and `&gt;` in quoted attribute values:
 </td></tr><tr><td class=num>90</td><td id=L90 class=line>
-</td></tr><tr><td class=num>91</td><td id=L91 class=line>### Character References - Named, Decimal, Hex
+</td></tr><tr><td class=num>91</td><td id=L91 class=line>    &lt;span title="a &lt; b"&gt; foo &lt;/span&gt;
 </td></tr><tr><td class=num>92</td><td id=L92 class=line>
-</td></tr><tr><td class=num>93</td><td id=L93 class=line>1. `&amp;amp;` - named, from a short list
-</td></tr><tr><td class=num>94</td><td id=L94 class=line>1. `&amp;#999;` - decimal
-</td></tr><tr><td class=num>95</td><td id=L95 class=line>1. `&amp;#xff;` - hex
-</td></tr><tr><td class=num>96</td><td id=L96 class=line>
-</td></tr><tr><td class=num>97</td><td id=L97 class=line>### Comments
+</td></tr><tr><td class=num>93</td><td id=L93 class=line>### Character References - Named, Decimal, Hex
+</td></tr><tr><td class=num>94</td><td id=L94 class=line>
+</td></tr><tr><td class=num>95</td><td id=L95 class=line>1. `&amp;amp;` - named, from a short list
+</td></tr><tr><td class=num>96</td><td id=L96 class=line>1. `&amp;#999;` - decimal
+</td></tr><tr><td class=num>97</td><td id=L97 class=line>1. `&amp;#xff;` - hex
 </td></tr><tr><td class=num>98</td><td id=L98 class=line>
-</td></tr><tr><td class=num>99</td><td id=L99 class=line>- `&lt;!-- --&gt;`
+</td></tr><tr><td class=num>99</td><td id=L99 class=line>### Comments
 </td></tr><tr><td class=num>100</td><td id=L100 class=line>
-</td></tr><tr><td class=num>101</td><td id=L101 class=line>### Doctype
+</td></tr><tr><td class=num>101</td><td id=L101 class=line>- `&lt;!-- --&gt;`
 </td></tr><tr><td class=num>102</td><td id=L102 class=line>
-</td></tr><tr><td class=num>103</td><td id=L103 class=line>- `&lt;!DOCTYPE html&gt;`
+</td></tr><tr><td class=num>103</td><td id=L103 class=line>### Doctype
 </td></tr><tr><td class=num>104</td><td id=L104 class=line>
-</td></tr><tr><td class=num>105</td><td id=L105 class=line>### `&lt;script&gt;` and `&lt;style&gt;` Contain Raw Text
+</td></tr><tr><td class=num>105</td><td id=L105 class=line>- `&lt;!DOCTYPE html&gt;`
 </td></tr><tr><td class=num>106</td><td id=L106 class=line>
-</td></tr><tr><td class=num>107</td><td id=L107 class=line>Their content isn't markup.  It runs until `&lt;/script&gt;` or `&lt;/style&gt;`.
+</td></tr><tr><td class=num>107</td><td id=L107 class=line>### `&lt;script&gt;` and `&lt;style&gt;` Contain Raw Text
 </td></tr><tr><td class=num>108</td><td id=L108 class=line>
-</td></tr><tr><td class=num>109</td><td id=L109 class=line>## Under the Hood - Regular Languages, Algebraic Data Types
+</td></tr><tr><td class=num>109</td><td id=L109 class=line>Their content isn't markup.  It runs until `&lt;/script&gt;` or `&lt;/style&gt;`.
 </td></tr><tr><td class=num>110</td><td id=L110 class=line>
-</td></tr><tr><td class=num>111</td><td id=L111 class=line>That is, we use exhaustive reasoning.  It's meant to be easy to implement.
+</td></tr><tr><td class=num>111</td><td id=L111 class=line>## Under the Hood - Regular Languages, Algebraic Data Types
 </td></tr><tr><td class=num>112</td><td id=L112 class=line>
-</td></tr><tr><td class=num>113</td><td id=L113 class=line>### 2 Layers of Lexing
+</td></tr><tr><td class=num>113</td><td id=L113 class=line>That is, we use exhaustive reasoning.  It's meant to be easy to implement.
 </td></tr><tr><td class=num>114</td><td id=L114 class=line>
-</td></tr><tr><td class=num>115</td><td id=L115 class=line>1. Tags, text, comments, etc.
-</td></tr><tr><td class=num>116</td><td id=L116 class=line>1. Attributes inside a tag, like `href="foo"`
-</td></tr><tr><td class=num>117</td><td id=L117 class=line>
-</td></tr><tr><td class=num>118</td><td id=L118 class=line>Both layers are lexed eagerly, by `Lexer.Read()`.  So the lexer, not the
-</td></tr><tr><td class=num>119</td><td id=L119 class=line>caller, decides where a tag ends, e.g. with `&lt;a title="x &gt; y"&gt;`.
-</td></tr><tr><td class=num>120</td><td id=L120 class=line>
-</td></tr><tr><td class=num>121</td><td id=L121 class=line>### Regular Expressions
+</td></tr><tr><td class=num>115</td><td id=L115 class=line>### 2 Layers of Lexing
+</td></tr><tr><td class=num>116</td><td id=L116 class=line>
+</td></tr><tr><td class=num>117</td><td id=L117 class=line>1. Tags, text, comments, etc.
+</td></tr><tr><td class=num>118</td><td id=L118 class=line>1. Attributes inside a tag, like `href="foo"`
+</td></tr><tr><td class=num>119</td><td id=L119 class=line>
+</td></tr><tr><td class=num>120</td><td id=L120 class=line>Both layers are lexed eagerly, by `Lexer.Read()`.  So the lexer, not the
+</td></tr><tr><td class=num>121</td><td id=L121 class=line>caller, decides where a tag ends, e.g. with `&lt;a title="x &gt; y"&gt;`.
 </td></tr><tr><td class=num>122</td><td id=L122 class=line>
-</td></tr><tr><td class=num>123</td><td id=L123 class=line>The lexers are lists of regular expressions, with the first match winning:
+</td></tr><tr><td class=num>123</td><td id=L123 class=line>### Regular Expressions
 </td></tr><tr><td class=num>124</td><td id=L124 class=line>
-</td></tr><tr><td class=num>125</td><td id=L125 class=line>1. `HTM8_LEX` - tags, text, comments, etc.
-</td></tr><tr><td class=num>126</td><td id=L126 class=line>1. `A_NAME_LEX` - attribute names
-</td></tr><tr><td class=num>127</td><td id=L127 class=line>1. `A_VALUE_LEX` - the start of an attribute value
-</td></tr><tr><td class=num>128</td><td id=L128 class=line>1. `QUOTED_VALUE_LEX` - finds the end of a quoted value
-</td></tr><tr><td class=num>129</td><td id=L129 class=line>
-</td></tr><tr><td class=num>130</td><td id=L130 class=line>`CHAR_LEX` for character references is shared.
+</td></tr><tr><td class=num>125</td><td id=L125 class=line>The lexers are lists of regular expressions, with the first match winning:
+</td></tr><tr><td class=num>126</td><td id=L126 class=line>
+</td></tr><tr><td class=num>127</td><td id=L127 class=line>1. `HTM8_LEX` - tags, text, comments, etc.
+</td></tr><tr><td class=num>128</td><td id=L128 class=line>1. `A_NAME_LEX` - attribute names
+</td></tr><tr><td class=num>129</td><td id=L129 class=line>1. `A_VALUE_LEX` - the start of an attribute value
+</td></tr><tr><td class=num>130</td><td id=L130 class=line>1. `QUOTED_VALUE_LEX` - finds the end of a quoted value
 </td></tr><tr><td class=num>131</td><td id=L131 class=line>
-</td></tr><tr><td class=num>132</td><td id=L132 class=line>They currently use Python's `re` module.  The end of the string acts like a
-</td></tr><tr><td class=num>133</td><td id=L133 class=line>NUL terminator, so they can be ported to re2c.
-</td></tr><tr><td class=num>134</td><td id=L134 class=line>
-</td></tr><tr><td class=num>135</td><td id=L135 class=line>## Algorithms
+</td></tr><tr><td class=num>132</td><td id=L132 class=line>`CHAR_LEX` for character references is shared.
+</td></tr><tr><td class=num>133</td><td id=L133 class=line>
+</td></tr><tr><td class=num>134</td><td id=L134 class=line>They currently use Python's `re` module.  The end of the string acts like a
+</td></tr><tr><td class=num>135</td><td id=L135 class=line>NUL terminator, so they can be ported to re2c.
 </td></tr><tr><td class=num>136</td><td id=L136 class=line>
-</td></tr><tr><td class=num>137</td><td id=L137 class=line>### What Do You Use This for?
+</td></tr><tr><td class=num>137</td><td id=L137 class=line>## Algorithms
 </td></tr><tr><td class=num>138</td><td id=L138 class=line>
-</td></tr><tr><td class=num>139</td><td id=L139 class=line>All of the Oils docs, and the oils.pub and oilshell.org sites, are processed
-</td></tr><tr><td class=num>140</td><td id=L140 class=line>with HTM8:
-</td></tr><tr><td class=num>141</td><td id=L141 class=line>
-</td></tr><tr><td class=num>142</td><td id=L142 class=line>- Stripping comments
-</td></tr><tr><td class=num>143</td><td id=L143 class=line>- Adding a TOC
-</td></tr><tr><td class=num>144</td><td id=L144 class=line>- Syntax highlighting code
-</td></tr><tr><td class=num>145</td><td id=L145 class=line>- Link shortcuts like `$xref`
-</td></tr><tr><td class=num>146</td><td id=L146 class=line>- ul-table
-</td></tr><tr><td class=num>147</td><td id=L147 class=line>- Splitting the reference into "help cards" for the `help` builtin
-</td></tr><tr><td class=num>148</td><td id=L148 class=line>- Extracting code blocks
-</td></tr><tr><td class=num>149</td><td id=L149 class=line>- Checking for stray backticks (`doctools/fmt_check.py`)
-</td></tr><tr><td class=num>150</td><td id=L150 class=line>- Rendering the source tree
-</td></tr><tr><td class=num>151</td><td id=L151 class=line>
-</td></tr><tr><td class=num>152</td><td id=L152 class=line>TODO:
+</td></tr><tr><td class=num>139</td><td id=L139 class=line>### What Do You Use This for?
+</td></tr><tr><td class=num>140</td><td id=L140 class=line>
+</td></tr><tr><td class=num>141</td><td id=L141 class=line>All of the Oils docs, and the oils.pub and oilshell.org sites, are processed
+</td></tr><tr><td class=num>142</td><td id=L142 class=line>with HTM8:
+</td></tr><tr><td class=num>143</td><td id=L143 class=line>
+</td></tr><tr><td class=num>144</td><td id=L144 class=line>- Stripping comments
+</td></tr><tr><td class=num>145</td><td id=L145 class=line>- Adding a TOC
+</td></tr><tr><td class=num>146</td><td id=L146 class=line>- Syntax highlighting code
+</td></tr><tr><td class=num>147</td><td id=L147 class=line>- Link shortcuts like `$xref`
+</td></tr><tr><td class=num>148</td><td id=L148 class=line>- ul-table
+</td></tr><tr><td class=num>149</td><td id=L149 class=line>- Splitting the reference into "help cards" for the `help` builtin
+</td></tr><tr><td class=num>150</td><td id=L150 class=line>- Extracting code blocks
+</td></tr><tr><td class=num>151</td><td id=L151 class=line>- Checking for stray backticks (`doctools/fmt_check.py`)
+</td></tr><tr><td class=num>152</td><td id=L152 class=line>- Rendering the source tree
 </td></tr><tr><td class=num>153</td><td id=L153 class=line>
-</td></tr><tr><td class=num>154</td><td id=L154 class=line>- DOM API on top of it
-</td></tr><tr><td class=num>155</td><td id=L155 class=line>  - node.elementsByTag('p')
-</td></tr><tr><td class=num>156</td><td id=L156 class=line>  - node.elementsByClassName('left')
-</td></tr><tr><td class=num>157</td><td id=L157 class=line>  - node.elementByID('foo')
-</td></tr><tr><td class=num>158</td><td id=L158 class=line>  - innerHTML() outerHTML()
-</td></tr><tr><td class=num>159</td><td id=L159 class=line>  - tag attrs
-</td></tr><tr><td class=num>160</td><td id=L160 class=line>  - low level:
-</td></tr><tr><td class=num>161</td><td id=L161 class=line>    - outerLeft, outerRight, innerLeft, innerRight
-</td></tr><tr><td class=num>162</td><td id=L162 class=line>- CSS Selectors - `querySelectorAll()`
-</td></tr><tr><td class=num>163</td><td id=L163 class=line>- sed-like model
-</td></tr><tr><td class=num>164</td><td id=L164 class=line>
-</td></tr><tr><td class=num>165</td><td id=L165 class=line>### List of Algorithms
+</td></tr><tr><td class=num>154</td><td id=L154 class=line>TODO:
+</td></tr><tr><td class=num>155</td><td id=L155 class=line>
+</td></tr><tr><td class=num>156</td><td id=L156 class=line>- DOM API on top of it
+</td></tr><tr><td class=num>157</td><td id=L157 class=line>  - node.elementsByTag('p')
+</td></tr><tr><td class=num>158</td><td id=L158 class=line>  - node.elementsByClassName('left')
+</td></tr><tr><td class=num>159</td><td id=L159 class=line>  - node.elementByID('foo')
+</td></tr><tr><td class=num>160</td><td id=L160 class=line>  - innerHTML() outerHTML()
+</td></tr><tr><td class=num>161</td><td id=L161 class=line>  - tag attrs
+</td></tr><tr><td class=num>162</td><td id=L162 class=line>  - low level:
+</td></tr><tr><td class=num>163</td><td id=L163 class=line>    - outerLeft, outerRight, innerLeft, innerRight
+</td></tr><tr><td class=num>164</td><td id=L164 class=line>- CSS Selectors - `querySelectorAll()`
+</td></tr><tr><td class=num>165</td><td id=L165 class=line>- sed-like model
 </td></tr><tr><td class=num>166</td><td id=L166 class=line>
-</td></tr><tr><td class=num>167</td><td id=L167 class=line>- Lexing/Parsing
-</td></tr><tr><td class=num>168</td><td id=L168 class=line>  - match tags - this is the level for value.Htm8Frag?
-</td></tr><tr><td class=num>169</td><td id=L169 class=line>- sed-like
-</td></tr><tr><td class=num>170</td><td id=L170 class=line>  - sed-like replacement of DOM Tree or element - e.g. Oils TOC
-</td></tr><tr><td class=num>171</td><td id=L171 class=line>- Structured
-</td></tr><tr><td class=num>172</td><td id=L172 class=line>  - convert to DOMTree
-</td></tr><tr><td class=num>173</td><td id=L173 class=line>  - lazy selection by tag, or attr (id= and class=)
-</td></tr><tr><td class=num>174</td><td id=L174 class=line>  - lazy selection by CSS selector expression
-</td></tr><tr><td class=num>175</td><td id=L175 class=line>  - untrusted HTML filter, e.g. like StackOverflow / Reddit
-</td></tr><tr><td class=num>176</td><td id=L176 class=line>    - this is Safe HTM8
-</td></tr><tr><td class=num>177</td><td id=L177 class=line>    - should have a zero alloc way to support this, with good errors?
-</td></tr><tr><td class=num>178</td><td id=L178 class=line>      - I think most of them silently strip data
-</td></tr><tr><td class=num>179</td><td id=L179 class=line>
-</td></tr><tr><td class=num>180</td><td id=L180 class=line>## Related
+</td></tr><tr><td class=num>167</td><td id=L167 class=line>### List of Algorithms
+</td></tr><tr><td class=num>168</td><td id=L168 class=line>
+</td></tr><tr><td class=num>169</td><td id=L169 class=line>- Lexing/Parsing
+</td></tr><tr><td class=num>170</td><td id=L170 class=line>  - match tags - this is the level for value.Htm8Frag?
+</td></tr><tr><td class=num>171</td><td id=L171 class=line>- sed-like
+</td></tr><tr><td class=num>172</td><td id=L172 class=line>  - sed-like replacement of DOM Tree or element - e.g. Oils TOC
+</td></tr><tr><td class=num>173</td><td id=L173 class=line>- Structured
+</td></tr><tr><td class=num>174</td><td id=L174 class=line>  - convert to DOMTree
+</td></tr><tr><td class=num>175</td><td id=L175 class=line>  - lazy selection by tag, or attr (id= and class=)
+</td></tr><tr><td class=num>176</td><td id=L176 class=line>  - lazy selection by CSS selector expression
+</td></tr><tr><td class=num>177</td><td id=L177 class=line>  - untrusted HTML filter, e.g. like StackOverflow / Reddit
+</td></tr><tr><td class=num>178</td><td id=L178 class=line>    - this is Safe HTM8
+</td></tr><tr><td class=num>179</td><td id=L179 class=line>    - should have a zero alloc way to support this, with good errors?
+</td></tr><tr><td class=num>180</td><td id=L180 class=line>      - I think most of them silently strip data
 </td></tr><tr><td class=num>181</td><td id=L181 class=line>
-</td></tr><tr><td class=num>182</td><td id=L182 class=line>- [htm8_plan.md](htm8_plan.html) - design of the full language
-</td></tr><tr><td class=num>183</td><td id=L183 class=line>- [ysh-doc-processing.html](ysh-doc-processing.html)
-</td></tr><tr><td class=num>184</td><td id=L184 class=line>- [table-object-doc.html](table-object-doc.html)
-</td></tr><tr><td class=num>185</td><td id=L185 class=line>
-</td></tr><tr><td class=num>186</td><td id=L186 class=line>`&lt;svg&gt;` and `&lt;math&gt;` aren't supported yet.  One way to use them is with
-</td></tr><tr><td class=num>187</td><td id=L187 class=line>external files:
-</td></tr><tr><td class=num>188</td><td id=L188 class=line>
-</td></tr><tr><td class=num>189</td><td id=L189 class=line>    &lt;object data="math.xml" type="application/mathml+xml"&gt;&lt;/object&gt;
-</td></tr><tr><td class=num>190</td><td id=L190 class=line>    &lt;object data="drawing.svg" type="image/svg+xml"&gt;&lt;/object&gt;
+</td></tr><tr><td class=num>182</td><td id=L182 class=line>## Related
+</td></tr><tr><td class=num>183</td><td id=L183 class=line>
+</td></tr><tr><td class=num>184</td><td id=L184 class=line>- [htm8_plan.md](htm8_plan.html) - design of the full language
+</td></tr><tr><td class=num>185</td><td id=L185 class=line>- [ysh-doc-processing.html](ysh-doc-processing.html)
+</td></tr><tr><td class=num>186</td><td id=L186 class=line>- [table-object-doc.html](table-object-doc.html)
+</td></tr><tr><td class=num>187</td><td id=L187 class=line>
+</td></tr><tr><td class=num>188</td><td id=L188 class=line>`&lt;svg&gt;` and `&lt;math&gt;` aren't supported yet.  One way to use them is with
+</td></tr><tr><td class=num>189</td><td id=L189 class=line>external files:
+</td></tr><tr><td class=num>190</td><td id=L190 class=line>
+</td></tr><tr><td class=num>191</td><td id=L191 class=line>    &lt;object data="math.xml" type="application/mathml+xml"&gt;&lt;/object&gt;
+</td></tr><tr><td class=num>192</td><td id=L192 class=line>    &lt;object data="drawing.svg" type="image/svg+xml"&gt;&lt;/object&gt;
 </td></tr>
   </table>
 </div>
@@ -475,7 +478,7 @@ external files:</p>
 <a class="ind1" href="#what-do-you-use-this-for">What Do You Use This for?</a>
 <a class="ind1" href="#list-of-algorithms">List of Algorithms</a>
 <a class="ind0" href="#related">Related</a>
-<div class="file-counts"> 190 lines, 134 significant </div>
+<div class="file-counts"> 192 lines, 135 significant </div>
       </nav>
     </div>
   </aside>

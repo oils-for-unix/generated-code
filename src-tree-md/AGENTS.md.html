@@ -29,7 +29,7 @@
 <a class="ind0" href="#testing">Testing</a>
 <a class="ind0" href="#making-changes">Making changes</a>
 <a class="ind0" href="#lessons-from-code-review">Lessons from Code Review</a>
-<div class="file-counts"> 81 lines, 58 significant </div>
+<div class="file-counts"> 84 lines, 61 significant </div>
   </nav>
 </details>
 <div class="file-body with-outline">
@@ -58,7 +58,7 @@ subdirectory READMEs are linked from <a href="README-index.md.html">README-index
 <h2 id="conventions">Conventions</h2>
 <ul>
 <li><strong>Shell scripts are task files.</strong>  Most entry points are <code>dir/script.sh &lt;function&gt; [args]</code>,
-e.g. <code>doctools/src-tree.sh soil-run</code>.  Read the script to find its functions.
+e.g. <code>hufs/src-tree.sh soil-run</code>.  Read the script to find its functions.
 <code>soil-run</code> is conventionally the function CI runs.</li>
 <li><strong>CI task list:</strong> <code>soil/worker.sh</code> lists every CI task as
 <code>name  command  output-path</code>.  Use it to find how something is built or tested.</li>
@@ -103,6 +103,9 @@ what bash (or most shells) do, or be marked as a deliberate difference.</li>
 <li>Make it work in Python first; then check the C++ translation with
 <code>ninja _bin/cxx-asan/osh</code> and <code>test/spec-cpp.sh run-file &lt;name&gt;</code>.</li>
 <li>Keep diffs small and focused.</li>
+<li>Disclose the files you write.  In a new file, put <code>(Written by Claude.)</code>, or
+your agent's name, right after the short description at the top: in the
+module docstring in Python, or the first comment in shell and C++.</li>
 </ul>
 <h2 id="lessons-from-code-review">Lessons from Code Review</h2>
 <ul>
@@ -138,7 +141,7 @@ infrastructure.</li>
 </td></tr><tr><td class=num>21</td><td id=L21 class=line>## Conventions
 </td></tr><tr><td class=num>22</td><td id=L22 class=line>
 </td></tr><tr><td class=num>23</td><td id=L23 class=line>- **Shell scripts are task files.**  Most entry points are `dir/script.sh &lt;function&gt; [args]`,
-</td></tr><tr><td class=num>24</td><td id=L24 class=line>  e.g. `doctools/src-tree.sh soil-run`.  Read the script to find its functions.
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>  e.g. `hufs/src-tree.sh soil-run`.  Read the script to find its functions.
 </td></tr><tr><td class=num>25</td><td id=L25 class=line>  `soil-run` is conventionally the function CI runs.
 </td></tr><tr><td class=num>26</td><td id=L26 class=line>- **CI task list:** `soil/worker.sh` lists every CI task as
 </td></tr><tr><td class=num>27</td><td id=L27 class=line>  `name  command  output-path`.  Use it to find how something is built or tested.
@@ -190,12 +193,15 @@ infrastructure.</li>
 </td></tr><tr><td class=num>73</td><td id=L73 class=line>- Make it work in Python first; then check the C++ translation with
 </td></tr><tr><td class=num>74</td><td id=L74 class=line>  `ninja _bin/cxx-asan/osh` and `test/spec-cpp.sh run-file &lt;name&gt;`.
 </td></tr><tr><td class=num>75</td><td id=L75 class=line>- Keep diffs small and focused.
-</td></tr><tr><td class=num>76</td><td id=L76 class=line>
-</td></tr><tr><td class=num>77</td><td id=L77 class=line>## Lessons from Code Review
-</td></tr><tr><td class=num>78</td><td id=L78 class=line>
-</td></tr><tr><td class=num>79</td><td id=L79 class=line>- [doc/code-reviews/2026-12-src-tree.md](doc/code-reviews/2026-12-src-tree.md) - avoid
-</td></tr><tr><td class=num>80</td><td id=L80 class=line>  shotgun parsing, readable regexes and templates, and reuse the repo's
-</td></tr><tr><td class=num>81</td><td id=L81 class=line>  infrastructure.
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>- Disclose the files you write.  In a new file, put `(Written by Claude.)`, or
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>  your agent's name, right after the short description at the top: in the
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>  module docstring in Python, or the first comment in shell and C++.
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>## Lessons from Code Review
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>- [doc/code-reviews/2026-12-src-tree.md](doc/code-reviews/2026-12-src-tree.md) - avoid
+</td></tr><tr><td class=num>83</td><td id=L83 class=line>  shotgun parsing, readable regexes and templates, and reuse the repo's
+</td></tr><tr><td class=num>84</td><td id=L84 class=line>  infrastructure.
 </td></tr>
   </table>
 </div>
@@ -211,7 +217,7 @@ infrastructure.</li>
 <a class="ind0" href="#testing">Testing</a>
 <a class="ind0" href="#making-changes">Making changes</a>
 <a class="ind0" href="#lessons-from-code-review">Lessons from Code Review</a>
-<div class="file-counts"> 81 lines, 58 significant </div>
+<div class="file-counts"> 84 lines, 61 significant </div>
       </nav>
     </div>
   </aside>

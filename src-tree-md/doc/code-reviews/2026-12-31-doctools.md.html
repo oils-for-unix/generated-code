@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>doc/code-reviews/2026-12-31-doctools.md</title>
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree.css" />
+    <link rel="stylesheet" type="text/css" href="../../../../web/src-tree-md.css" />
+  </head>
+  <body>
+    <span id="source"></span>
+    <div class="top-bar">
+<span id="nav">
+    <a href="../../index.html">OILS</a>
+  /
+    <a href="../index.html">doc</a>
+  /
+    <a href="index.html">code-reviews</a>
+  /
+    2026-12-31-doctools.md
+</span>
+      <span id="home-link">
+        <a href="https://github.com/oilshell/oil/blob/master/doc/code-reviews/2026-12-31-doctools.md">View on Github</a>
+        |
+        <a href="/">oils.pub</a>
+      </span>
+    </div>
+<details class="outline-top">
+  <summary>Outline</summary>
+  <nav class="outline-links">
+<div class="file-counts"> 82 lines, 63 significant </div>
+  </nav>
+</details>
+<div class="file-body with-outline">
+  <main>
+    <div class="view-switch">
+      <a class="view-rendered" href="#">Rendered</a> |
+      <a class="view-source" href="#source">Source</a>
+    </div>
+    <div id="rendered-view" class="rendered">
+      <h1>2026-12-31 - Andy's Notes on Using Claude</h1>
+<p>I had Claude write 2026-12-src-tree.md, but I'm writing this myself.</p>
+<p>doc/code-reviews/run.sh produces these outputs:</p>
+<pre><code>$ doc/code-reviews/run.sh summary
+
+# milestones for the src-tree features, and doctools cleanup
+0c3d34604 2026-12-23 [build/dev-shell-test] Fix flaky test due to piping to 'head'
+c6334cb86 2026-12-28 [doctools/src-tree refactor] Inline markdown outline template
+937448714 2026-12-31 [doctools refactor] ALL non-test files passing under MyPy
+
+all files, all phases           net +1577 lines
+code, all phases                net +840 lines
+
+code, features phase            net +1568 lines
+code, cleanup phase             net -728 lines
+</code></pre>
+<p>This shows that we added new features in a small amount of code, and also did a
+large amount of CLEANUP on top.</p>
+<p>I want to make sure that LLMs are making the code BETTER, not worse.  Smaller
+is generally better.  Simple and not &quot;complected&quot; is better.</p>
+<hr />
+<p>Note that the whole src-tree change (code outlining, rendering markdown) was
+motivated by UNDERSTANDING the MASS of code that LLMs generate.  So this is a
+bit &quot;meta&quot;.</p>
+<p>I still want to keep it small, and I want to understand the code.</p>
+<p>And honestly, HTM8 was a BIG MESS prior to LLMs.  I had gone back and forth on
+it a lot.  The the code was in an incomplete state, and the usage was
+inconsistent (using about 3 different HTML lexers).</p>
+<ul>
+<li>The eager lexing cleanup is great.  &quot;lazylex&quot; was mostly a mistake.</li>
+<li>Claude helped me delete all the XML stuff, which was a boondoggle.</li>
+<li>And the plan in <code>doc/htm8_plan.md</code> is pretty good.</li>
+<li>Claude was also able to do an experimental translation of HTM8 to C++ in ONE
+SHOT!  We can see that it's possible, although I'm not sure we need to do it.
+The main reason for that would be folding it into YSH.</li>
+</ul>
+<hr />
+<p>Here is a summary of what happened over the last week.</p>
+<pre><code>$ doc/code-reviews/run.sh git-log
+FEATURES
+0dd295576 2026-12-23 [doctools/src-tree] Add a highlight-other-repo function
+c6ab6ae1f 2026-12-24 [doctools/src-tree] Render markdown, as well as code outlines.
+112201323 2026-12-27 [doctools/micro-syntax] Fix 2 bugs with shell here doc detection
+139e35c6c 2026-12-27 [doctools/cmark] Use HTMLParser.get_starttag_text() instead of our own function
+28b0c5bb7 2026-12-28 [doctools/src-tree] Show subtree sums in dir listings
+1097ad61a 2026-12-28 [doctools/src-tree] Remove hack where we re-read the file data
+c6334cb86 2026-12-28 [doctools/src-tree refactor] Inline markdown outline template
+
+CLEANUP
+3c59ce054 2026-12-28 [cleanup] Remove Gitpod link
+350dd2aea 2026-12-28 [test/lint] Remove unused import
+6485997dc 2026-12-28 [doctools] Pygments import fix for old oilshell.org repo
+c84beab0f 2026-12-30 [test] Add test/golden-doc.sh
+a160f9193 2026-12-30 [wedge/R-libs] Try cran.r-project.org to fix dplyr install
+99f6c8902 2026-12-30 [doctools] Rewrite old TocExtractor with HTM8
+8abbc8be0 2026-12-30 [htm8] Lex eagerly instead of lazily
+e8f0285df 2026-12-31 [doctools/cmark] Simplify and refactor _ApplyInsertions()
+cdfdfd2e4 2026-12-31 [htm8] Remove old lazy AttrLexer
+d1780ce66 2026-12-31 [doctools] Remove html_old.py in favor of htm8.py
+d3555ca70 2026-12-31 [doctools/refactor] Extract common FindPreBlocks() function
+f35c168ab 2026-12-31 [doctools] Move functions from stdlib HTMLParser -&gt; HTM8
+8cec3a89f 2026-12-31 [doctools] Widen fmt_check, and fix another instance of the bug
+479b10a47 2026-12-31 [htm8] Remove everything about XML
+28aa85a6d 2026-12-31 [doc/htm8] Drafting a plan
+8e0082d19 2026-12-31 [doctools] Minor cleanup
+68461d689 2026-12-31 [doctools] Add static typing, and enforce it in CI
+2401ce2e1 2026-12-31 [doctools] More files passing under MyPy
+f39cd2388 2026-12-31 [doctools refactor] More files pass under MyPy.
+937448714 2026-12-31 [doctools refactor] ALL non-test files passing under MyPy
+</code></pre>
+
+    </div>
+    <div id="source-view">
+<div class="code">
+  <table>
+    <tr><td class=num>1</td><td id=L1 class=line>2026-12-31 - Andy's Notes on Using Claude
+</td></tr><tr><td class=num>2</td><td id=L2 class=line>====
+</td></tr><tr><td class=num>3</td><td id=L3 class=line>
+</td></tr><tr><td class=num>4</td><td id=L4 class=line>I had Claude write 2026-12-src-tree.md, but I'm writing this myself.
+</td></tr><tr><td class=num>5</td><td id=L5 class=line>
+</td></tr><tr><td class=num>6</td><td id=L6 class=line>doc/code-reviews/run.sh produces these outputs:
+</td></tr><tr><td class=num>7</td><td id=L7 class=line>
+</td></tr><tr><td class=num>8</td><td id=L8 class=line>    $ doc/code-reviews/run.sh summary
+</td></tr><tr><td class=num>9</td><td id=L9 class=line>
+</td></tr><tr><td class=num>10</td><td id=L10 class=line>    # milestones for the src-tree features, and doctools cleanup
+</td></tr><tr><td class=num>11</td><td id=L11 class=line>    0c3d34604 2026-12-23 [build/dev-shell-test] Fix flaky test due to piping to 'head'
+</td></tr><tr><td class=num>12</td><td id=L12 class=line>    c6334cb86 2026-12-28 [doctools/src-tree refactor] Inline markdown outline template
+</td></tr><tr><td class=num>13</td><td id=L13 class=line>    937448714 2026-12-31 [doctools refactor] ALL non-test files passing under MyPy
+</td></tr><tr><td class=num>14</td><td id=L14 class=line>    
+</td></tr><tr><td class=num>15</td><td id=L15 class=line>    all files, all phases           net +1577 lines
+</td></tr><tr><td class=num>16</td><td id=L16 class=line>    code, all phases                net +840 lines
+</td></tr><tr><td class=num>17</td><td id=L17 class=line>    
+</td></tr><tr><td class=num>18</td><td id=L18 class=line>    code, features phase            net +1568 lines
+</td></tr><tr><td class=num>19</td><td id=L19 class=line>    code, cleanup phase             net -728 lines
+</td></tr><tr><td class=num>20</td><td id=L20 class=line>
+</td></tr><tr><td class=num>21</td><td id=L21 class=line>This shows that we added new features in a small amount of code, and also did a
+</td></tr><tr><td class=num>22</td><td id=L22 class=line>large amount of CLEANUP on top.
+</td></tr><tr><td class=num>23</td><td id=L23 class=line>
+</td></tr><tr><td class=num>24</td><td id=L24 class=line>I want to make sure that LLMs are making the code BETTER, not worse.  Smaller
+</td></tr><tr><td class=num>25</td><td id=L25 class=line>is generally better.  Simple and not "complected" is better.
+</td></tr><tr><td class=num>26</td><td id=L26 class=line>
+</td></tr><tr><td class=num>27</td><td id=L27 class=line>
+</td></tr><tr><td class=num>28</td><td id=L28 class=line>---
+</td></tr><tr><td class=num>29</td><td id=L29 class=line>
+</td></tr><tr><td class=num>30</td><td id=L30 class=line>Note that the whole src-tree change (code outlining, rendering markdown) was
+</td></tr><tr><td class=num>31</td><td id=L31 class=line>motivated by UNDERSTANDING the MASS of code that LLMs generate.  So this is a
+</td></tr><tr><td class=num>32</td><td id=L32 class=line>bit "meta".
+</td></tr><tr><td class=num>33</td><td id=L33 class=line>
+</td></tr><tr><td class=num>34</td><td id=L34 class=line>I still want to keep it small, and I want to understand the code.
+</td></tr><tr><td class=num>35</td><td id=L35 class=line>
+</td></tr><tr><td class=num>36</td><td id=L36 class=line>And honestly, HTM8 was a BIG MESS prior to LLMs.  I had gone back and forth on
+</td></tr><tr><td class=num>37</td><td id=L37 class=line>it a lot.  The the code was in an incomplete state, and the usage was
+</td></tr><tr><td class=num>38</td><td id=L38 class=line>inconsistent (using about 3 different HTML lexers).
+</td></tr><tr><td class=num>39</td><td id=L39 class=line>
+</td></tr><tr><td class=num>40</td><td id=L40 class=line>- The eager lexing cleanup is great.  "lazylex" was mostly a mistake.
+</td></tr><tr><td class=num>41</td><td id=L41 class=line>- Claude helped me delete all the XML stuff, which was a boondoggle.
+</td></tr><tr><td class=num>42</td><td id=L42 class=line>- And the plan in `doc/htm8_plan.md` is pretty good.
+</td></tr><tr><td class=num>43</td><td id=L43 class=line>- Claude was also able to do an experimental translation of HTM8 to C++ in ONE
+</td></tr><tr><td class=num>44</td><td id=L44 class=line>  SHOT!  We can see that it's possible, although I'm not sure we need to do it.
+</td></tr><tr><td class=num>45</td><td id=L45 class=line>  The main reason for that would be folding it into YSH.
+</td></tr><tr><td class=num>46</td><td id=L46 class=line>
+</td></tr><tr><td class=num>47</td><td id=L47 class=line>---
+</td></tr><tr><td class=num>48</td><td id=L48 class=line>
+</td></tr><tr><td class=num>49</td><td id=L49 class=line>Here is a summary of what happened over the last week.
+</td></tr><tr><td class=num>50</td><td id=L50 class=line>
+</td></tr><tr><td class=num>51</td><td id=L51 class=line>    $ doc/code-reviews/run.sh git-log
+</td></tr><tr><td class=num>52</td><td id=L52 class=line>    FEATURES
+</td></tr><tr><td class=num>53</td><td id=L53 class=line>    0dd295576 2026-12-23 [doctools/src-tree] Add a highlight-other-repo function
+</td></tr><tr><td class=num>54</td><td id=L54 class=line>    c6ab6ae1f 2026-12-24 [doctools/src-tree] Render markdown, as well as code outlines.
+</td></tr><tr><td class=num>55</td><td id=L55 class=line>    112201323 2026-12-27 [doctools/micro-syntax] Fix 2 bugs with shell here doc detection
+</td></tr><tr><td class=num>56</td><td id=L56 class=line>    139e35c6c 2026-12-27 [doctools/cmark] Use HTMLParser.get_starttag_text() instead of our own function
+</td></tr><tr><td class=num>57</td><td id=L57 class=line>    28b0c5bb7 2026-12-28 [doctools/src-tree] Show subtree sums in dir listings
+</td></tr><tr><td class=num>58</td><td id=L58 class=line>    1097ad61a 2026-12-28 [doctools/src-tree] Remove hack where we re-read the file data
+</td></tr><tr><td class=num>59</td><td id=L59 class=line>    c6334cb86 2026-12-28 [doctools/src-tree refactor] Inline markdown outline template
+</td></tr><tr><td class=num>60</td><td id=L60 class=line>    
+</td></tr><tr><td class=num>61</td><td id=L61 class=line>    CLEANUP
+</td></tr><tr><td class=num>62</td><td id=L62 class=line>    3c59ce054 2026-12-28 [cleanup] Remove Gitpod link
+</td></tr><tr><td class=num>63</td><td id=L63 class=line>    350dd2aea 2026-12-28 [test/lint] Remove unused import
+</td></tr><tr><td class=num>64</td><td id=L64 class=line>    6485997dc 2026-12-28 [doctools] Pygments import fix for old oilshell.org repo
+</td></tr><tr><td class=num>65</td><td id=L65 class=line>    c84beab0f 2026-12-30 [test] Add test/golden-doc.sh
+</td></tr><tr><td class=num>66</td><td id=L66 class=line>    a160f9193 2026-12-30 [wedge/R-libs] Try cran.r-project.org to fix dplyr install
+</td></tr><tr><td class=num>67</td><td id=L67 class=line>    99f6c8902 2026-12-30 [doctools] Rewrite old TocExtractor with HTM8
+</td></tr><tr><td class=num>68</td><td id=L68 class=line>    8abbc8be0 2026-12-30 [htm8] Lex eagerly instead of lazily
+</td></tr><tr><td class=num>69</td><td id=L69 class=line>    e8f0285df 2026-12-31 [doctools/cmark] Simplify and refactor _ApplyInsertions()
+</td></tr><tr><td class=num>70</td><td id=L70 class=line>    cdfdfd2e4 2026-12-31 [htm8] Remove old lazy AttrLexer
+</td></tr><tr><td class=num>71</td><td id=L71 class=line>    d1780ce66 2026-12-31 [doctools] Remove html_old.py in favor of htm8.py
+</td></tr><tr><td class=num>72</td><td id=L72 class=line>    d3555ca70 2026-12-31 [doctools/refactor] Extract common FindPreBlocks() function
+</td></tr><tr><td class=num>73</td><td id=L73 class=line>    f35c168ab 2026-12-31 [doctools] Move functions from stdlib HTMLParser -&gt; HTM8
+</td></tr><tr><td class=num>74</td><td id=L74 class=line>    8cec3a89f 2026-12-31 [doctools] Widen fmt_check, and fix another instance of the bug
+</td></tr><tr><td class=num>75</td><td id=L75 class=line>    479b10a47 2026-12-31 [htm8] Remove everything about XML
+</td></tr><tr><td class=num>76</td><td id=L76 class=line>    28aa85a6d 2026-12-31 [doc/htm8] Drafting a plan
+</td></tr><tr><td class=num>77</td><td id=L77 class=line>    8e0082d19 2026-12-31 [doctools] Minor cleanup
+</td></tr><tr><td class=num>78</td><td id=L78 class=line>    68461d689 2026-12-31 [doctools] Add static typing, and enforce it in CI
+</td></tr><tr><td class=num>79</td><td id=L79 class=line>    2401ce2e1 2026-12-31 [doctools] More files passing under MyPy
+</td></tr><tr><td class=num>80</td><td id=L80 class=line>    f39cd2388 2026-12-31 [doctools refactor] More files pass under MyPy.
+</td></tr><tr><td class=num>81</td><td id=L81 class=line>    937448714 2026-12-31 [doctools refactor] ALL non-test files passing under MyPy
+</td></tr><tr><td class=num>82</td><td id=L82 class=line>    
+</td></tr>
+  </table>
+</div>
+    </div>
+  </main>
+  <aside class="outline-side">
+    <div class="outline-sticky">
+      <div class="outline-title">Outline</div>
+      <nav class="outline-links">
+<div class="file-counts"> 82 lines, 63 significant </div>
+      </nav>
+    </div>
+  </aside>
+</div>
+
+
+
+  </body>
+</html>
